@@ -71,6 +71,7 @@ export type SourceReference = {
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
 };
 
@@ -254,4 +255,11 @@ export interface AiContext {
     source: SourceReference;
     scope: string;
   }[];
+}
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
 }

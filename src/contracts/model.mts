@@ -19,6 +19,7 @@ import type { ExecutionLedger, ExecutionSummary } from './execution-model.mjs';
 export type Baseline = EgoLiteCaseInputAndNormalizedBaselineV9;
 export type AiContext = NonNullable<Baseline['aiContext']>;
 export type SourceRef = SourceReference;
+export type VerbatimLocation = NonNullable<SourceRef['verbatim']>;
 export type CaseReview = CaseReviewV9;
 export type CasesRef = CasesReference;
 export type { ParameterDefinition };
@@ -49,6 +50,7 @@ export interface Report {
   revision: number; evidenceRevision: number; caseCount: number; goalCount: number;
   sourceCaseCount?:number;sourceGoalCount?:number;projectId?:string;caseVersion?:number;history?:ReportHistory;
   counts: Counts; assessmentComplete: boolean; cases: CheckedCase[]; evidenceCatalog: EvidenceCatalog;
+  requirementSources?: SourceRef[];
   conversationEvidence?: Record<string, ConversationArtifact>;
   evidenceIntegrity: { hashVerifiedItems: number; missingScreenshotIds?: string[] };
   evidenceCoverage: { registeredScreenshots: number; distinctRetainedContents: number; goalsWithoutScreenshots: { caseId: string; goalId: string }[] };

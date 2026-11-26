@@ -49,6 +49,10 @@ HTML、Markdown、JSON 同源。delivery=auto 需要下载原件或历史附件�
 
 ## 格式影响
 
+0.2.3-rc.1 在 v9 中增加可选的需求引文。用例 `sources` 项可带 `verbatim: {line, column}`，经 `basis.sourceRefIds` 关联到目标。`excerpt` 为带指纹 UTF-8 文件的连续原文。行和列从 1 开始，列按 Unicode 码点计数。用例保存时检查来源 SHA-256 和逐字内容。
+
+报告的 `requirementSources` 来自本轮冻结目标引用的引文。事后引文可通过 `report --context` 的 `requirementExcerpts` 提供，每项包含目标的 `caseId`、`goalId`，以及 `sourceLabel`、`locator`、`verbatim` 和 `excerpt`。工具核对已声明来源的指纹、引文和位置，将引文显示在对应目标预期下方。报告中的判断和实际动作沿用运行账本。
+
 0.2.2 不改变主存储 v9 或交付清单 v2。HTML 的图片 ReportAsset 在 inline 中保留 data，在 bundle 中使用可选 attachmentPath（与已核验原件相同的受限相对路径），不再在 HTML 中携带普通截图 Base64。浏览器通过 img 加载本地原件，不通过 fetch；CSP 仅允许自身图片、data 和 Blob，继续禁止 connect/object/base/form。测试附件的有界 testFileDownloads 下载副本继续保留。旧 HTML 不自动改写，精确校验旧交付应使用原工具修订；新报告须另存到新目录。
 
 0.1.8-rc.2 在主v9中增加可选字段：Observation.phase记录预期/实际阶段及依据；Assessment.display记录可读标题、实际现象、影响和维度；ActionFact.inputSummary/replySummary/inputPresentation/conversations记录真实步骤输入、回复及消息引用。旧字段和业务四态不变，未填写的新信息显示缺口，不从计划推断。

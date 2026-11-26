@@ -1995,6 +1995,17 @@
       ],
       "description": "One immutable fact event of an action attempt. The kind-specific fields below are conditional requirements, not a fixed execution route. Dispatch acceptance is separate from business result; unknown facts may be recorded without inventing evidence. IDs, source ownership, previous-event references and timestamp ordering are checked by the runtime."
     },
+    "verbatimLocation": {
+      "title": "Verbatim text location",
+      "description": "One-based line and Unicode code point column in the UTF-8 source.",
+      "type": "object",
+      "properties": {
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["line", "column"],
+      "additionalProperties": false
+    },
     "sourceRef": {
       "title": "Source reference",
       "type": "object",
@@ -2025,6 +2036,9 @@
         "excerpt": {
           "type": "string"
         },
+        "verbatim": {
+          "$ref": "#/$defs/verbatimLocation"
+        },
         "limitations": {
           "type": "array",
           "items": {
@@ -2042,6 +2056,15 @@
       ],
       "additionalProperties": false,
       "allOf": [
+        {
+          "if": { "required": ["verbatim"] },
+          "then": {
+            "properties": {
+              "file": { "$ref": "#/$defs/nonempty" },
+              "excerpt": { "$ref": "#/$defs/nonempty" }
+            }
+          }
+        },
         {
           "if": {
             "properties": {

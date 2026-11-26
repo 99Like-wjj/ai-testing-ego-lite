@@ -12,6 +12,7 @@ import { TOOL_ROOT } from '../scripts/toolchain.mjs';
 import { fail } from '../core/common.mjs';
 import { reportShell } from './shell.mjs';
 import { reviewPrompts } from './reviewability.mjs';
+import { reportRequirementExcerpts, requirementExcerptsMarkdown } from './requirement-excerpts.mjs';
 export const escape = (value: unknown): string => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\*_{}\[\]()#+.!|~-]/g, '\\$&').split(String.fromCharCode(96)).join('\\' + String.fromCharCode(96)).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')).replace(/\r?\n/g, '  \n');
 export function markdown(report: Report, payload?: HtmlPayload): string {return withPresentation(report.presentation,()=>markdownBody(report,payload));}
 function markdownBody(report: Report, payload?: HtmlPayload): string {
@@ -61,6 +62,7 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
       lines.push('### ' + escape(g.title) + '（' + escape(g.id) + '）：' + labels[item.status], '', u('预期：') + escape(g.expected), '',
         u('需求依据：') + g.basis.kind + '；' + escape(g.basis.source) + '；' + escape(g.basis.text), '',
         u('必要语义引用：') + escape(g.requiredRefs.join(', ') || '(none)'), '');
+      lines.push(...requirementExcerptsMarkdown(reportRequirementExcerpts(report, c.id, g), escape));
       if (g.followUpOf) lines.push(u('本目标复核的来源：') + escape(g.followUpOf.runId + '/' + g.followUpOf.caseId + '/' + g.followUpOf.goalId + '：' + g.followUpOf.reason), '');
       for (const laterCase of report.cases) for (const later of laterCase.goals) {
         const f = later.followUpOf;

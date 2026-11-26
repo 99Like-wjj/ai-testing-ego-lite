@@ -1,5 +1,6 @@
 /** Whole-file case versions. No asset registry, per-point files, or mutable latest index. */
 import fs from 'node:fs/promises';
+import { readVerbatimDocument, verifyVerbatimExcerpt } from './requirement-excerpts.mjs';
 import { verifyAiContext } from './ai-context.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -16,7 +17,29 @@ export async function readCasesFile(filename:unknown):Promise<{file:string;basel
   const baseline=normalizeCases(JSON.parse(bytes.toString('utf8')));
   return{file,baseline,bytes,ref:{projectId:baseline.projectId,caseVersion:baseline.caseVersion,sha256:hash(bytes)}};
 }
-export async function verifySources(sources:readonly SourceRef[]) { for(const source of sources)if(source.file!==null){const actual=await hashFile(await regularFilePath(await safePath(source.file,{existing:true})));if(actual.sha256!==source.sha256)fail('Source file hash mismatch: '+source.id);} }
+export async function verifySources(sources: readonly SourceRef[]) {
+  const verbatimPaths = new Set(sources.filter(source => source.verbatim).map(source => source.file));
+  const checked = new Map<string, { sha256: string; document?: ReturnType<typeof readVerbatimDocument> }>();
+  for (const source of sources) {
+    if (source.file === null) continue;
+    let actual = checked.get(source.file);
+    if (!actual) {
+      const filename = await regularFilePath(await safePath(source.file, { existing: true }));
+      if (verbatimPaths.has(source.file)) {
+        const bytes = await fs.readFile(filename);
+        actual = { sha256: hash(bytes), document: readVerbatimDocument(bytes, source.id) };
+      } else {
+        actual = await hashFile(filename);
+      }
+      checked.set(source.file, actual);
+    }
+    if (actual.sha256 !== source.sha256) fail('Source file hash mismatch: ' + source.id);
+    if (source.verbatim) {
+      if (!actual.document) fail('Missing verbatim source: ' + source.id);
+      verifyVerbatimExcerpt(actual.document, source.verbatim, source.excerpt, source.id);
+    }
+  }
+}
 export async function publishCaseFile(folder:string,name:string,value:unknown,hooks:{beforePublish?:()=>Promise<void>;afterPublish?:()=>Promise<void>}={}) {
   const final=await safePath(path.join(folder,name)),stage=await safePath(path.join(folder,'.pending-'+crypto.randomUUID()+'.json'));
   const bytes=json(value),identity=await writeNew(stage,bytes);

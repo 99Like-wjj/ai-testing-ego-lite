@@ -55,6 +55,7 @@ export type SourceReference = {
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
 };
 export type ParameterBindings = {
@@ -339,6 +340,13 @@ export interface ParameterDefinition {
   type: 'string' | 'integer' | 'decimal' | 'date' | 'object_ref' | 'account_ref';
   purpose: string;
   constraints: string[];
+}
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
 }
 export interface CurrentConditions {
   declaredBy: string;

@@ -1,6 +1,10 @@
 {
   "language": "fr",
   "messages": {
+    "#### 需求原文": "#### Exigence citée mot pour mot",
+    "需求原文": "Exigence citée mot pour mot",
+    "第 {line} 行": "Ligne {line}",
+    "问题标题重复了用例目标。请写出触发条件和观察到的具体偏差。": "Le titre du défaut répète le but du test. Précisez le déclencheur et l’écart observé.",
     "# 本地测试报告": "# Rapport de test local",
     "## 事后整理来源（未重新执行）": "## Sources de la synthèse (sans nouvelle exécution)",
     "## 历次运行对照": "## Exécutions précédentes",

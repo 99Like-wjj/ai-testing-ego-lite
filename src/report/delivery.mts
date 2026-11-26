@@ -5,7 +5,8 @@ import fs, { type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import type { FileIdentity, HtmlPayload, Report, ReportContext } from '../contracts/model.mjs';
 import { assertClosed, directory, errorInfo, fail, hash, json, object, readJSON, removeOwnedFileIfPresent, safePath, syncDirectory, withRunLock, writeNew } from '../core/common.mjs';
-import { arrayValue, oneOf, sha256Value, strings, textValue } from '../core/validation.mjs';
+import { arrayValue, oneOf, parseVerbatimLocation, sha256Value, strings, textValue } from '../core/validation.mjs';
+import { readVerbatimDocument, verifyVerbatimExcerpt } from '../core/requirement-excerpts.mjs';
 import { parseReadingConversations, readingConversationViews } from './conversations.mjs';
 import { checkUnlocked, recoverEvidence } from '../core/records.mjs';
 import { markdown, htmlReport, htmlReportPayload } from './render.mjs';
@@ -18,7 +19,7 @@ import { caseGoals } from './execution-view.mjs';
 import { reviewPrompts } from './reviewability.mjs';
 
 export async function validateReportContext(input: unknown, result: Report, runRoot?: string): Promise<ReportContext> {
-  assertClosed(input, ['schemaVersion', 'kind', 'summary', 'limitations', 'sources', 'supplementalCaseIds', 'goalNotes', 'readerNotes', 'conversations', 'aiContext'], 'report context');
+  assertClosed(input, ['schemaVersion', 'kind', 'summary', 'limitations', 'sources', 'supplementalCaseIds', 'goalNotes', 'readerNotes', 'requirementExcerpts', 'conversations', 'aiContext'], 'report context');
   if (input.schemaVersion !== 9 || input.kind !== 'retrospective') fail('Invalid retrospective report context.');
   const context: ReportContext = {
     schemaVersion: 9, kind: 'retrospective', summary: textValue(input.summary, 'context summary'), limitations: strings(input.limitations, 'limitations'),
@@ -31,9 +32,38 @@ export async function validateReportContext(input: unknown, result: Report, runR
   for (const id of context.supplementalCaseIds) {
     if (!ids.has(id) || supplemental.has(id)) fail('Unknown or duplicate supplemental case ID.'); supplemental.add(id);
   }
+  const excerptsBySource = new Map<string, NonNullable<ReportContext['requirementExcerpts']>>();
+  if (input.requirementExcerpts !== undefined) {
+    const labels = new Set(context.sources.map(source => source.label));
+    if (labels.size !== context.sources.length) fail('Requirement excerpt source labels must be unique.');
+    const targets = new Set(result.cases.flatMap(c => c.goals.map(goal => c.id + '/' + goal.id)));
+    context.requirementExcerpts = arrayValue(input.requirementExcerpts, 'requirement excerpts').map(value => {
+      assertClosed(value, ['caseId', 'goalId', 'sourceLabel', 'locator', 'verbatim', 'excerpt'], 'requirement excerpt');
+      const caseId = textValue(value.caseId, 'excerpt case ID');
+      const goalId = textValue(value.goalId, 'excerpt goal ID');
+      const sourceLabel = textValue(value.sourceLabel, 'excerpt source label');
+      if (!targets.has(caseId + '/' + goalId) || !labels.has(sourceLabel)) fail('Requirement excerpt must refer to a current goal and a declared source.');
+      const excerpt = {
+        caseId, goalId, sourceLabel, locator: textValue(value.locator, 'excerpt locator'),
+        verbatim: parseVerbatimLocation(value.verbatim), excerpt: textValue(value.excerpt, 'requirement excerpt text'),
+      };
+      const sourceExcerpts = excerptsBySource.get(sourceLabel) ?? [];
+      sourceExcerpts.push(excerpt);
+      excerptsBySource.set(sourceLabel, sourceExcerpts);
+      return excerpt;
+    });
+    if (!context.requirementExcerpts.length) fail('Requirement excerpts array must contain a passage.');
+  }
   for (const source of context.sources) {
     const filename = await safePath(source.file, { existing: true });
-    if (!(await fs.lstat(filename)).isFile() || hash(await fs.readFile(filename)) !== source.sha256) fail('Report source hash mismatch or non-regular file.');
+    if (!(await fs.lstat(filename)).isFile()) fail('Report source hash mismatch or non-regular file.');
+    const bytes = await fs.readFile(filename);
+    if (hash(bytes) !== source.sha256) fail('Report source hash mismatch or non-regular file.');
+    const excerpts = excerptsBySource.get(source.label);
+    if (excerpts) {
+      const document = readVerbatimDocument(bytes, source.label);
+      for (const { verbatim, excerpt, locator } of excerpts) verifyVerbatimExcerpt(document, verbatim, excerpt, locator);
+    }
   }
   if (input.goalNotes !== undefined) {
     const sourceLabels = new Set(context.sources.map(s => s.label)), noteKeys = new Set<string>(), evidenceIds = new Set(result.evidenceCatalog.items.map(e => e.id));

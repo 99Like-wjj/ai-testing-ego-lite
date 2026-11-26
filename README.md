@@ -104,7 +104,7 @@
 
 ## Windows 快速开始
 
-本节源码示例针对 0.2.2，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
+本节源码示例针对 v0.2.3-rc.1 开发分支，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
 
 完整安装包、SHA-256 校验值与发布说明见 [v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
 
@@ -116,7 +116,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.2 --expect-revision report-performance-1
+node $Tool tool-info --expect-version 0.2.3-rc.1 --expect-revision test-writing-1
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：

@@ -13,6 +13,7 @@ export type SourceReference = {
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
 };
 
@@ -31,6 +32,19 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
     label: string;
     file: string;
     sha256: string;
+  }[];
+  /**
+   * Verbatim passages from hashed sources for existing goals.
+   *
+   * @minItems 1
+   */
+  requirementExcerpts?: {
+    caseId: string;
+    goalId: string;
+    sourceLabel: string;
+    locator: string;
+    verbatim: VerbatimTextLocation;
+    excerpt: string;
   }[];
   /**
    * AI-authored display notes bound to existing goal observations and actual actions. Never new execution, verdicts or plan-derived steps.
@@ -90,6 +104,13 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
   supplementalCaseIds: string[];
   conversations?: ReadingConversationDeclaration[];
   aiContext?: AiContext;
+}
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
 }
 export interface ActionRef {
   observationId: string;

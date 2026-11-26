@@ -27,6 +27,12 @@ Reports use v9. First runs have no history panel. Historical observations and at
 
 Historical user data is preserved. There is no automatic migration, legacy reader or overwrite authority. Network contracts remain version 1.
 
+## Verbatim requirement excerpts
+
+0.2.3-rc.1 adds optional requirement quotations to v9. A case source can include `verbatim: {line, column}` and be referenced by `basis.sourceRefIds`. Its `excerpt` is a continuous passage from the hashed UTF-8 file. Line and column numbers are one-based, with columns counted in Unicode code points. Case saving checks the source hash and exact passage.
+
+The report includes referenced frozen excerpts in `requirementSources`. A retrospective `report --context` can add `requirementExcerpts` for an existing goal using `caseId`, `goalId`, `sourceLabel`, `locator`, `verbatim`, and `excerpt`. The tool checks the file hash and passage at the declared location. The passage is displayed under the expected behavior. Judgments and observed actions come from the execution ledger.
+
 ## Report language and model provenance (report-language-model-1)
 
 In 0.2.2, image ReportAsset keeps data in inline mode and uses an optional, whitelisted relative attachmentPath in bundle mode. Ordinary screenshots are no longer embedded in bundle HTML. Local img loads work without fetch; CSP allows same-origin images, data and Blob while connect/object/base/form remain blocked. Bounded testFileDownloads copies remain available. Storage v9 and deliveryVersion 2 remain unchanged. Existing HTML is never rewritten; use the original renderer for exact historical verification, or generate a new report directory.

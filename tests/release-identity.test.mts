@@ -9,7 +9,7 @@ test('release identity agrees across package, lockfile, Skill and current guides
   const read = (name: string) => fs.readFile(path.join(SOURCE_ROOT, name), 'utf8');
   const pkg = JSON.parse(await read('package.json'));
   const lock = JSON.parse(await read('package-lock.json'));
-  assert.equal(TOOL_VERSION, '0.2.2');
+  assert.equal(TOOL_VERSION, '0.2.3-rc.1');
   assert.equal(pkg.name, 'ai-testing-ego-lite');
   assert.equal(pkg.version, TOOL_VERSION);
   assert.equal(lock.version, TOOL_VERSION);
@@ -41,18 +41,20 @@ test('current branding is consistent without changing autonomous-testing behavio
 
 test('published current documentation removes review holds while preserving release and candidate history', async () => {
   const read = (name: string) => fs.readFile(path.join(SOURCE_ROOT, name), 'utf8');
+  const stableVersion = '0.2.2';
   for (const name of ['README.md', 'README.en.md']) {
     const text = await read(name);
     assert.doesNotMatch(text, /发布前人工审核快照|Pre-release manual review snapshot|尚未创建 Tag|no tag or Release has been created/);
-    assert.ok(text.includes('releases/tag/v' + TOOL_VERSION), name);
+    assert.ok(text.includes('releases/tag/v' + stableVersion), name);
   }
   const chinese = await read('README.md');
-  assert.ok(chinese.includes('当前正式版本为 ' + TOOL_VERSION));
-  assert.ok(chinese.includes('docs/v' + TOOL_VERSION + '-release-validation.md'));
+  assert.ok(chinese.includes('当前正式版本为 ' + stableVersion));
+  assert.ok(chinese.includes('docs/v' + stableVersion + '-release-validation.md'));
   const english = await read('README.en.md');
-  assert.ok(english.includes(TOOL_VERSION + ' is the current stable version'));
-  assert.ok(english.includes('docs/v' + TOOL_VERSION + '-release-validation.md'));
+  assert.ok(english.includes(stableVersion + ' is the current stable version'));
+  assert.ok(english.includes('docs/v' + stableVersion + '-release-validation.md'));
   const changelog = await read('CHANGELOG.md');
+  assert.ok(changelog.includes('## ' + TOOL_VERSION + ' / ' + TOOL_REVISION));
   assert.match(changelog, /^## 0\.2\.1 \/ attachments-review-2 .*正式版本$/m);
   assert.match(changelog, /^## 0\.2\.1-rc\.1 .*开发候选，未发布$/m);
   const validation = await read('docs/v0.2.1-release-validation.md');

@@ -29,18 +29,11 @@ test('README timeline contains four versions and labels the current release cons
     const readme = await fs.readFile(path.join(SOURCE_ROOT, suffix ? 'README.md' : 'README.en.md'), 'utf8');
     const stable = readme.match(/releases\/tag\/v(\d+\.\d+\.\d+)/)?.[1];
     assert.ok(stable, 'README must identify its last stable release');
-    const current = pkg.version.split('-')[0];
-    assert.equal(versions[0], current);
-    if (!pkg.version.includes('-')) {
-      assert.equal(stable, pkg.version);
-      assert.doesNotMatch(svg, /RC\.2|候选|NOT RELEASED|未发布/);
-      assert.match(svg, /RELEASED|正式发布/);
-    }
-    else {
-      assert.ok(readme.includes(pkg.version));
-      assert.equal(versions[1], stable);
-      assert.match(svg, /RC\.1 \/ NOT RELEASED|候选 rc\.1 · 未发布/);
-    }
+    assert.equal(versions[0], stable);
+    assert.doesNotMatch(svg, /RC\.\d+|候选|NOT RELEASED|未发布/);
+    assert.match(svg, /RELEASED|正式发布/);
+    if (pkg.version.includes('-')) assert.ok(readme.includes(pkg.version));
+    else assert.equal(stable, pkg.version);
     assert.ok((await fs.stat(path.join(SOURCE_ROOT, `docs/images/version-history${suffix}.svg`))).size > 0);
   }
 });
@@ -68,15 +61,15 @@ test('feedback follows all project sections and precedes the final license in bo
   }
 });
 
-test('README introduces only the latest version while retaining prior-version history elsewhere', async () => {
-  const pkg = JSON.parse(await fs.readFile(path.join(SOURCE_ROOT, 'package.json'), 'utf8')) as { version: string };
-  const latest = pkg.version.split('-')[0];
+test('README introduces only the latest published version while retaining prior-version history elsewhere', async () => {
   for (const [readme, history, pattern, detail] of [
     ['README.md', 'docs/version-history.md', /^## (\d+\.\d+\.\d+) 做了什么$/gm, '### 0.1.6 能力补充与验证依据'],
     ['README.en.md', 'docs/version-history.en.md', /^## What changed in (\d+\.\d+\.\d+)$/gm, '### v0.1.6 detailed capabilities and validation sources']
   ] as const) {
     const current = await fs.readFile(path.join(SOURCE_ROOT, readme), 'utf8');
     const previous = await fs.readFile(path.join(SOURCE_ROOT, history), 'utf8');
+    const latest = previous.match(/^## v(\d+\.\d+\.\d+) /m)?.[1];
+    assert.ok(latest, history + ': missing latest published version');
     assert.deepEqual([...current.matchAll(pattern)].map(match => match[1]), [latest], `${readme}: only latest-version introduction is allowed`);
     assert.ok(current.includes(history), `${readme}: retain full history navigation`);
     assert.match(previous, /^## v0\.1\.7 /m);

@@ -1,6 +1,10 @@
 {
   "language": "en",
   "messages": {
+    "#### 需求原文": "#### Verbatim requirement",
+    "需求原文": "Verbatim requirement",
+    "第 {line} 行": "Line {line}",
+    "问题标题重复了用例目标。请写出触发条件和观察到的具体偏差。": "The defect title repeats the test goal. Describe the trigger and the observed deviation.",
     "# 本地测试报告": "# Local test report",
     "## 事后整理来源（未重新执行）": "## Retrospective sources (no rerun)",
     "## 历次运行对照": "## Previous runs",

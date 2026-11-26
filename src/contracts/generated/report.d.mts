@@ -1,19 +1,20 @@
 /* Generated from schemas; run npm run contracts:write. Runtime validation is still required. */
 
-export type ReadingConversationSourceBinding = {
-  [k: string]: unknown;
-} & {
-  sourceId: string;
-  evidenceId?: string;
-  sourceLabel?: string;
-};
 export type SourceReference = {
   id: string;
   locator: string;
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
+};
+export type ReadingConversationSourceBinding = {
+  [k: string]: unknown;
+} & {
+  sourceId: string;
+  evidenceId?: string;
+  sourceLabel?: string;
 };
 export type EvidenceMetadata = {
   mediaType?: string;
@@ -243,6 +244,12 @@ export interface EgoLiteGeneratedReportV9 {
   project: string;
   structurallyValid: true;
   revision: number;
+  /**
+   * Referenced verbatim passages retained in the frozen cases.
+   *
+   * @minItems 1
+   */
+  requirementSources?: SourceReference[];
   evidenceRevision: number;
   counts: {
     verified: number;
@@ -307,6 +314,13 @@ export interface EgoLiteGeneratedReportV9 {
     };
   };
 }
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
+}
 export interface RetrospectiveReportContextV9NoBusinessExecution {
   schemaVersion: 9;
   kind: 'retrospective';
@@ -322,6 +336,19 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
     label: string;
     file: string;
     sha256: string;
+  }[];
+  /**
+   * Verbatim passages from hashed sources for existing goals.
+   *
+   * @minItems 1
+   */
+  requirementExcerpts?: {
+    caseId: string;
+    goalId: string;
+    sourceLabel: string;
+    locator: string;
+    verbatim: VerbatimTextLocation;
+    excerpt: string;
   }[];
   /**
    * AI-authored display notes bound to existing goal observations and actual actions. Never new execution, verdicts or plan-derived steps.

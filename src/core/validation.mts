@@ -3,7 +3,7 @@ import { parseAiContext } from './ai-context.mjs';
 import { parseConversationSourceBindings } from './conversations.mjs';
 export { parseContextFact } from './action-events.mjs';
 /** Parse untrusted JSON before it reaches the transaction layer. */
-import type { Basis, EvidenceCatalog, EvidenceItem, EvidenceOperation, EvidenceRequest, Manifest, PendingEvidence, RecordPayload, RecordRequest, ResultEntry, Results, Observation, Assessment, Diagnosis, ContextFact, ExecutionContext, ActionFact, EvidenceLink, Phenomenon, GapDetail, ReproductionPreparation, Finding, EvidenceMetadata, SourceRef } from '../contracts/model.mjs';
+import type { Basis, EvidenceCatalog, EvidenceItem, EvidenceOperation, EvidenceRequest, Manifest, PendingEvidence, RecordPayload, RecordRequest, ResultEntry, Results, Observation, Assessment, Diagnosis, ContextFact, ExecutionContext, ActionFact, EvidenceLink, Phenomenon, GapDetail, ReproductionPreparation, Finding, EvidenceMetadata, SourceRef, VerbatimLocation } from '../contracts/model.mjs';
 import { assertClosed, assertTimestamp, fail, nonempty, safeIdentifier } from './common.mjs';
 export const statusValues = ['verified', 'violation', 'inconclusive', 'not_tested'] as const;
 export const causeValues = ['product', 'agent', 'environment', 'spec', 'unknown'] as const;
@@ -35,12 +35,18 @@ export function parseBasis(value: unknown): Basis {
   assertClosed(value, ['kind', 'source', 'text', 'sourceRefIds'], 'basis');
   return { kind: oneOf(value.kind, ['explicit', 'interpretation', 'hypothesis'], 'basis kind'), source: textValue(value.source, 'basis source'), text: textValue(value.text, 'basis text'), sourceRefIds: uniqueStrings(value.sourceRefIds, 'basis source references', true) };
 }
+export function parseVerbatimLocation(value: unknown): VerbatimLocation {
+  assertClosed(value, ['line', 'column'], 'verbatim source location');
+  return { line: integer(value.line, 'excerpt line', 1), column: integer(value.column, 'excerpt column', 1) };
+}
 export function parseSourceRef(value: unknown): SourceRef {
-  assertClosed(value, ['id', 'locator', 'file', 'sha256', 'excerpt', 'limitations'], 'source reference');
+  assertClosed(value, ['id', 'locator', 'file', 'sha256', 'excerpt', 'limitations', 'verbatim'], 'source reference');
   const file = value.file === null ? null : textValue(value.file, 'source file');
   const sha256 = value.sha256 === null ? null : sha256Value(value.sha256);
   if ((file === null) !== (sha256 === null)) fail('Source file and hash must be supplied together.');
-  return { id: safeIdentifier(value.id, 'source ID'), locator: textValue(value.locator, 'source locator'), file, sha256, excerpt: textValue(value.excerpt, 'source excerpt', {empty:true}), limitations: strings(value.limitations, 'source limitations') };
+  const verbatim = value.verbatim === undefined ? undefined : parseVerbatimLocation(value.verbatim);
+  if (verbatim && file === null) fail('A verbatim excerpt requires a source file and SHA-256.');
+  return { id: safeIdentifier(value.id, 'source ID'), locator: textValue(value.locator, 'source locator'), file, sha256, excerpt: textValue(value.excerpt, 'source excerpt', {empty: !verbatim}), limitations: strings(value.limitations, 'source limitations'), ...(verbatim ? { verbatim } : {}) };
 }
 export function parseObservation(value: unknown): Observation {
   assertClosed(value, ['id', 'summary', 'coveredRefs', 'evidenceIds', 'contextId', 'actual', 'occurredAt', 'actions', 'evidenceLinks', 'actionEventIds', 'phase'], 'observation');
