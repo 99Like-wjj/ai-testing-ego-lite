@@ -121,6 +121,7 @@
                 "enum": [
                   "missing_reading",
                   "repeated_reading",
+                  "defect_title_repeats_goal",
                   "phase_mismatch",
                   "missing_input_summary",
                   "missing_reply_summary"

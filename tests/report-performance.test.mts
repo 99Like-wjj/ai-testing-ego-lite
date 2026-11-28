@@ -7,7 +7,8 @@ import { Window } from 'happy-dom';
 import { performanceFixture } from './report-performance-fixture.mjs';
 import { htmlReport, htmlReportPayload } from '../src/report/render.mjs';
 import { report, verifyReport } from '../src/report/delivery.mjs';
-import type { HtmlPayload } from '../src/contracts/model.mjs';
+import { check, recordResult, registerEvidence } from '../src/core/records.mjs';
+import type { ConversationView, HtmlPayload } from '../src/contracts/model.mjs';
 import { SOURCE_ROOT } from '../src/scripts/toolchain.mjs';
 
 async function fixture(t:TestContext,steps=100){
@@ -97,4 +98,128 @@ test('bundle images use safe relative attachments, inline bytes stay portable, a
   assert.equal((await verifyReport(f.runDir,dir)).filesVerified,true);
   const name=Object.values(bundle.assets)[0]!.attachmentPath!;await fs.appendFile(path.join(dir,name),'tampered');
   await assert.rejects(verifyReport(f.runDir,dir),/attachment hash/);
+});
+
+test('grouped navigation intersects defect filters without exposing the category in goal details', async t => {
+  const f = await fixture(t, 3), data = structuredClone(f.report);
+  const original = data.cases[0]!, originalGoal = original.goals[0]!;
+  original.assessments[0]!.status = 'violation';
+  original.assessments[0]!.defectArea = 'frontend';
+  const second = { ...structuredClone(original), id: 'second', title: 'Synthetic second case', observations: [], entries: [] };
+  second.goals[0]!.pointId = 'SYNTHETIC-TP-000002';
+  second.assessments[0]!.defectArea = 'backend';
+  second.assessments[0]!.observationIds = [];
+  const third = { ...structuredClone(second), id: 'third' };
+  third.goals[0]!.pointId = 'SYNTHETIC-TP-000003';
+  delete third.assessments[0]!.defectArea;
+  data.cases.push(second, third);
+  data.caseCount = data.goalCount = 3;
+  data.counts = { ...data.counts, inconclusive: 0, violation: 3 };
+  data.grouping = {
+    scenes: [
+      { id: 'shared', title: 'Synthetic shared scene', pointIds: [originalGoal.pointId, second.goals[0]!.pointId] },
+      { id: 'other', title: 'Synthetic other scene', pointIds: [third.goals[0]!.pointId] },
+    ],
+    modules: [
+      { id: 'search', title: 'Synthetic navigation module', sceneIds: ['shared'] },
+      { id: 'more', title: 'Synthetic other module', sceneIds: ['other'] },
+    ],
+  };
+  const overview = await reader(t, await htmlReportPayload(f.runDir, data), '#view=overview&status=violation', html => html);
+  const table = overview.document.querySelector('.scene-overview-table')!;
+  assert.ok(table);
+  assert.equal(overview.document.querySelectorAll('#detail table').length, 1);
+  assert.equal(table.querySelectorAll('thead tr').length, 1);
+  assert.equal(table.querySelectorAll('tbody').length, 2);
+  const columns = table.querySelectorAll('thead th').length;
+  for (const group of table.querySelectorAll('th[scope="rowgroup"]')) assert.equal(group.getAttribute('colspan'), String(columns));
+  for (const row of table.querySelectorAll('tbody tr:not(.overview-group)')) assert.equal(row.children.length, columns);
+  const metricHeaders = table.querySelectorAll('thead th.num');
+  assert.equal(metricHeaders.length, columns - 1);
+  for (const cell of [...metricHeaders, ...table.querySelectorAll('tbody td.num')]) {
+    assert.equal(overview.window.getComputedStyle(cell).textAlign, 'center', cell.textContent);
+  }
+  for (const header of metricHeaders) assert.equal(overview.window.getComputedStyle(header).whiteSpace, 'normal', header.textContent);
+  assert.equal(overview.window.getComputedStyle(table.querySelector('thead th')!).textAlign, 'left');
+  const r = await reader(t, await htmlReportPayload(f.runDir, data)), d = r.document;
+  assert.equal(d.querySelectorAll('#case-list [data-report-module]').length, 2);
+  assert.equal(d.querySelectorAll('#case-list [data-case="scene:shared"] .goal-row').length, 2);
+  const filter = d.querySelector<import('happy-dom').HTMLSelectElement>('#defect-filter')!;
+  filter.value = 'backend';
+  filter.dispatchEvent(new r.window.Event('change'));
+  assert.equal(d.querySelectorAll('#case-list [data-report-module]').length, 1);
+  assert.equal(d.querySelector('#case-list .goal-row')?.getAttribute('data-case-id'), 'second');
+  assert.equal(d.querySelectorAll('#case-list .goal-row').length, 1);
+  assert.equal(d.querySelector('.goal-workbench')?.getAttribute('data-owner-case'), 'perf');
+  const raw = d.querySelector<import('happy-dom').HTMLDetailsElement>('.goal-records')!;
+  raw.open = true;
+  raw.dispatchEvent(new r.window.Event('toggle'));
+  assert.doesNotMatch(d.querySelector('#detail')!.textContent, /defectArea|前后端共同/);
+  filter.value = 'undetermined';
+  filter.dispatchEvent(new r.window.Event('change'));
+  assert.equal(d.querySelector('#case-list .goal-row')?.getAttribute('data-case-id'), 'third');
+  const status = d.querySelector<import('happy-dom').HTMLSelectElement>('#status-filter')!;
+  status.value = 'verified';
+  status.dispatchEvent(new r.window.Event('change'));
+  assert.equal(d.querySelectorAll('#case-list .goal-row').length, 0);
+});
+
+test('the task index groups the same real conversation across steps and opens the linked message', async t => {
+  const f = await fixture(t, 3), payload = await htmlReportPayload(f.runDir, f.report);
+  const view = (id: string, taskId: string, msg: string): ConversationView => ({
+    id, caseId: 'perf', retrospective: false, limitations: [], actions: [], sources: [],
+    artifact: { conversationVersion: 1, id: taskId, title: taskId, limitations: [], messages: [{
+      id: msg, role: 'user', format: 'text', content: 'Synthetic ' + msg,
+      presentation: 'verbatim', completeness: 'complete', state: 'final', completionBasis: 'Synthetic only',
+      sourceRefs: [{ sourceId: 'synthetic' }], limitations: [],
+    }] },
+  });
+  payload.conversations = {
+    one: view('one', 'same-task', 'first'),
+    two: view('two', 'same-task', 'second'),
+    three: view('three', 'another-task', 'third'),
+  };
+  const steps = payload.report.cases[0]!.observations[0]!.actions!;
+  steps[0]!.conversations = [{ evidenceId: 'one', messageIds: ['first'] }];
+  steps[1]!.conversations = [{ evidenceId: 'two', messageIds: ['second'] }];
+  steps[2]!.conversations = [{ evidenceId: 'three', messageIds: ['third'] }];
+  const r = await reader(t, payload), d = r.document;
+  assert.equal(d.querySelectorAll('.conversation-task').length, 2);
+  assert.equal(d.querySelectorAll('[data-conversation-task="same-task"] button').length, 2);
+  d.querySelector<import('happy-dom').HTMLButtonElement>('[data-conversation-task="same-task"] [data-conversation="two"]')!.click();
+  assert.equal(d.querySelector('.actual-step[aria-current="step"]')?.getAttribute('data-step-key'), 'observed/step-1');
+  assert.equal(d.querySelector('#conversation-dialog [data-conversation-message="second"]')?.classList.contains('is-selected'), true);
+});
+
+test('registered interface evidence has a dedicated proof tab and renders the retained response', async t => {
+  const f = await fixture(t, 3), sourceFile = path.join(f.root, 'synthetic-network.json');
+  const identity = { captureId: 'synthetic', requestKey: 'synthetic-request', method: 'GET', path: '/synthetic/items' };
+  await fs.writeFile(sourceFile, JSON.stringify({
+    kind: 'network-evidence-export',
+    events: [
+      { ...identity, seq: 1, kind: 'request' },
+      { ...identity, seq: 2, kind: 'response', status: 200 },
+      { ...identity, seq: 3, kind: 'response-body', status: 200, bodyPreview: { data: '{"items":["synthetic-item"]}' } },
+      { ...identity, seq: 4, kind: 'request-end', status: 200 },
+    ],
+    source: { coverage: [{ gaps: 1 }] },
+  }));
+  const receipt = await registerEvidence({ runDir: f.runDir, request: {
+    schemaVersion: 9, operationId: 'synthetic-network-proof', expectedRevision: 3, caseId: 'perf',
+    sourceFile, kind: 'tool_receipt', source: 'Synthetic captured evidence', description: 'Synthetic interface observation',
+  }});
+  const evidenceIds = [receipt.evidenceId];
+  await recordResult({ runDir: f.runDir, request: {
+    schemaVersion: 9, operationId: 'synthetic-network-reading', expectedRevision: 1, caseId: 'perf', mode: 'final',
+    record: {
+      observations: [{ id: 'network', summary: 'Synthetic interface response', coveredRefs: ['step:inspect'], evidenceIds,
+        actions: [{ id: 'read-network', description: 'Read the retained synthetic response', planRefs: [], evidenceIds }] }],
+      assessments: [{ goalId: 'read', status: 'inconclusive', rationale: 'Synthetic outcome', observationIds: ['network'], gaps: ['Engineering fixture'] }],
+    },
+  }});
+  const retained = await check(f.runDir), { document } = await reader(t, await htmlReportPayload(f.runDir, retained));
+  assert.match(document.querySelector('.proof-tabs')!.textContent, /接口响应/);
+  assert.equal(document.querySelectorAll('.proof-stage .request-record').length, 1);
+  assert.match(document.querySelector('.proof-stage .request-record')!.textContent, /HTTP 200.*synthetic-item/s);
+  assert.match(document.querySelector('.proof-stage .request-summary')!.textContent, /覆盖缺口/);
 });

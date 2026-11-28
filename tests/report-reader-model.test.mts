@@ -62,6 +62,30 @@ const reader = vm.runInContext('reportViewModel', context) as {
     } | null;
 };
 const own = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+test('retained records pair request, response and streaming events by capture and request identity', () => {
+  const key = { captureId: 'synthetic-capture', requestKey: 'same-request', method: 'POST', path: '/synthetic/borrow' };
+  const input = {
+    kind: 'network-evidence-export',
+    events: [
+      { ...key, seq: 4, kind: 'request-end', status: 200 },
+      { ...key, seq: 1, kind: 'request', bodyPreview: { data: '{"item":"synthetic"}' } },
+      { ...key, seq: 2, kind: 'response', status: 200 },
+      { ...key, seq: 3, kind: 'response-body', status: 200, bodyPreview: { data: '{"retained":true}', offset: 5 } },
+      { ...key, captureId: 'other-capture', seq: 9, kind: 'sse-unit', status: 200, details: { event: 'synthetic-progress' }, bodyPreview: { data: 'event data' } },
+    ],
+  };
+  const before = JSON.stringify(input);
+  const { records } = own(reader.requestPreview(input))!;
+  assert.equal(records.length, 2);
+  assert.deepEqual(records[0], {
+    method: 'POST', path: '/synthetic/borrow', status: 200, body: '{"retained":true}', windowed: true,
+    requestBody: '{"item":"synthetic"}', requestWindowed: false, end: 'ended',
+  });
+  assert.equal(records[1]?.body, undefined);
+  assert.deepEqual((records[1] as unknown as { stream: unknown }).stream, [{ label: 'synthetic-progress', body: 'event data', windowed: false }]);
+  assert.equal(JSON.stringify(input), before);
+});
 const fact = (value: string, evidence: string[] = []): ContextFact => ({ state: 'known', summary: value, sources: [{ kind: 'other', reference: 'Synthetic fixture source', evidenceIds: evidence }] });
 const ctx: ExecutionContext = { id: 'before', environment: fact('Synthetic old environment'), identity: fact('Synthetic old actor'), objects: fact('Synthetic old object'), initialState: fact('old initial state', ['context-note']), authorization: fact('Synthetic read-only scope') };
 const old: Observation = { id: 'old-observation', summary: 'First observation', actual: 'First anomalous actual', contextId: 'before', coveredRefs: [], evidenceIds: ['old-shot'], actions: [{ id: 'first-action', description: 'Original action', input: 'Original input', result: 'Original result', planRefs: [], evidenceIds: ['action-proof'] }], evidenceLinks: [{ evidenceId: 'link-proof', purpose: 'Original purpose', fact: 'Original fact', limitations: ['Original limit'] }] };
@@ -157,6 +181,29 @@ test('sourced display notes choose an existing action and evidence position whil
     assert.equal(view.items[0]!.arranged, true);
     assert.deepEqual(view.items[0]!.evidenceIds, []);
     assert.ok(view.unassignedEvidenceIds.includes('action-proof'));
+    assert.equal(JSON.stringify(c), before);
+});
+test('retrospective parts give each displayed step its own evidence while retaining the original action ID', () => {
+    const c = fixture();
+    c.assessments[0]!.observationIds = ['old-observation'];
+    const note: ReaderNote = {
+        caseId: 'c', goalId: 'g', title: 'Synthetic title', description: 'Synthetic note',
+        sourceLabels: ['Synthetic source'], limitations: ['Post-run reading'],
+        focusAction: { observationId: 'old-observation', actionId: 'first-action', part: 2 },
+        actions: [{
+            observationId: 'old-observation', actionId: 'first-action', title: 'Original combined action',
+            evidenceIds: ['old-shot', 'action-proof'],
+            parts: [
+                { title: 'Synthetic initial check', result: 'Synthetic first fact', evidenceIds: ['action-proof'] },
+                { title: 'Synthetic modal result', result: 'Synthetic second fact', evidenceIds: ['old-shot'] },
+            ],
+        }],
+    };
+    const before = JSON.stringify(c), { items } = own(reader.steps(c, 'g', [], note));
+    assert.deepEqual(items.map(s => s.key), ['old-observation/first-action', 'old-observation/first-action/part-2']);
+    assert.ok(items.every(s => s.actionId === 'first-action' && s.input === undefined));
+    assert.deepEqual(items.map(s => s.focus), [false, true]);
+    assert.deepEqual(items.map(s => s.evidenceIds), [['action-proof'], ['old-shot']]);
     assert.equal(JSON.stringify(c), before);
 });
 test('scope disclosure always retains all notes and shows at most three before expansion', () => {

@@ -3,9 +3,11 @@ import { parseAiContext, mergeAiContexts, verifyAiContext } from '../core/ai-con
 import { parsePresentation, readPresentation, withPresentation, type Presentation } from './presentation.mjs';
 import fs, { type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
-import type { FileIdentity, HtmlPayload, Report, ReportContext } from '../contracts/model.mjs';
+import type { FileIdentity, HtmlPayload, ReaderNote, Report, ReportContext } from '../contracts/model.mjs';
 import { assertClosed, directory, errorInfo, fail, hash, json, object, readJSON, removeOwnedFileIfPresent, safePath, syncDirectory, withRunLock, writeNew } from '../core/common.mjs';
-import { arrayValue, oneOf, sha256Value, strings, textValue } from '../core/validation.mjs';
+import { arrayValue, integer, oneOf, parseDefectArea, parseVerbatimLocation, sha256Value, strings, textValue, uniqueStrings } from '../core/validation.mjs';
+import { parseCaseGrouping } from '../core/case-grouping.mjs';
+import { readVerbatimDocument, verifyVerbatimExcerpt } from '../core/requirement-excerpts.mjs';
 import { parseReadingConversations, readingConversationViews } from './conversations.mjs';
 import { checkUnlocked, recoverEvidence } from '../core/records.mjs';
 import { markdown, htmlReport, htmlReportPayload } from './render.mjs';
@@ -18,7 +20,7 @@ import { caseGoals } from './execution-view.mjs';
 import { reviewPrompts } from './reviewability.mjs';
 
 export async function validateReportContext(input: unknown, result: Report, runRoot?: string): Promise<ReportContext> {
-  assertClosed(input, ['schemaVersion', 'kind', 'summary', 'limitations', 'sources', 'supplementalCaseIds', 'goalNotes', 'readerNotes', 'conversations', 'aiContext'], 'report context');
+  assertClosed(input, ['schemaVersion', 'kind', 'summary', 'limitations', 'sources', 'supplementalCaseIds', 'goalNotes', 'readerNotes', 'requirementExcerpts', 'conversations', 'aiContext', 'grouping', 'defectAreas'], 'report context');
   if (input.schemaVersion !== 9 || input.kind !== 'retrospective') fail('Invalid retrospective report context.');
   const context: ReportContext = {
     schemaVersion: 9, kind: 'retrospective', summary: textValue(input.summary, 'context summary'), limitations: strings(input.limitations, 'limitations'),
@@ -27,13 +29,56 @@ export async function validateReportContext(input: unknown, result: Report, runR
   };
   if(input.aiContext!==undefined){context.aiContext=parseAiContext(input.aiContext);await verifyAiContext(context.aiContext);}
   if (!context.limitations.length || !context.sources.length) fail('Invalid retrospective report context.');
+  if (input.grouping !== undefined) {
+    if (result.grouping) fail('Use the frozen case grouping for this run.');
+    context.grouping = parseCaseGrouping(input.grouping, result.cases.flatMap(c => c.goals));
+  }
+  if (input.defectAreas !== undefined) {
+    if (!object(input.defectAreas)) fail('Invalid defect area index.');
+    const violations = new Set(result.cases.flatMap(c => c.goals
+      .filter(goal => c.assessments.some(a => a.goalId === goal.id && a.status === 'violation'))
+      .map(goal => goal.pointId)));
+    context.defectAreas = Object.fromEntries(Object.entries(input.defectAreas).map(([pointId, area]) => {
+      if (!violations.has(pointId)) fail('Defect area must reference a current violation: ' + pointId);
+      return [pointId, parseDefectArea(area)];
+    }));
+  }
   const ids = new Set(result.cases.map(c => c.id)), supplemental = new Set<string>();
   for (const id of context.supplementalCaseIds) {
     if (!ids.has(id) || supplemental.has(id)) fail('Unknown or duplicate supplemental case ID.'); supplemental.add(id);
   }
+  const excerptsBySource = new Map<string, NonNullable<ReportContext['requirementExcerpts']>>();
+  if (input.requirementExcerpts !== undefined) {
+    const labels = new Set(context.sources.map(source => source.label));
+    if (labels.size !== context.sources.length) fail('Requirement excerpt source labels must be unique.');
+    const targets = new Set(result.cases.flatMap(c => c.goals.map(goal => c.id + '/' + goal.id)));
+    context.requirementExcerpts = arrayValue(input.requirementExcerpts, 'requirement excerpts').map(value => {
+      assertClosed(value, ['caseId', 'goalId', 'sourceLabel', 'locator', 'verbatim', 'excerpt'], 'requirement excerpt');
+      const caseId = textValue(value.caseId, 'excerpt case ID');
+      const goalId = textValue(value.goalId, 'excerpt goal ID');
+      const sourceLabel = textValue(value.sourceLabel, 'excerpt source label');
+      if (!targets.has(caseId + '/' + goalId) || !labels.has(sourceLabel)) fail('Requirement excerpt must refer to a current goal and a declared source.');
+      const excerpt = {
+        caseId, goalId, sourceLabel, locator: textValue(value.locator, 'excerpt locator'),
+        verbatim: parseVerbatimLocation(value.verbatim), excerpt: textValue(value.excerpt, 'requirement excerpt text'),
+      };
+      const sourceExcerpts = excerptsBySource.get(sourceLabel) ?? [];
+      sourceExcerpts.push(excerpt);
+      excerptsBySource.set(sourceLabel, sourceExcerpts);
+      return excerpt;
+    });
+    if (!context.requirementExcerpts.length) fail('Requirement excerpts array must contain a passage.');
+  }
   for (const source of context.sources) {
     const filename = await safePath(source.file, { existing: true });
-    if (!(await fs.lstat(filename)).isFile() || hash(await fs.readFile(filename)) !== source.sha256) fail('Report source hash mismatch or non-regular file.');
+    if (!(await fs.lstat(filename)).isFile()) fail('Report source hash mismatch or non-regular file.');
+    const bytes = await fs.readFile(filename);
+    if (hash(bytes) !== source.sha256) fail('Report source hash mismatch or non-regular file.');
+    const excerpts = excerptsBySource.get(source.label);
+    if (excerpts) {
+      const document = readVerbatimDocument(bytes, source.label);
+      for (const { verbatim, excerpt, locator } of excerpts) verifyVerbatimExcerpt(document, verbatim, excerpt, locator);
+    }
   }
   if (input.goalNotes !== undefined) {
     const sourceLabels = new Set(context.sources.map(s => s.label)), noteKeys = new Set<string>(), evidenceIds = new Set(result.evidenceCatalog.items.map(e => e.id));
@@ -57,6 +102,7 @@ export async function validateReportContext(input: unknown, result: Report, runR
       return { caseId, goalId, summary: textValue(value.summary, 'note summary'), preparation: strings(value.preparation, 'note preparation'), reviewSteps: strings(value.reviewSteps, 'suggested review steps'), limitations, sourceLabels: labels, primaryEvidenceIds, evidenceUses };
     });
   }
+  const splitActions = new Set<string>();
   if (input.readerNotes !== undefined) {
     const labels = new Set(context.sources.map(s => s.label)), keys = new Set<string>();
     if (labels.size !== context.sources.length) fail('Reader-note source labels must be unique.');
@@ -71,24 +117,55 @@ export async function validateReportContext(input: unknown, result: Report, runR
       if (!sourceLabels.length || new Set(sourceLabels).size !== sourceLabels.length || sourceLabels.some(l => !labels.has(l)) || !limitations.length) fail('Reader notes require valid sources and limitations.');
       const actionKeys = new Set<string>();
       const actions = arrayValue(value.actions, 'reader actions').map(item => {
-        assertClosed(item, ['observationId', 'actionId', 'title', 'result', 'note', 'evidenceIds', 'inputSummary', 'replySummary'], 'reader action');
+        assertClosed(item, ['observationId', 'actionId', 'title', 'result', 'note', 'evidenceIds', 'inputSummary', 'replySummary', 'parts'], 'reader action');
         const observationId = textValue(item.observationId, 'reader observation ID'), actionId = textValue(item.actionId, 'reader action ID'), actionKey = observationId + '/' + actionId;
-        if (!observations.some(o => o.id === observationId && o.actions?.some(a => a.id === actionId)) || actionKeys.has(actionKey)) fail('Reader actions must uniquely reference actual actions of this current goal.'); actionKeys.add(actionKey);
+        const observation = observations.find(o => o.id === observationId);
+        const action = observation?.actions?.find(a => a.id === actionId);
+        if (!action || actionKeys.has(actionKey)) fail('Reader actions must uniquely reference actual actions of this current goal.');
+        actionKeys.add(actionKey);
         const evidenceIds = strings(item.evidenceIds, 'reader action evidence');
         if (new Set(evidenceIds).size !== evidenceIds.length || evidenceIds.some(id => !evidence.has(id))) fail('Reader evidence must be linked to this current goal; do not borrow other goals or history.');
-        return { observationId, actionId, title: textValue(item.title, 'reader action title'), evidenceIds, ...(item.result === undefined ? {} : { result: textValue(item.result, 'reader result explanation') }), ...(item.note === undefined ? {} : { note: textValue(item.note, 'reader action note') }), ...(item.inputSummary === undefined ? {} : {inputSummary:textValue(item.inputSummary,'reader input summary')}), ...(item.replySummary === undefined ? {} : {replySummary:textValue(item.replySummary,'reader reply summary')}) };
+        let parts: ReaderNote['actions'][number]['parts'];
+        if (item.parts !== undefined) {
+          if (action.conversations?.length || action.fileUses?.length || action.replySummary) fail('An action with linked messages or files must retain its original step.');
+          const sourceEvidence = new Set([...action.evidenceIds, ...(observation?.evidenceLinks ?? [])
+            .filter(link => link.actionId === actionId).map(link => link.evidenceId)]);
+          parts = arrayValue(item.parts, 'reader action parts').map(part => {
+            assertClosed(part, ['title', 'result', 'evidenceIds'], 'reader action part');
+            const ids = uniqueStrings(part.evidenceIds, 'reader action part evidence', true);
+            if (!ids.length || ids.some(id => !sourceEvidence.has(id))) fail('Each part needs evidence linked to its original action.');
+            return { title: textValue(part.title, 'part title'), result: textValue(part.result, 'part result'), evidenceIds: ids };
+          });
+          if (parts.length < 2) fail('A divided action needs at least two parts.');
+          splitActions.add(key + '/' + actionKey);
+        }
+        return { observationId, actionId, title: textValue(item.title, 'reader action title'), evidenceIds,
+          ...(parts ? { parts } : {}), ...(item.result === undefined ? {} : { result: textValue(item.result, 'reader result explanation') }), ...(item.note === undefined ? {} : { note: textValue(item.note, 'reader action note') }), ...(item.inputSummary === undefined ? {} : {inputSummary:textValue(item.inputSummary,'reader input summary')}), ...(item.replySummary === undefined ? {} : {replySummary:textValue(item.replySummary,'reader reply summary')}) };
       });
-      let focusAction: { observationId: string; actionId: string } | undefined;
+      let focusAction: ReaderNote['focusAction'];
       if (value.focusAction !== undefined) {
-        assertClosed(value.focusAction, ['observationId', 'actionId'], 'reader focus action');
+        assertClosed(value.focusAction, ['observationId', 'actionId', 'part'], 'reader focus action');
         const focus = { observationId: textValue(value.focusAction.observationId, 'focus observation'), actionId: textValue(value.focusAction.actionId, 'focus action') };
         if (!observations.some(o => o.id === focus.observationId && o.actions?.some(a => a.id === focus.actionId))) fail('Reader focus must reference an actual current-goal action, never a planned step.');
-        focusAction = focus;
+        const part = value.focusAction.part === undefined ? undefined : integer(value.focusAction.part, 'focused action part', 1);
+        if (part !== undefined) {
+          const reading = actions.find(action => action.observationId === focus.observationId && action.actionId === focus.actionId);
+          if (!reading?.parts || part > reading.parts.length) fail('Reader focus must reference an existing action part.');
+        }
+        focusAction = { ...focus, ...(part === undefined ? {} : { part }) };
       }
       return { caseId, goalId, title: textValue(value.title, 'reader title'), description: textValue(value.description, 'reader description'), actions, sourceLabels, limitations, ...(focusAction ? { focusAction } : {}), ...(value.impact === undefined ? {} : {impact:textValue(value.impact,'reader impact')}), ...(value.dimension === undefined ? {} : {dimension:oneOf(value.dimension,['business','interaction','wording','content','presentation'],'reader dimension')}) };
     });
   }
-  if(input.conversations!==undefined){context.conversations=parseReadingConversations(input.conversations,context,result);await readingConversationViews(context,result,runRoot);}
+  if (input.conversations !== undefined) {
+    context.conversations = parseReadingConversations(input.conversations, context, result);
+    for (const view of context.conversations) {
+      if (view.actions.some(action => splitActions.has([view.caseId, view.goalId, action.observationId, action.actionId].join('/')))) {
+        fail('An action referenced by a conversation must retain its original step.');
+      }
+    }
+    await readingConversationViews(context, result, runRoot);
+  }
   return context;
 }
 

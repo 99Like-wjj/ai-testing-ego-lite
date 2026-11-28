@@ -1,5 +1,6 @@
 /** Same-source case documents. Presentation and feedback are separate from execution. */
 import fs from 'node:fs/promises';
+import { directoryMarkdown } from '../contracts/case-directory.mjs';
 import { parseAiContext, readCaseAiSupplement, verifyAiContext, mergeAiContexts } from '../core/ai-context.mjs';
 import { parsePresentation, readPresentation, withPresentation, type Presentation } from './presentation.mjs';
 import { modelHeader, modelDisplay } from './model-display.mjs';
@@ -16,6 +17,7 @@ import { assertClosed, fail, hash, json, safePath, writeNew, removeOwnedFileIfPr
 import { regularFilePath } from '../core/file-integrity.mjs';
 import { TOOL_ROOT } from '../scripts/toolchain.mjs';
 import { caseReaderCss } from './case-reader-layout.mjs';
+import { caseRequirementExcerpts, requirementExcerptsCss, requirementExcerptsMarkdown } from './requirement-excerpts.mjs';
 import { caseReaderShell } from './case-reader-shell.mjs';
 import { reportThemeCss, reportThemes } from './themes.mjs';
 import { readFeedbackInput } from './review-export.mjs';
@@ -40,10 +42,12 @@ function caseMarkdownBody(model: CaseDocumentModel): string {
   const lines = ['# ' + md(b.project) + u(' · 用例 v') + b.caseVersion, '', u('本文件为设计/审阅资料，没有创建运行，也不代表业务通过。'), u('用例指纹：') + model.cases.sha256, ''];
   const producer=modelDisplay(caseAiContext(model),'case_generation');
   lines.push(producer.title+': '+producer.summary,...producer.detail.map(v=>v.model+' · '+v.reasoningEffort+' · '+v.sourceKind+' · '+v.source.locator),'');
+  if (b.grouping) lines.push('## ' + u('用例目录'), '', ...directoryMarkdown(b.cases.flatMap(c => c.goals.map(g => ({ c, g }))), b.grouping, md, u('待补目标')));
   for (const c of b.cases) {
     lines.push('## ' + md(c.id) + ' · ' + md(c.title), '');
     for (const g of c.goals) {
       lines.push('### ' + md(g.pointId) + ' · ' + md(g.title), '', u('业务预期：') + md(g.expected), '', u('依据：') + basis[g.basis.kind] + ' · ' + md(g.basis.source), '', md(g.basis.text), '', u('计划状态：') + (g.planState === 'prepared' ? u('已准备') : u('待补充')), '');
+      lines.push(...requirementExcerptsMarkdown(caseRequirementExcerpts(g, b.sources), md));
       for (const ref of goalRequiredRefs(c, g)) lines.push('- ' + md(referenceLabel(c, ref)) + '：' + md(targetText(c, ref)));
       if (g.clarificationQuestions.length) lines.push('', u('待确认规则：'), ...g.clarificationQuestions.map(q => '- ' + md(q)));
       if (g.preparationGaps.length) lines.push('', u('计划缺口：'), ...g.preparationGaps.map(q => '- ' + md(q)));
@@ -61,7 +65,7 @@ function caseDocumentHtmlBody(model: CaseDocumentModel, rawScript: string): stri
   const script = rawScript.replaceAll('</script', '<\\/script'), scriptHash = crypto.createHash('sha256').update(script).digest('base64');
   const themes = reportThemes.map(t => `<button data-theme-id="${t.id}" aria-pressed="false"><span class="swatch" style="background:${t.background}"></span>${esc(u(t.name))}</button>`).join('');
   const body = caseReaderShell().replace('<div id="theme-options" class="theme-options"></div>', '<div id="theme-options" class="theme-options">' + themes + '</div>');
-  return uiHtml`<!doctype html><html lang="${esc(presentationLanguage())}" data-theme="A"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; connect-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(model.baseline.project)} · 用例审阅</title><style>${reportThemeCss()}\n${caseReaderCss}</style></head><body class="variant-B">${body.replace('<div id="case-model-info"></div>',modelHeader(caseAiContext(model),'case_generation',!!model.aiSupplement))}<script type="application/json" id="case-data">${data}</script><script>${script}</script></body></html>\n`;
+  return uiHtml`<!doctype html><html lang="${esc(presentationLanguage())}" data-theme="A"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; connect-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(model.baseline.project)} · 用例审阅</title><style>${reportThemeCss()}\n${caseReaderCss}${requirementExcerptsCss}</style></head><body class="variant-B">${body.replace('<div id="case-model-info"></div>',modelHeader(caseAiContext(model),'case_generation',!!model.aiSupplement))}<script type="application/json" id="case-data">${data}</script><script>${script}</script></body></html>\n`;
 }
 export async function renderCases({ casesFile, outputDir, feedbackFile, presentationFile, aiContextFile }: { casesFile: unknown; outputDir: unknown; feedbackFile?: unknown; presentationFile?:unknown; aiContextFile?:unknown }) {
   const { saved, model, script } = await loadCaseDocument({ casesFile, feedbackFile, presentationFile, aiContextFile }), target = await safePath(outputDir, { external: true }); await fs.mkdir(target, { recursive: true, mode: 0o700 });

@@ -1,0 +1,58 @@
+import type { Goal, Report, SourceRef, VerbatimLocation } from '../contracts/model.mjs';
+import { formatUi, uiHtml, uiText as u } from './ui-text.mjs';
+
+interface RequirementExcerpt {
+  locator: string;
+  verbatim: VerbatimLocation;
+  excerpt: string;
+}
+
+export function caseRequirementExcerpts(goal: Goal, sources: readonly SourceRef[]): RequirementExcerpt[] {
+  return sources.flatMap(({ id, locator, verbatim, excerpt }) =>
+    verbatim && goal.basis.sourceRefIds.includes(id) ? [{ locator, verbatim, excerpt }] : []);
+}
+
+export function reportRequirementExcerpts(report: Report, caseId: string, goal: Goal): RequirementExcerpt[] {
+  const frozen = caseRequirementExcerpts(goal, report.requirementSources ?? []);
+  const supplied = (report.context?.requirementExcerpts ?? []).flatMap(entry =>
+    entry.caseId === caseId && entry.goalId === goal.id
+      ? [{ locator: entry.sourceLabel + ' · ' + entry.locator, verbatim: entry.verbatim, excerpt: entry.excerpt }]
+      : []);
+  return [...frozen, ...supplied];
+}
+
+const escapeHtml = (text: string) => text.replace(/[&<>"'\r]/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '\r': '&#13;',
+})[char]!);
+
+function caption(excerpt: RequirementExcerpt): string {
+  return excerpt.locator + ' · ' + formatUi('第 {line} 行', { line: excerpt.verbatim.line });
+}
+
+export function requirementExcerptsHtml(excerpts: readonly RequirementExcerpt[]): string {
+  if (!excerpts.length) return '';
+  const passages = excerpts.map(entry => `<figure><blockquote>${escapeHtml(entry.excerpt)}</blockquote><figcaption>${escapeHtml(caption(entry))}</figcaption></figure>`).join('');
+  return uiHtml`<section class="requirement-excerpts" aria-label="需求原文"><h3>需求原文</h3><div class="requirement-excerpt-body">${passages}</div></section>`;
+}
+
+export function requirementExcerptsMarkdown(excerpts: readonly RequirementExcerpt[], escapeCaption: (text: string) => string): string[] {
+  if (!excerpts.length) return [];
+  const lines = [u('#### 需求原文'), ''];
+  for (const entry of excerpts) {
+    const fence = '`'.repeat((entry.excerpt.match(/`+/g) ?? []).reduce((length, run) => Math.max(length, run.length + 1), 3));
+    lines.push(escapeCaption(caption(entry)), '', fence + 'text', entry.excerpt, fence, '');
+  }
+  return lines;
+}
+
+export const requirementExcerptsCss = `
+.requirement-excerpts{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
+.requirement-excerpts h3{margin:0;line-height:1.55;font-size:11px;font-weight:680;color:var(--accent)}
+.requirement-excerpts figure{margin:0}
+.requirement-excerpts figure+figure{margin-top:7px}
+.requirement-excerpts blockquote{margin:0;padding:0;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.requirement-excerpts figcaption{font-size:10px;line-height:1.45;margin-top:2px;color:var(--muted);overflow-wrap:anywhere}
+.point-overview .requirement-excerpts{padding-bottom:4px;margin-bottom:8px}
+@media(max-width:1150px){.requirement-excerpts{grid-template-columns:60px minmax(0,1fr);gap:8px}}
+@media(max-width:600px){.requirement-excerpts{display:block}.requirement-excerpts h3{margin-bottom:5px}}
+`;

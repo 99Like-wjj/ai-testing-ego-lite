@@ -6,10 +6,12 @@ export type SourceReference = {
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
 };
 
 export interface EgoLiteCaseInputAndNormalizedBaselineV9 {
+  grouping?: CaseGrouping;
   schemaVersion: 9;
   project: string;
   cases: Case[];
@@ -44,6 +46,31 @@ export interface EgoLiteCaseInputAndNormalizedBaselineV9 {
   writeRequestSha256: string;
   savedAt: string;
   aiContext?: AiContext;
+}
+export interface CaseGrouping {
+  /**
+   * @minItems 1
+   */
+  scenes: {
+    id: string;
+    title: string;
+    /**
+     * @minItems 1
+     */
+    pointIds: string[];
+  }[];
+  /**
+   * @minItems 2
+   */
+  modules?: CaseDirectoryModule[];
+}
+export interface CaseDirectoryModule {
+  id: string;
+  title: string;
+  /**
+   * @minItems 1
+   */
+  sceneIds: string[];
 }
 export interface Case {
   id: string;
@@ -99,6 +126,13 @@ export interface ParameterDefinition {
   type: 'string' | 'integer' | 'decimal' | 'date' | 'object_ref' | 'account_ref';
   purpose: string;
   constraints: string[];
+}
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
 }
 export interface AiContext {
   /**

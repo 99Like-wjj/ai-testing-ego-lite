@@ -1,11 +1,13 @@
 import { uiText as u, uiMarkup, uiHtml, uiTemplate, presentationLanguage, formatUi, readEmbeddedData } from '../report/ui-text.mjs';
+import { caseDirectory } from '../contracts/case-directory.mjs';
 import { modelHeader } from '../report/model-display.mjs';
 import { scopeLabel } from '../report/scope-label.mjs';
-import { createConversationReader, stepConversations, renderStepConversationSummary } from './conversations.js';
+import { createConversationReader, stepConversations, renderStepConversationSummary, renderConversationTasks } from './conversations.js';
 import { stepTestFiles, testFileIndex, testFileDownloadControl } from './test-files.js';
 import { downloadTestFile } from './file-download.js';
 import { attachmentHref } from '../contracts/attachment-path.mjs';
 import { reviewPrompts } from '../report/reviewability.mjs';
+import { reportRequirementExcerpts, requirementExcerptsHtml } from '../report/requirement-excerpts.mjs';
 
 /** Pure reader projection is shared by the real browser and non-DOM model regression tests. */
 const reportViewModel = (() => {
@@ -51,24 +53,106 @@ const reportViewModel = (() => {
   function sceneFindings(c:CaseData){return {items:[...c.findings],additional:c.findings.filter(f=>f.scope==='additional'),unbound:c.findings.filter(f=>f.goalIds.length===0)};}
   function steps(c:CaseData, goalId:string, evidence:readonly Evidence[], note?:import('../contracts/model.mjs').ReaderNote){
     const view=goal(c,goalId,evidence);
-    const items=view.observations.flatMap(o=>(o.actions??[]).map(a=>{
+    const items=view.observations.flatMap(o=>(o.actions??[]).flatMap(a=>{
       const reading=note?.actions.find(n=>n.observationId===o.id&&n.actionId===a.id);
       const ids=reading?reading.evidenceIds:[...a.evidenceIds,...(o.evidenceLinks??[]).filter(l=>l.actionId===a.id).map(l=>l.evidenceId)];
-      return {key:o.id+'/'+a.id,observationId:o.id,actionId:a.id,title:reading?.title??a.description,description:a.description,input:a.input,inputSummary:reading?.inputSummary??a.inputSummary,replySummary:reading?.replySummary??a.replySummary,inputPresentation:a.inputPresentation,conversations:a.conversations,result:reading?.result??a.result,occurredAt:a.occurredAt,evidenceIds:closure(ids,evidence),note:reading?.note,arranged:!!reading,focus:note?.focusAction?.observationId===o.id&&note.focusAction.actionId===a.id};
+      const key = o.id + '/' + a.id;
+      const focus = note?.focusAction?.observationId === o.id && note.focusAction.actionId === a.id;
+      const parent = { key, observationId:o.id, actionId:a.id, title:reading?.title??a.description, description:a.description,
+        input:a.input, inputSummary:reading?.inputSummary??a.inputSummary, replySummary:reading?.replySummary??a.replySummary,
+        inputPresentation:a.inputPresentation, conversations:a.conversations, result:reading?.result??a.result,
+        occurredAt:a.occurredAt, evidenceIds:closure(ids,evidence), note:reading?.note, arranged:!!reading, focus, part:undefined as number | undefined };
+      if (!reading?.parts) return [parent];
+      return reading.parts.map((part, index) => ({
+        ...parent,
+        key:index === 0 ? key : key + '/part-' + (index + 1),
+        part:index + 1,
+        title:part.title,
+        description:part.title,
+        result:part.result,
+        evidenceIds:closure(part.evidenceIds,evidence),
+        focus:focus && note?.focusAction?.part === index + 1,
+        input:undefined, inputSummary:undefined, replySummary:undefined, inputPresentation:undefined,
+        occurredAt:undefined, note:undefined,
+      }));
     }));
     const used=new Set(items.flatMap(s=>s.evidenceIds));
     return {items:items.map(s=>({...s,sharedEvidenceIds:s.evidenceIds.filter(id=>items.some(other=>other.key!==s.key&&other.evidenceIds.includes(id)))})),unassignedEvidenceIds:view.evidenceIds.filter(id=>!used.has(id))};
   }
   function summaryDisclosure(items:readonly string[]){return {visible:items.slice(0,3),remaining:items.slice(3)};}
-  function requestPreview(value:unknown){
-    const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
-    if(!obj(value))return null;
-    if(value.kind==='network-evidence-export'&&Array.isArray(value.events)){
-      const records=value.events.filter(obj).filter(e=>typeof e.method==='string'&&typeof e.status==='number'&&typeof e.path==='string').map(e=>({method:String(e.method),path:String(e.path),status:Number(e.status),body:obj(e.bodyPreview)&&typeof e.bodyPreview.data==='string'?e.bodyPreview.data:undefined,windowed:obj(e.bodyPreview)&&e.bodyPreview.hasMore===true}));
-      return records.length?{kind:'network-export',records}:null;
+  interface RequestRecord {
+    method: string;
+    path: string;
+    status: number | undefined;
+    body: string | undefined;
+    windowed: boolean;
+    requestBody?: string;
+    requestWindowed?: boolean;
+    bodyState?: string;
+    fieldSelected?: boolean;
+    end?: 'ended' | 'error';
+    error?: string;
+    stream?: { label: string; body: string | undefined; windowed: boolean }[];
+  }
+
+  function requestPreview(value: unknown) {
+    const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (!obj(value)) return null;
+    if (value.kind === 'network-evidence-export' && Array.isArray(value.events)) {
+      const groups = new Map<string, Record<string, unknown>[]>();
+      for (const [index, event] of value.events.entries()) {
+        if (!obj(event) || typeof event.method !== 'string' || typeof event.path !== 'string') continue;
+        const key = typeof event.requestKey === 'string'
+          ? JSON.stringify([event.captureId ?? null, event.requestKey]) : 'event:' + index;
+        const events = groups.get(key) ?? [];
+        events.push(event);
+        groups.set(key, events);
+      }
+      const records: RequestRecord[] = [];
+      for (const events of groups.values()) {
+        events.sort((a, b) => typeof a.seq === 'number' && typeof b.seq === 'number' ? a.seq - b.seq : 0);
+        const first = events[0]!;
+        const record: RequestRecord = { method: String(first.method), path: String(first.path), status: undefined, body: undefined, windowed: false };
+        for (const event of events) {
+          if (typeof event.status === 'number') record.status = event.status;
+          const preview = obj(event.bodyPreview) ? event.bodyPreview : undefined;
+          const body = typeof preview?.data === 'string' ? preview.data : undefined;
+          const windowed = preview?.hasMore === true || typeof preview?.offset === 'number' && preview.offset > 0;
+          const bodyState = obj(event.body) && typeof event.body.state === 'string' ? event.body.state : undefined;
+          const details = obj(event.details) ? event.details : undefined;
+          if (event.kind === 'request') {
+            if (body !== undefined) { record.requestBody = body; record.requestWindowed = windowed; }
+            continue;
+          }
+          if (event.kind === 'sse-unit' || event.kind === 'ws-message') {
+            (record.stream ??= []).push({ label: typeof details?.event === 'string' ? details.event : event.kind, body, windowed });
+            continue;
+          }
+          if (bodyState) record.bodyState = bodyState;
+          if (body !== undefined) {
+            record.body = body;
+            record.windowed = windowed;
+            if (preview?.fieldSelected === true) record.fieldSelected = true;
+            else delete record.fieldSelected;
+          }
+          if (event.kind === 'request-end' || event.kind === 'ws-close' || details?.responseEndObserved === true) record.end = 'ended';
+          if (event.kind === 'network-error' || event.kind === 'ws-error') {
+            record.end = 'error';
+            if (typeof details?.errorText === 'string') record.error = details.errorText;
+          }
+        }
+        if (typeof first.requestKey === 'string' || record.status !== undefined) records.push(record);
+      }
+      const coverage = obj(value.source) && Array.isArray(value.source.coverage) ? value.source.coverage : [];
+      const hasGaps = coverage.some(item => obj(item) && typeof item.gaps === 'number' && item.gaps > 0);
+      return records.length ? { kind: 'network-export', records, ...(hasGaps ? { hasGaps } : {}) } : null;
     }
-    if(Array.isArray(value.requests)&&value.requests.length&&value.requests.every(r=>obj(r)&&typeof r.path==='string'&&typeof r.status==='number'&&Object.hasOwn(r,'body'))){
-      return {kind:'retained-request-records',records:value.requests.filter(obj).map(r=>({method:typeof r.method==='string'?r.method:'',path:String(r.path),status:Number(r.status),body:JSON.stringify(r.body,null,2),windowed:false}))};
+    if (Array.isArray(value.requests) && value.requests.length && value.requests.every(r => obj(r) && typeof r.path === 'string' && typeof r.status === 'number' && Object.hasOwn(r, 'body'))) {
+      const records: RequestRecord[] = value.requests.filter(obj).map(r => ({
+        method: typeof r.method === 'string' ? r.method : '', path: String(r.path), status: Number(r.status),
+        body: JSON.stringify(r.body, null, 2), windowed: false,
+      }));
+      return { kind: 'retained-request-records', records };
     }
     return null;
   }
@@ -141,11 +225,17 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   interface Row {c:CaseData;g:Goal;a:Assessment|undefined;observations:Observation[];contexts:Context[];actionEvents:CaseData['actionEvents'];evidenceIds:string[];status:Status;search:[string,string][]}
   const rows:Row[]=report.cases.flatMap(c=>c.goals.map(g=>{
     const view=reportViewModel.goal(c,g.id,report.evidenceCatalog.items),{assessment:a,observations,contexts,actionEvents,evidenceIds}=view;
-    const history=c.entries.filter(e=>e.record.assessments.some(a=>a.goalId===g.id)).map(e=>{const view=reportViewModel.history(c,e,g.id);return JSON.stringify(view)+'\n'+reportViewModel.closure(view.evidenceIds,report.evidenceCatalog.items).map(evidenceText).join('\n');}).join('\n');
+    const history=c.entries.filter(e=>e.record.assessments.some(a=>a.goalId===g.id)).map(e=>{const view=reportViewModel.history(c,e,g.id);return JSON.stringify(view, (key, value) => key === 'defectArea' ? undefined : value)+'\n'+reportViewModel.closure(view.evidenceIds,report.evidenceCatalog.items).map(evidenceText).join('\n');}).join('\n');
     return {c,g,a,observations,contexts,actionEvents,evidenceIds,status:a?.status??'unassessed',search:[[u('目标'),[g.pointId,c.id,c.title,g.id,g.title,g.expected].join('\n')],[u('当前观察'),[a?.summary,a?.rationale,JSON.stringify(a?.phenomena??[]),...observations.map(o=>[o.actual,o.summary,JSON.stringify(o.actions??[])].join('\n'))].join('\n')],[u('缺口与复核准备'),JSON.stringify({gaps:a?.gaps,gapDetails:a?.gapDetails,reproduction:a?.reproduction})],[u('事后复核说明'),JSON.stringify({review:goalNote(c.id,g.id)??{},reader:readerNote(c.id,g.id)??{}})],[u('关联现象'),JSON.stringify(c.findings.filter(f=>f.goalIds.includes(g.id)))],[u('上下文'),JSON.stringify(contexts)],[u('证据正文'),evidenceIds.map(evidenceText).join('\n')],[u('历史记录'),history],[u('共享规则'),[g.basis.source,g.basis.text].join('\n')]] as [string,string][]};
   }));
-  interface State {view:'overview'|'scene'|'evidence'|'files';selectedCase:string;goalId:string;stepKey:string;proofId:string;status:Status|'all';query:string;evidenceKind:string;evidenceUse:string}
-  const initial:State={view:'overview',selectedCase:'',goalId:'',stepKey:'',proofId:'',status:'all',query:'',evidenceKind:'all',evidenceUse:'all'};
+  const directory = caseDirectory(rows, report.grouping ?? report.context?.grouping);
+  const sceneCount = directory.sections.filter(section => !section.pending).reduce((total, section) => total + section.scenes.length, 0);
+  type DefectArea = import('../contracts/model.mjs').DefectArea;
+  function isDefectArea(value: unknown): value is DefectArea {
+    return value === 'frontend' || value === 'backend' || value === 'both' || value === 'undetermined';
+  }
+  interface State {view:'overview'|'scene'|'evidence'|'files';selectedCase:string;goalId:string;stepKey:string;proofId:string;status:Status|'all';defectArea:DefectArea|'all';query:string;evidenceKind:string;evidenceUse:string}
+  const initial:State={view:'overview',selectedCase:'',goalId:'',stepKey:'',proofId:'',status:'all',defectArea:'all',query:'',evidenceKind:'all',evidenceUse:'all'};
   let fileQuery = '', fileCase = '', fileGoal = '', fileDirection = 'all';
   let state:State={...initial};let linkedNotice='';
   const prompts=reviewPrompts(report);
@@ -161,7 +251,13 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     },
     openEvidence:id=>openEvidence(id,u('对话原始来源'),document.activeElement instanceof HTMLElement?document.activeElement:$('#detail'))
   });
-  const sceneOpen=new Set<string>(),goalOpen=new Set<string>(),readingOpen=new Set<string>();
+  const sceneOpen=new Set<string>(),moduleOpen=new Set<string>(),goalOpen=new Set<string>(),readingOpen=new Set<string>();
+  function revealPointPath(row: Row): void {
+    const location = directory.points.get(row.g.pointId);
+    if (!location) return;
+    sceneOpen.add(location.scene.id);
+    if (location.section.module) moduleOpen.add(location.section.module.id);
+  }
   type StepView=ReturnType<typeof reportViewModel.steps>;
   const stepViews=new Map<Row,StepView>();
   function stepsFor(row:Row):StepView {
@@ -215,39 +311,116 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   const readerScope=location.pathname+'|'+report.runId+'|'+report.revision+'|'+report.evidenceRevision;
   let entryKey=String(Date.now())+'-'+Math.random().toString(36).slice(2),locationFingerprint='';
   function hi(v:unknown):string{const text=String(v??''),q=state.query;if(!q)return esc(text);const i=text.toLocaleLowerCase().indexOf(q.toLocaleLowerCase());return i<0?esc(text):esc(text.slice(0,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'+esc(text.slice(i+q.length));}
-  function match(r:Row):string[]{const q=state.query.toLocaleLowerCase();return q?r.search.filter(([,text])=>text.toLocaleLowerCase().includes(q)).map(([label])=>label):[];}
-  function filtered():Row[]{return rows.filter(r=>(state.status==='all'||r.status===state.status)&&(!state.query||match(r).length>0));}
+  function match(r: Row): string[] {
+    const q = state.query.toLocaleLowerCase();
+    if (!q) return [];
+    const location = directory.points.get(r.g.pointId);
+    const label = [location?.section.module?.title, location?.scene.title].join(' ').toLocaleLowerCase();
+    const matches = r.search.filter(([, text]) => text.toLocaleLowerCase().includes(q)).map(([name]) => name);
+    if (label.includes(q)) matches.push(u('业务场景'));
+    return matches;
+  }
+  function filtered(): Row[] {
+    return rows.filter(row => {
+      if (state.status !== 'all' && row.status !== state.status) return false;
+      if (state.defectArea !== 'all') {
+        const area = report.context?.defectAreas?.[row.g.pointId] ?? row.a?.defectArea ?? 'undetermined';
+        if (row.status !== 'violation' || area !== state.defectArea) return false;
+      }
+      return !state.query || match(row).length > 0;
+    });
+  }
   function counts(rs:Row[]):Record<Status,number>{const c={verified:0,violation:0,inconclusive:0,not_tested:0,unassessed:0};for(const r of rs)c[r.status]++;return c;}
   function chips(rs:Row[],compact=false):string{const c=counts(rs);return order.filter(s=>compact?c[s]>0:s!=='unassessed'||c[s]).map(s=>`<span class="badge status-${s}">${labels[s]} ${c[s]}</span>`).join('');}
-  function snapshotPosition(route:string){return {reader:true,scope:readerScope,route,entryKey,pageY:scrollY,listY:$('#case-list').scrollTop,stepY:document.querySelector('.actual-step-list')?.scrollTop??0,proofY:document.querySelector('.step-proof-panel')?.scrollTop??0,scenes:[...sceneOpen],goals:[...goalOpen],reading:[...readingOpen]};}
-  function saveHash(evidenceId?:string,push=false):void{const p=new URLSearchParams({view:state.view});if(state.selectedCase)p.set('case',state.selectedCase);if(state.goalId)p.set('goal',state.goalId);if(state.stepKey)p.set('step',state.stepKey);if(state.proofId)p.set('proof',state.proofId);if(state.status!=='all')p.set('status',state.status);if(state.query)p.set('q',state.query);if(state.view==='files'){if(fileQuery)p.set('fileq',fileQuery);if(fileCase)p.set('filecase',fileCase);if(fileGoal)p.set('filepoint',fileGoal);if(fileDirection!=='all')p.set('filedir',fileDirection);}if(evidenceId&&evidenceMap.has(evidenceId))p.set('evidence',evidenceId);const conversation=applyingLocation?undefined:conversationReader.current();if(conversation){p.set('conversation',conversation.id);if(conversation.messageIds.length)p.set('messages',conversation.messageIds.join(','));}if(push)entryKey=String(Date.now())+'-'+Math.random().toString(36).slice(2);const route='#'+p.toString();try{const prior:unknown=history.state,modalEntry=!!evidenceId&&(push||object(prior)&&prior.scope===readerScope&&prior.modalEntry===true);history[push?'pushState':'replaceState']({...snapshotPosition(route),modalEntry,...(conversation?{conversationOpen:true}:{})},'',route);locationFingerprint=location.hash+'|'+entryKey;}catch{/* file policy */}}
+  function snapshotPosition(route:string){
+    return {reader:true,scope:readerScope,route,entryKey,pageY:scrollY,listY:$('#case-list').scrollTop,
+      scenes:[...sceneOpen],modules:[...moduleOpen],goals:[...goalOpen],reading:[...readingOpen]};
+  }
+  function saveHash(evidenceId?:string,push=false):void{const p=new URLSearchParams({view:state.view});if(state.selectedCase)p.set('case',state.selectedCase);if(state.goalId)p.set('goal',state.goalId);if(state.stepKey)p.set('step',state.stepKey);if(state.proofId)p.set('proof',state.proofId);if(state.status!=='all')p.set('status',state.status);if(state.defectArea!=='all')p.set('area',state.defectArea);if(state.query)p.set('q',state.query);if(state.view==='files'){if(fileQuery)p.set('fileq',fileQuery);if(fileCase)p.set('filecase',fileCase);if(fileGoal)p.set('filepoint',fileGoal);if(fileDirection!=='all')p.set('filedir',fileDirection);}if(evidenceId&&evidenceMap.has(evidenceId))p.set('evidence',evidenceId);const conversation=applyingLocation?undefined:conversationReader.current();if(conversation){p.set('conversation',conversation.id);if(conversation.messageIds.length)p.set('messages',conversation.messageIds.join(','));}if(push)entryKey=String(Date.now())+'-'+Math.random().toString(36).slice(2);const route='#'+p.toString();try{const prior:unknown=history.state,modalEntry=!!evidenceId&&(push||object(prior)&&prior.scope===readerScope&&prior.modalEntry===true);history[push?'pushState':'replaceState']({...snapshotPosition(route),modalEntry,...(conversation?{conversationOpen:true}:{})},'',route);locationFingerprint=location.hash+'|'+entryKey;}catch{/* file policy */}}
   function navigate(next:Partial<State>,disclosures?:()=>void):void{saveHash();disclosures?.();state={...state,...next};render();saveHash(undefined,true);$('.reader-main').scrollIntoView({block:'start'});}
   function revealCurrentNavigation():void{const target=document.querySelector<HTMLElement>('.goal-row[aria-current=true]'),fallback=document.querySelector<HTMLElement>('.scene-title-button[aria-current=true]'),el=target?.checkVisibility()?target:fallback;if(!el)return;const list=$('#case-list'),a=el.getBoundingClientRect(),b=list.getBoundingClientRect();if(a.top<b.top)list.scrollTop+=a.top-b.top;else if(a.bottom>b.bottom)list.scrollTop+=a.bottom-b.bottom;}
-  function openScene(caseId:string):void{if(!report.cases.some(c=>c.id===caseId))return;linkedNotice='';navigate({view:'scene',selectedCase:caseId,goalId:'',stepKey:'',proofId:''});revealCurrentNavigation();}
-  function openGoal(caseId:string,goalId:string,related=false):void{const r=rows.find(r=>r.c.id===caseId&&r.g.id===goalId);if(!r)return;linkedNotice=related&&!filtered().includes(r)?u('此关联目标未命中目录筛选；当前场景仍保留全部目标，筛选保持不变。'):'';navigate({view:'scene',selectedCase:caseId,goalId,stepKey:'',proofId:''},()=>sceneOpen.add(caseId));document.getElementById('goal-'+caseId+'-'+goalId)?.scrollIntoView({block:'start'});revealCurrentNavigation();}
-  function renderNavigation():void{
-    const scroll=$('#case-list').scrollTop;
-    const hits=filtered(),groups=new Map<string,Row[]>();for(const r of hits){const group=groups.get(r.c.id)??[];group.push(r);groups.set(r.c.id,group);}
-    $<HTMLInputElement>('#search').value=state.query;$<HTMLSelectElement>('#status-filter').value=state.status;
-    $('#shown').textContent=uiTemplate`筛选目录：${groups.size} 个场景 / ${hits.length} 个目标命中`;
-    $('#case-list').innerHTML=[...groups].map(([id,rs])=>{const c=rs[0]?.c;if(!c)return '';const all=rows.filter(r=>r.c.id===id),open=sceneOpen.has(id);return uiHtml`<details class="scene ${state.selectedCase===id?'selected-scene':''}" data-case="${esc(id)}" ${open?'open':''}><summary><button class="scene-toggle" data-toggle-scene="${esc(id)}" aria-label="${esc(open?u('收起'):u('展开'))}${esc(id)}" aria-expanded="${open}">${open?'▾':'▸'}</button><button class="scene-title-button" data-scene="${esc(id)}" aria-current="${state.selectedCase===id}">${hi(c.title)} <span class="inline-id">${esc(id)}</span></button><div class="meta">${all.length} 个目标${rs.length<all.length?' · '+rs.length+u(' 项命中'):''}</div><div class="scene-counts">${chips(all,true)}</div></summary><div class="scene-goals" role="group" aria-label="${esc(id)}的目标">${all.map(r=>`<button class="goal-row ${rs.includes(r)?'':'not-matched'}" data-case-id="${esc(id)}" data-goal-id="${esc(r.g.id)}" aria-current="${state.selectedCase===id&&state.goalId===r.g.id}"><span class="goal-line">${badge(r.status)} <span class="inline-id">${esc(r.g.pointId)}</span></span><strong>${hi(readerNote(r.c.id,r.g.id)?.title??r.g.title)}</strong>${!rs.includes(r)?uiMarkup('<span class="meta">未命中当前筛选，保留完整场景</span>'):''}</button>`).join('')}</div></details>`;}).join('');
-    $('#empty-results').hidden=hits.length>0;$('#case-list').scrollTop=scroll;
+  function openScene(sceneId: string): void {
+    const scene = directory.scenes.find(item => item.id === sceneId);
+    if (!scene) return;
+    const row = scene.rows.find(item => item.status === 'violation') ?? scene.rows[0];
+    if (row) openGoal(row.c.id, row.g.id);
   }
-  function sceneOverview():string{
-    const statuses=order.filter(s=>s!=='unassessed'||report.counts.unassessed>0);
-    const hitCases=new Set(filtered().map(r=>r.c.id));
-    return uiHtml`<section class="panel"><h2>业务场景总览</h2><p class="hint">当前目录命中 ${hitCases.size} / ${report.caseCount} 个场景。下表始终保留每个场景的完整目标分布。</p><div class="tablewrap"><table><thead><tr><th>业务场景</th><th>目标</th>${statuses.map(s=>`<th>${labels[s]}</th>`).join('')}</tr></thead><tbody>${report.cases.filter(c=>hitCases.has(c.id)).map(c=>{const rs=rows.filter(r=>r.c.id===c.id),ct=counts(rs);return `<tr><td><button class="title-button" data-scene="${esc(c.id)}">${esc(c.title)}</button><div class="inline-id">${esc(c.id)}</div>${report.context?.supplementalCaseIds.includes(c.id)?uiMarkup('<span class="meta">补充范围</span>'):''}</td><td class="num">${rs.length}</td>${statuses.map(s=>`<td class="num"><span class="badge status-${s}">${ct[s]}</span></td>`).join('')}</tr>`;}).join('')}</tbody></table></div>${!hitCases.size?uiMarkup('<p class="empty">没有匹配场景，请调整目录条件；这不表示全部目标通过。</p>'):''}</section>`;
+  function openGoal(caseId: string, goalId: string, related = false): void {
+    const row = rows.find(item => item.c.id === caseId && item.g.id === goalId);
+    if (!row) return;
+    linkedNotice = related && !filtered().includes(row) ? u('此关联目标未命中目录筛选；当前场景仍保留全部目标，筛选保持不变。') : '';
+    navigate({ view: 'scene', selectedCase: caseId, goalId, stepKey: '', proofId: '' }, () => revealPointPath(row));
+    document.getElementById('goal-' + caseId + '-' + goalId)?.scrollIntoView({ block: 'start' });
+    revealCurrentNavigation();
+  }
+  function renderNavigation(): void {
+    const scroll = $('#case-list').scrollTop;
+    const hits = new Set(filtered());
+    const currentScene = directory.points.get(currentRow()?.g.pointId ?? '')?.scene.id;
+    let scenes = 0;
+    $<HTMLInputElement>('#search').value = state.query;
+    $<HTMLSelectElement>('#status-filter').value = state.status;
+    $<HTMLSelectElement>('#defect-filter').value = state.defectArea;
+    $('#case-list').innerHTML = directory.sections.map(section => {
+      const content = section.scenes.map(scene => {
+        const { id, title, rows: all } = scene;
+        const matched = all.filter(row => hits.has(row));
+        if (!matched.length) return '';
+        if (!section.pending) scenes++;
+        const open = sceneOpen.has(id);
+        const items = state.defectArea === 'all' ? all : matched;
+        const children = items.map(row => {
+          const active = state.selectedCase === row.c.id && state.goalId === row.g.id;
+          return `<button class="goal-row ${hits.has(row) ? '' : 'not-matched'}" data-case-id="${esc(row.c.id)}" data-goal-id="${esc(row.g.id)}" aria-current="${active}"><span class="goal-line">${badge(row.status)} <span class="inline-id">${esc(row.g.pointId)}</span></span><strong>${hi(readerNote(row.c.id,row.g.id)?.title??row.g.title)}</strong>${!hits.has(row)?uiMarkup('<span class="meta">未命中当前筛选，保留完整场景</span>'):''}</button>`;
+        }).join('');
+        return uiHtml`<details class="scene ${currentScene === id ? 'selected-scene' : ''}" data-case="${esc(id)}" ${open?'open':''}><summary><button class="scene-toggle" data-toggle-scene="${esc(id)}" aria-label="${esc(open?u('收起'):u('展开'))}${esc(id)}" aria-expanded="${open}">${open?'▾':'▸'}</button><button class="scene-title-button" data-toggle-scene="${esc(id)}" aria-current="${currentScene === id}">${hi(title)} <span class="inline-id">${esc(id)}</span></button><div class="meta">${all.length} 个目标${matched.length<all.length?' · '+matched.length+u(' 项命中'):''}</div><div class="scene-counts">${chips(all,true)}</div></summary><div class="scene-goals" role="group" aria-label="${esc(id)}的目标">${children}</div></details>`;
+      }).join('');
+      if (!content) return '';
+      if (section.pending) return uiHtml`<section class="directory-pending"><h3>待补目标</h3>${content}</section>`;
+      const module = section.module;
+      if (!module) return content;
+      return `<details class="directory-module" data-report-module="${esc(module.id)}" ${moduleOpen.has(module.id) || state.query || state.defectArea !== 'all' ? 'open' : ''}><summary>${hi(module.title)} <span class="meta directory-count">${esc(formatUi('{scenes} 个场景 · {goals} 个业务目标', { scenes: section.scenes.length, goals: section.scenes.reduce((sum, scene) => sum + scene.rows.length, 0) }))}</span></summary>${content}</details>`;
+    }).join('');
+    $('#shown').textContent = uiTemplate`筛选目录：${scenes} 个场景 / ${hits.size} 个目标命中`;
+    $('#empty-results').hidden = hits.size > 0;
+    $('#case-list').scrollTop = scroll;
+  }
+  function sceneOverview(): string {
+    const statuses = order.filter(s => s !== 'unassessed' || report.counts.unassessed > 0);
+    const hits = new Set(filtered());
+    let matched = 0;
+    const columnCount = statuses.length + 2;
+    const groupsHtml = directory.sections.map(section => {
+      const groups = section.scenes.filter(scene => scene.rows.some(row => hits.has(row)));
+      if (!groups.length) return '';
+      if (!section.pending) matched += groups.length;
+      const sectionTitle = section.pending ? u('待补目标') : section.module?.title;
+      const heading = sectionTitle ? `<tr class="overview-group"><th scope="rowgroup" colspan="${columnCount}">${esc(sectionTitle)}</th></tr>` : '';
+      return `<tbody>${heading}${groups.map(scene => {
+        const ct = counts(scene.rows);
+        return `<tr><td><button class="title-button" data-scene="${esc(scene.id)}">${esc(scene.title)}</button><div class="inline-id">${esc(scene.id)}</div>${report.context?.supplementalCaseIds.includes(scene.id)?uiMarkup('<span class="meta">补充范围</span>'):''}</td><td class="num">${scene.rows.length}</td>${statuses.map(s=>`<td class="num"><span class="badge status-${s}">${ct[s]}</span></td>`).join('')}</tr>`;
+      }).join('')}</tbody>`;
+    }).join('');
+    const table = groupsHtml ? uiHtml`<div class="tablewrap"><table class="scene-overview-table"><colgroup><col><col class="overview-count-col" span="${columnCount - 1}"></colgroup><thead><tr><th scope="col">业务场景</th><th scope="col" class="num">目标</th>${statuses.map(s => `<th scope="col" class="num">${labels[s]}</th>`).join('')}</tr></thead>${groupsHtml}</table></div>` : uiMarkup('<p class="empty">没有匹配场景，请调整目录条件；这不表示全部目标通过。</p>');
+    return uiHtml`<section class="panel"><h2>业务场景总览</h2><p class="hint">当前目录命中 ${matched} / ${sceneCount} 个场景。下表始终保留每个场景的完整目标分布。</p>${table}</section>`;
   }
   function plan(c:CaseData):string{return uiHtml`<details><summary>冻结前提与必要业务路径（计划，不等于执行证明）</summary><h4>关键前提</h4>${c.criticalConditions.length?list(c.criticalConditions.map(x=>x.text)):uiMarkup('<p class="hint">未列出显式前提。</p>')}<h4>必要路径</h4><p class="text">${esc(c.requiredPath??u('未指定'))}</p><p class="hint">步骤顺序：${c.stepOrder==='strict'?u('必须按冻结顺序'):u('方法可调整，必要语义保持不变')}</p><ol>${c.steps.map(s=>`<li><span class="inline-id">${esc(s.id)}</span> ${esc(s.action)}</li>`).join('')}</ol></details>`;}
   function sceneFindingSection(c:CaseData):string{
     const findings=reportViewModel.sceneFindings(c);if(!findings.items.length)return '';
     return uiHtml`<section class="panel" id="scene-findings"><h3>场景关联现象与额外发现</h3><p class="hint">${findings.items.length} 条关联记录，其中 ${findings.additional.length} 条额外发现、${findings.unbound.length} 条未绑定目标。这些记录不计入原目标四态统计，也不自动作为独立缺陷数量。</p>${findings.items.map(f=>uiHtml`<article class="fact"><h4>${hi(f.title)}</h4><p>${f.scope==='additional'?u('额外发现，与原目标分开'):u('原范围内关联')} · ${f.reviewState==='reviewed'?u('关系已审核'):u('关系待审核')}</p><p class="text">${hi(f.relationReason)}</p>${f.goalIds.length?f.goalIds.map(id=>`<button class="link-button" data-related-case="${esc(c.id)}" data-related-goal="${esc(id)}">${esc(c.goals.find(g=>g.id===id)?.title??id)}</button>`).join(''):uiMarkup('<p class="note">没有绑定原业务目标；不能因此隐藏这条发现或改写原目标状态。</p>')}${evidenceButtons(reportViewModel.closure(f.evidenceIds,report.evidenceCatalog.items),f.scope==='additional'?u('额外发现引用'):u('关联现象引用'))}<details><summary>该现象的实际观察与来源</summary>${c.observations.filter(o=>f.observationIds.includes(o.id)).map(o=>renderObservation(o,c,f.scope==='additional'?u('额外发现引用'):u('关联现象引用'))).join('')||uiMarkup('<p class="hint">没有单独引用观察。</p>')}<pre class="body-text">${esc(JSON.stringify(f,null,2))}</pre></details></article>`).join('')}</section>`;
   }
-  function sceneDetail():string{
-    const c=report.cases.find(c=>c.id===state.selectedCase);if(!c)return sceneOverview();const rs=rows.filter(r=>r.c.id===c.id);
-    const hits=new Set(filtered()),matched=rs.filter(r=>hits.has(r)).length;
-    const selected=rs.find(r=>r.g.id===state.goalId)??rs.find(r=>r.status==='violation')??rs[0];if(!selected)return sceneOverview();state.goalId=selected.g.id;
-    return uiHtml`<section class="panel scene-heading"><div class="scene-heading-line"><h2>${esc(c.id)} ${esc(c.title)}</h2><div><span class="meta">全部 ${rs.length} 个目标${state.query||state.status!=='all'?' · '+matched+u(' 项命中筛选'):''}</span><span class="chips">${chips(rs)}</span></div></div><div class="goal-switcher" aria-label="本场景全部目标">${rs.map(r=>`<button data-case-id="${esc(c.id)}" data-goal-id="${esc(r.g.id)}" aria-current="${r===selected}">${badge(r.status)}${esc(r.g.title)}</button>`).join('')}</div></section>${goalWorkbench(selected)}${historySection(selected)}${sceneFindingSection(c)}<section class="panel">${plan(c)}</section>`;
+  function sceneDetail(): string {
+    const selected = currentRow();
+    if (!selected) return sceneOverview();
+    const { c, g } = selected;
+    const location = directory.points.get(g.pointId);
+    const group = location?.scene;
+    const rs = group?.rows ?? [selected];
+    const hits = new Set(filtered());
+    const matched = rs.filter(row => hits.has(row)).length;
+    const filteredView = state.query || state.status !== 'all' || state.defectArea !== 'all';
+    const heading = [location?.section.module?.title, group?.title ?? c.title].filter(Boolean).join(' / ');
+    return uiHtml`<section class="panel scene-heading"><div class="scene-heading-line"><h2>${esc(heading)}</h2><div><span class="meta">全部 ${rs.length} 个目标${filteredView?' · '+matched+u(' 项命中筛选'):''}</span><span class="chips">${chips(rs)}</span></div></div><div class="goal-switcher" aria-label="本场景全部目标">${rs.map(row=>`<button data-case-id="${esc(row.c.id)}" data-goal-id="${esc(row.g.id)}" aria-current="${row===selected}">${badge(row.status)}${esc(row.g.title)}</button>`).join('')}</div></section>${goalWorkbench(selected)}${historySection(selected)}${sceneFindingSection(c)}<section class="panel">${plan(c)}</section>`;
   }
   function historySection(row:Row):string {
     const h=report.history;if(!h)return '';
@@ -266,7 +439,11 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   }
   function goalWorkbench(row:Row):string{
     const {c,g,a}=row,note=readerNote(c.id,g.id),view=stepsFor(row),items=view.items;
-    const selected=items.find(s=>s.key===state.stepKey)??items.find(s=>s.focus)??items[0];state.stepKey=selected?.key??'';
+    const requested = items.find(step => step.key === state.stepKey);
+    const fromOriginalLink = requested?.part === 1 && state.proofId && !requested.evidenceIds.includes(state.proofId)
+      ? items.find(step => step.observationId === requested.observationId && step.actionId === requested.actionId && step.evidenceIds.includes(state.proofId))
+      : undefined;
+    const selected=fromOriginalLink??requested??items.find(s=>s.focus)??items[0];state.stepKey=selected?.key??'';
     const focusIndex=items.findIndex(s=>s.focus),ids=selected?.evidenceIds??view.unassignedEvidenceIds;
     if(!ids.includes(state.proofId))state.proofId=ids[0]??'';
     const displayActual=note?.description??a?.display?.actual;
@@ -277,14 +454,14 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     const dimensionLabel=dimension?({business:u('业务结果'),interaction:u('交互行为'),wording:u('文案'),content:u('回复内容'),presentation:u('展示')}[dimension]):undefined;
     const warnings=prompts.filter(p=>p.caseId===c.id&&p.goalId===g.id);
     const stepTitle=row.status==='not_tested'?u('已记录的准备与观察'):u('实际操作步骤');
-    return uiHtml`<section class="panel goal-workbench" id="goal-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"><header class="goal-overview"><div class="goal-heading"><span class="inline-id">${esc(g.pointId+' · '+c.id+'/'+g.id)}</span><span class="original-title">${esc(g.title)}</span>${badge(row.status)}</div><h2>${hi(title)}</h2><p class="goal-description"><strong>${descriptionLabel}：</strong>${hi(actual)}</p>${impact?`<p class="goal-description"><strong>${dimensionLabel??u('影响')}：</strong>${hi(impact)}</p>`:''}${warnings.length?uiHtml`<details class="reading-quality"><summary>记录可读性与取证提示 · ${warnings.length}项</summary>${warnings.map(p=>`<p class="hint">${esc(p.detail)}</p>`).join('')}<p class="meta">仅提示记录缺口，不改变目标状态。</p></details>`:''}<div class="goal-expected"><strong>预期结果</strong><p class="text">${hi(g.expected)}</p></div>${a?.gaps.length?`<div class="note">${row.status==='not_tested'?u('未测试原因与剩余条件'):u('尚存事实缺口')}：${hi(a.gaps.join('；'))}</div>`:''}${linkedNotice?`<p class="step-warning">${esc(linkedNotice)}</p>`:''}<div class="goal-focus"><span class="${row.status==='violation'&&focusIndex>=0?'problem-location':''}">${focusIndex>=0?(row.status==='violation'?u('问题位于'):u('核验位置'))+u('第 ')+(focusIndex+1)+u(' 步'):row.status==='violation'?u('原记录未明确定位问题步骤'):items.length+u(' 个已记录操作片段')}</span><button data-section="original-records-${esc(c.id)}-${esc(g.id)}">前提、原始判断与来源 ↓</button></div></header><div class="workbench-body"><nav class="actual-step-list" aria-label="实际操作步骤"><h3>${stepTitle}<span>${items.length} 步</span></h3>${items.map((s,i)=>`<button class="actual-step ${s.focus&&row.status==='violation'?'problem':''}" data-step-key="${esc(s.key)}" aria-current="${s===selected?'step':'false'}"><span class="number">${i+1}</span><span><strong>${hi(s.title)}</strong><span class="step-label">${s.focus?(row.status==='violation'?u('● 问题步骤'):u('核验位置')):s.evidenceIds.length?u('已记录 · ')+s.evidenceIds.length+u(' 份引用'):u('未关联独立证据')}${s.sharedEvidenceIds.length?u(' · 含共享引用'):''}</span></span></button>`).join('')||uiMarkup('<p class="step-list-note">没有留存逐步动作；不会把冻结计划补成已执行步骤。</p>')}<p class="step-list-note">步骤不是新增测试目标。切换一步，右侧只展示该步引用的证据。</p></nav><section class="step-proof-panel">${stepProof(row,view,selected)}</section></div></section>${lazyDetails(u('执行前提、原始判断与完整记录'),()=>uiHtml`${note?uiHtml`<section class="fact"><h3>阅读整理来源</h3><p class="text">${hi(note.limitations.join('；'))}</p><p class="meta">来源：${esc(note.sourceLabels.join('、'))}</p><pre class="body-text">${esc(JSON.stringify(note,null,2))}</pre></section>`:''}${goalContent(row)}`, `class="panel goal-records" id="original-records-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"`)}`;
+    return uiHtml`<section class="panel goal-workbench" id="goal-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"><header class="goal-overview"><div class="goal-heading"><span class="inline-id">${esc(g.pointId+' · '+c.id+'/'+g.id)}</span><span class="original-title">${esc(g.title)}</span>${badge(row.status)}</div><h2>${hi(title)}</h2><p class="goal-description"><strong>${descriptionLabel}：</strong>${hi(actual)}</p>${impact?`<p class="goal-description"><strong>${dimensionLabel??u('影响')}：</strong>${hi(impact)}</p>`:''}${warnings.length?uiHtml`<details class="reading-quality"><summary>记录可读性与取证提示 · ${warnings.length}项</summary>${warnings.map(p=>`<p class="hint">${esc(p.detail)}</p>`).join('')}<p class="meta">仅提示记录缺口，不改变目标状态。</p></details>`:''}<div class="goal-expected"><strong>预期结果</strong><p class="text">${hi(g.expected)}</p></div>${requirementExcerptsHtml(reportRequirementExcerpts(report, c.id, g))}${a?.gaps.length?`<div class="note">${row.status==='not_tested'?u('未测试原因与剩余条件'):u('尚存事实缺口')}：${hi(a.gaps.join('；'))}</div>`:''}${linkedNotice?`<p class="step-warning">${esc(linkedNotice)}</p>`:''}<div class="goal-focus"><span class="${row.status==='violation'&&focusIndex>=0?'problem-location':''}">${focusIndex>=0?(row.status==='violation'?u('问题位于'):u('核验位置'))+u('第 ')+(focusIndex+1)+u(' 步'):row.status==='violation'?u('原记录未明确定位问题步骤'):items.length+u(' 个已记录操作片段')}</span><button data-section="original-records-${esc(c.id)}-${esc(g.id)}">前提、原始判断与来源 ↓</button></div></header><div class="workbench-body"><nav class="actual-step-list" aria-label="实际操作步骤"><h3>${stepTitle}<span>${items.length} 步</span></h3>${items.map((s,i)=>`<button class="actual-step ${s.focus&&row.status==='violation'?'problem':''}" data-step-key="${esc(s.key)}" aria-current="${s===selected?'step':'false'}"><span class="number">${i+1}</span><span><strong>${hi(s.title)}</strong><span class="step-label">${s.focus?(row.status==='violation'?u('● 问题步骤'):u('核验位置')):s.evidenceIds.length?u('已记录 · ')+s.evidenceIds.length+u(' 份引用'):u('未关联独立证据')}${s.sharedEvidenceIds.length?u(' · 含共享引用'):''}${s.part?' · '+u('按原记录事后分步'):''}</span></span></button>`).join('')||uiMarkup('<p class="step-list-note">没有留存逐步动作；不会把冻结计划补成已执行步骤。</p>')}<p class="step-list-note">步骤不是新增测试目标。切换一步，右侧只展示该步引用的证据。</p></nav><section class="step-proof-panel">${stepProof(row,view,selected)}</section></div>${renderConversationTasks(payload,c.id,g.id,items)}</section>${lazyDetails(u('执行前提、原始判断与完整记录'),()=>uiHtml`${note?uiHtml`<section class="fact"><h3>阅读整理来源</h3><p class="text">${hi(note.limitations.join('；'))}</p><p class="meta">来源：${esc(note.sourceLabels.join('、'))}</p><pre class="body-text">${esc(JSON.stringify(note,null,2))}</pre></section>`:''}${goalContent(row)}`, `class="panel goal-records" id="original-records-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"`)}`;
   }
   function stepProof(row:Row,view:StepView,selected:StepView['items'][number]|undefined):string {
     const {c,g}=row,items=view.items,index=selected?items.indexOf(selected):-1,ids=selected?.evidenceIds??view.unassignedEvidenceIds;
     if(!ids.includes(state.proofId))state.proofId=ids[0]??'';
     const readback=selected?.result;
     const conversationRefs=selected?stepConversations(payload,c.id,g.id,selected.observationId,selected.actionId,selected.conversations):[];
-    return uiHtml`<div class="step-proof-header"><h3>${selected?u('第 ')+(index+1)+u(' 步 · ')+hi(selected.title):u('目标级证据与观察')}</h3><span>${selected?(index+1)+' / '+items.length:u('无逐步动作记录')}</span></div>${selected?`${selected.description!==selected.title?`<p class="actual-description text">${hi(selected.description)}</p>`:''}${renderStepConversationSummary(payload,selected,conversationRefs)}${stepTestFiles(payload,c.id,g.id,selected.observationId,selected.actionId)}${readback?`<div class="step-readback ${selected.focus&&row.status==='violation'?'problem':''}"><strong>${selected.focus&&row.status==='violation'?u('问题现场记录'):u('实际结果记录')}</strong><span>${hi(readback)}</span></div>`:''}${selected.note?`<p class="step-warning">${hi(selected.note)}</p>`:''}${selected.sharedEvidenceIds.length?uiMarkup('<p class="step-warning">原记录将部分材料共同关联到多个步骤；共享引用不等于逐步独立截图。</p>'):''}${selected.arranged?uiMarkup('<p class="reader-note-origin">步骤标题与证据位置依据既有记录整理；原操作文本及业务结论未改。</p>'):''}`:`<div class="reader-empty"><strong>${row.status==='not_tested'?u('本目标未完成实际检查'):u('未留存逐步动作')}</strong>${row.status==='not_tested'?u('以下材料仅对应已登记准备或缺口，不表示该目标已验证。'):u('只展示目标关联材料，不将其分配给虚构步骤。')}</div>`}${ids.length?uiHtml`<div class="proof-tabs" role="tablist" aria-label="本步证据">${ids.map((id,i)=>`<button data-proof-id="${esc(id)}" role="tab" aria-selected="${state.proofId===id}">${esc(kindLabels[evidenceMap.get(id)?.kind??'other'])} ${i+1}</button>`).join('')}</div><div class="proof-stage" data-proof-step="${esc(selected?.key??'')}">${evidenceCard(state.proofId)}</div>`:uiMarkup('<div class="reader-empty"><strong>此步没有独立关联的截图或响应文件</strong>保留原记录的资料缺口，不使用其他时刻的图片冒充这一步现场。</div>')}${selected?uiHtml`<p class="step-meta">操作发生时间：${time(selected.occurredAt)} · ${esc(selected.actionId)}</p>`:''}${view.unassignedEvidenceIds.length&&selected?uiHtml`<details class="step-unassigned"><summary>目标级其他证据 · ${view.unassignedEvidenceIds.length} 项（未分配到当前步骤）</summary><p class="hint">材料仍保留，不自动当作该步证据。</p>${evidenceButtons(view.unassignedEvidenceIds,u('目标级引用'))}</details>`:''}${!selected&&row.observations.length?uiHtml`<details class="step-goal-observations"><summary>查看已登记的目标观察</summary>${row.observations.map(o=>`<p class="text">${hi(o.actual??o.summary)}</p>`).join('')}</details>`:''}`;
+    return uiHtml`<div class="step-proof-header"><h3>${selected?u('第 ')+(index+1)+u(' 步 · ')+hi(selected.title):u('目标级证据与观察')}</h3><span>${selected?(index+1)+' / '+items.length:u('无逐步动作记录')}</span></div>${selected?`${selected.description!==selected.title?`<p class="actual-description text">${hi(selected.description)}</p>`:''}${renderStepConversationSummary(payload,selected,conversationRefs)}${stepTestFiles(payload,c.id,g.id,selected.observationId,selected.actionId)}${readback?`<div class="step-readback ${selected.focus&&row.status==='violation'?'problem':''}"><strong>${selected.focus&&row.status==='violation'?u('问题现场记录'):u('实际结果记录')}</strong><span>${hi(readback)}</span></div>`:''}${selected.note?`<p class="step-warning">${hi(selected.note)}</p>`:''}${selected.sharedEvidenceIds.length?uiMarkup('<p class="step-warning">原记录将部分材料共同关联到多个步骤；共享引用不等于逐步独立截图。</p>'):''}${selected.part?uiMarkup('<p class="reader-note-origin">按原记录事后分步</p>'):selected.arranged?uiMarkup('<p class="reader-note-origin">步骤标题与证据位置依据既有记录整理；原操作文本及业务结论未改。</p>'):''}`:`<div class="reader-empty"><strong>${row.status==='not_tested'?u('本目标未完成实际检查'):u('未留存逐步动作')}</strong>${row.status==='not_tested'?u('以下材料仅对应已登记准备或缺口，不表示该目标已验证。'):u('只展示目标关联材料，不将其分配给虚构步骤。')}</div>`}${ids.length?uiHtml`<div class="proof-tabs" role="tablist" aria-label="本步证据">${ids.map((id,i)=>`<button data-proof-id="${esc(id)}" role="tab" aria-selected="${state.proofId===id}">${esc(requestPreviewFor(id) ? u('接口响应') : kindLabels[evidenceMap.get(id)?.kind??'other'])} ${i+1}</button>`).join('')}</div><div class="proof-stage" data-proof-step="${esc(selected?.key??'')}">${evidenceCard(state.proofId)}</div>`:uiMarkup('<div class="reader-empty"><strong>此步没有独立关联的截图或响应文件</strong>保留原记录的资料缺口，不使用其他时刻的图片冒充这一步现场。</div>')}${selected?uiHtml`<p class="step-meta">操作发生时间：${time(selected.occurredAt)} · ${esc(selected.actionId)}</p>`:''}${view.unassignedEvidenceIds.length&&selected?uiHtml`<details class="step-unassigned"><summary>目标级其他证据 · ${view.unassignedEvidenceIds.length} 项（未分配到当前步骤）</summary><p class="hint">材料仍保留，不自动当作该步证据。</p>${evidenceButtons(view.unassignedEvidenceIds,u('目标级引用'))}</details>`:''}${!selected&&row.observations.length?uiHtml`<details class="step-goal-observations"><summary>查看已登记的目标观察</summary>${row.observations.map(o=>`<p class="text">${hi(o.actual??o.summary)}</p>`).join('')}</details>`:''}`;
   }
   function goalCard(row:Row):string{
     const key=row.c.id+'/'+row.g.id,active=state.goalId===row.g.id&&state.selectedCase===row.c.id,matched=filtered().includes(row);
@@ -317,14 +494,44 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   }
   window.addEventListener('pagehide',event=>{if(!event.persisted){for(const url of imageUrls)URL.revokeObjectURL(url);imageUrls.clear();}});
   function evidenceButtons(ids:string[],context=u('关联证据')):string{return unique(ids).map(id=>`<button class="link-button" data-evidence="${esc(id)}" data-evidence-context="${esc(context)}">${esc(evidenceMap.get(id)?.description??id)}</button>`).join('');}
+  const requestPreviews = new Map<string, ReturnType<typeof reportViewModel.requestPreview>>();
+  function requestPreviewFor(id: string) {
+    const kind = evidenceMap.get(id)?.kind;
+    if (kind !== 'log' && kind !== 'tool_receipt') return null;
+    if (!requestPreviews.has(id)) {
+      const assetId = payload.previews[id]?.assetId;
+      const asset = assetId ? payload.assets[assetId] : undefined;
+      let preview: ReturnType<typeof reportViewModel.requestPreview> = null;
+      if (asset?.kind === 'text' && asset.text) {
+        try { preview = reportViewModel.requestPreview(JSON.parse(asset.text)); } catch { /* Keep the retained text visible. */ }
+      }
+      requestPreviews.set(id, preview);
+    }
+    return requestPreviews.get(id) ?? null;
+  }
   function textEvidence(e:Evidence,text:string,expanded:boolean,p:Payload['previews'][string]|undefined):string{
-    let preview:ReturnType<typeof reportViewModel.requestPreview>=null;
-    if(e.kind==='log'||e.kind==='tool_receipt'){try{preview=reportViewModel.requestPreview(JSON.parse(text));}catch{/* ordinary text remains readable */}}
+    const preview = requestPreviewFor(e.id);
     let fileFacts:ReturnType<typeof reportViewModel.filePreview>=null;
     try{fileFacts=reportViewModel.filePreview(JSON.parse(text));}catch{/* Ordinary retained text. */}
     if(fileFacts)return '<section class="file-facts"><h4>'+esc(fileFacts.title)+'</h4>'+fileFacts.lines.map(line=>'<p>'+esc(line)+'</p>').join('')+list(fileFacts.limitations)+uiMarkup('<details><summary>完整留存读取与来源</summary><pre class="body-text">')+esc(text)+'</pre></details></section>';
     if(!preview)return uiHtml`<details ${expanded?'open':''}><summary>${hi(e.description)} · ${kindLabels[e.kind]} · 查看正文</summary><p class="hint">以下是实际留存内容。${esc(bodyLabels[p?.contentState??'unknown'])}；摘要或筛选字段不等于完整HTTP响应。</p><pre class="body-text">${hi(text)}</pre></details>`;
-    return uiHtml`<section class="request-summary"><p class="hint">留存文件中的请求与响应字段；HTTP状态不代替业务结论。</p>${preview.records.map(r=>{let body=r.body;if(body){try{body=JSON.stringify(JSON.parse(body),null,2);}catch{/* keep retained text */}}return `<div class="request-record"><div class="request-record-header"><strong>${esc(r.method||u('留存请求'))}</strong><span class="mono text">${esc(r.path)}</span><b>HTTP ${r.status}</b></div>${body===undefined?uiMarkup('<p class="note">没有留存响应正文。</p>'):`<pre class="body-text">${esc(body)}</pre>`}${r.windowed?uiMarkup('<p class="note">此处是留存正文窗口，仍有未包含内容。</p>'):''}</div>`;}).join('')}<details><summary>完整留存文件（不等于完整HTTP正文）</summary><p class="hint">${esc(bodyLabels[p?.contentState??'unknown'])}；文件来源及局限保持原记录。</p><pre class="body-text">${hi(text)}</pre></details></section>`;
+    const readable = (body: string) => {
+      try { return JSON.stringify(JSON.parse(body), null, 2); } catch { return body; }
+    };
+    const renderBody = (body: string) => `<pre class="body-text">${esc(readable(body))}</pre>`;
+    const requests = preview.records.map(record => {
+      const status = record.status === undefined ? u('未取得 HTTP 状态') : 'HTTP ' + record.status;
+      const request = record.requestBody === undefined ? '' : uiHtml`<p class="meta">请求正文</p>${renderBody(record.requestBody)}${record.requestWindowed ? uiMarkup('<p class="note">此处为请求正文片段。</p>') : ''}`;
+      const omitted = record.bodyState && ['truncated','excluded','failed'].includes(record.bodyState) ? bodyLabels[record.bodyState] : undefined;
+      const response = record.bodyState === 'empty' || record.body === '' ? uiMarkup('<p class="meta">响应正文为空。</p>')
+        : record.body === undefined ? uiHtml`<p class="note">没有留存响应正文。${omitted ? esc(omitted) : ''}</p>` : renderBody(record.body);
+      const events = (record.stream ?? []).map(event => `<li><span class="meta">${esc(event.label)}</span>${event.body === undefined ? '' : renderBody(event.body)}${event.windowed ? uiMarkup('<p class="note">此处是留存正文窗口，仍有未包含内容。</p>') : ''}</li>`).join('');
+      const end = record.end === 'ended' ? uiMarkup('<p class="meta">留存记录包含请求结束事件。</p>')
+        : record.end === 'error' ? uiHtml`<p class="note">留存请求错误 ${esc(record.error ?? '')}</p>` : '';
+      return uiHtml`<div class="request-record"><div class="request-record-header"><strong>${esc(record.method || u('留存请求'))}</strong><span class="mono text">${esc(record.path)}</span><b>${esc(status)}</b></div>${request}${response}${events ? uiHtml`<details><summary>留存的流事件</summary><ul>${events}</ul></details>` : ''}${record.windowed ? uiMarkup('<p class="note">此处是留存正文窗口，仍有未包含内容。</p>') : ''}${record.fieldSelected ? uiMarkup('<p class="meta">按字段筛选的正文</p>') : ''}${end}</div>`;
+    }).join('');
+    const gaps = 'hasGaps' in preview && preview.hasGaps ? uiMarkup('<p class="note">采集记录有覆盖缺口，详情见留存文件。</p>') : '';
+    return uiHtml`<section class="request-summary"><p class="hint">留存文件中的请求与响应字段；HTTP状态不代替业务结论。</p>${gaps}${requests}<details><summary>完整留存文件（不等于完整HTTP正文）</summary><p class="hint">${esc(bodyLabels[p?.contentState??'unknown'])}；文件来源及局限保持原记录。</p><pre class="body-text">${hi(text)}</pre></details></section>`;
   }
   function evidenceCard(id:string,context=u('当前引用'),expanded=false):string{
     const e=evidenceMap.get(id);if(!e)return uiHtml`<div class="error">引用的证据不存在：${esc(id)}</div>`;const p=payload.previews[id],asset=p?.assetId?payload.assets[p.assetId]:undefined,src=imageSource(e);
@@ -386,7 +593,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     for(const e of c.entries.filter(e=>e.record.assessments.some(a=>a.goalId===g.id))){const view=reportViewModel.history(c,e,g.id),old=view.assessment;if(!old)continue;html+=uiHtml`<details class="history-entry" data-history-operation="${esc(e.operationId)}"><summary>${badge(old.status)}${e.operationId===a?.operationId?u('当前采用'):u('历史记录')} · ${e.mode==='attempt'?u('尝试'):u('评估登记')} · revision ${e.revision}</summary><p class="meta">登记时间 ${time(e.recordedAt)} · ${esc(e.operationId)}</p>${old.revisionReason?uiHtml`<p>修订原因：${hi(old.revisionReason)}</p>`:''}<p class="text">${hi(old.rationale)}</p>${old.gaps.length?list(old.gaps):''}${evidenceButtons(reportViewModel.closure(view.evidenceIds,report.evidenceCatalog.items),u('历史引用'))}${historyFacts(view,c)}</details>`;}
     const unused=report.evidenceCatalog.items.filter(e=>e.caseId===c.id&&referenceLabel(e)===u('已登记未引用'));
     if(unused.length)html+=uiHtml`<details><summary>同场景已登记未引用证据 · ${unused.length} 项</summary><p class="note">文件存在不意味着支持当前结论。</p>${evidenceButtons(unused.map(e=>e.id),u('已登记未引用'))}</details>`;
-    html+=uiHtml`<details><summary>当前评估原始字段与技术溯源</summary><p class="meta">Run ${esc(report.runId)} · 结果版本 ${report.revision} · 证据版本 ${report.evidenceRevision}</p><pre class="body-text">${esc(JSON.stringify(a??{recordingGap:u('未登记评估')},null,2))}</pre></details></details>`;
+    html+=uiHtml`<details><summary>当前评估原始字段与技术溯源</summary><p class="meta">Run ${esc(report.runId)} · 结果版本 ${report.revision} · 证据版本 ${report.evidenceRevision}</p><pre class="body-text">${esc(JSON.stringify(a??{recordingGap:u('未登记评估')}, (key, value) => key === 'defectArea' ? undefined : value, 2))}</pre></details></details>`;
     return html;
   }
 
@@ -402,16 +609,17 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   function lifecycle():string{return state.view!=='scene'?'':report.cases.filter(c=>c.actionEvents.length&&c.id===state.selectedCase).map(c=>uiHtml`<details class="panel"><summary>${esc(c.title)}：原始动作尝试与核对记录</summary><p>意图、派发回执不代表业务通过；首次异常与处置均保留。</p>${c.actionEvents.map(e=>`<section class="fact"><h4>${esc(e.summary)}</h4><p class="meta">${esc(e.actionId+' / '+e.kind+' / '+e.purpose)}</p><p>${esc(e.dispatchState??e.resultState??e.disposition?.state??u('未声明'))}</p>${evidenceButtons(e.evidenceIds,u('动作事件证据'))}</section>`).join('')}</details>`).join('');}
   function render():void{
     lazySections.clear();
-    const oldStep=state.stepKey,oldGoal=document.querySelector<HTMLElement>('.goal-workbench')?.id,proofY=document.querySelector('.step-proof-panel')?.scrollTop??0,stepY=document.querySelector('.actual-step-list')?.scrollTop??0;
     if(state.view==='scene'&&!rows.some(r=>r.c.id===state.selectedCase&&r.g.id===state.goalId)){const rs=rows.filter(r=>r.c.id===state.selectedCase);state.goalId=(rs.find(r=>r.status==='violation')??rs[0])?.g.id??'';}
-    renderNavigation();const c=report.cases.find(c=>c.id===state.selectedCase);$('#breadcrumbs').innerHTML=state.view==='overview'?uiMarkup('<strong>总览</strong>'):uiHtml`<button data-overview>总览</button><span aria-hidden="true">›</span><strong>${state.view==='evidence'?u('证据库'):state.view==='files'?u('测试附件'):esc((c?.id??'')+' '+(c?.title??''))}</strong>`;
+    renderNavigation();
+    const selected = currentRow(), location = directory.points.get(selected?.g.pointId ?? '');
+    const path = [location?.section.module?.title, location?.scene.title, selected?.g.pointId].filter(Boolean).join(' / ');
+    $('#breadcrumbs').innerHTML=state.view==='overview'?uiMarkup('<strong>总览</strong>'):uiHtml`<button data-overview>总览</button><span aria-hidden="true">›</span><strong>${state.view==='evidence'?u('证据库'):state.view==='files'?u('测试附件'):esc(path)}</strong>`;
     $('#detail').innerHTML=state.view==='overview'?sceneOverview()+findingMatches():state.view==='scene'?sceneDetail():state.view==='files'?testFileIndex(payload,fileQuery,fileCase,fileGoal,fileDirection):library();$('#detail').insertAdjacentHTML('beforeend',lifecycle());
     bindReading($('#detail'));
-    if(oldGoal===document.querySelector('.goal-workbench')?.id&&oldStep===state.stepKey){document.querySelector('.step-proof-panel')?.scrollTo(0,proofY);document.querySelector('.actual-step-list')?.scrollTo(0,stepY);}
   }
   $('#project-line').textContent=report.project;$('#run-line').textContent=uiTemplate`运行 ${report.runId} · 时间显示 UTC+08:00 · 离线报告 v9`;
   $('#execution-model-info').innerHTML=modelHeader(report.aiContext,'test_execution');
-  $('#scope-summary').textContent=formatUi('{scenes} 个场景 · {goals} 个业务目标',{scenes:report.caseCount,goals:report.goalCount});
+  $('#scope-summary').textContent=formatUi('{scenes} 个场景 · {goals} 个业务目标',{scenes:sceneCount,goals:report.goalCount});
   $('#retrospective-label').hidden=!report.context;
   $('#summary').innerHTML=order.filter(s=>s!=='unassessed'||report.counts.unassessed>0).map(s=>`<button class="stat status-${s}" data-stat="${s}"><strong>${report.counts[s]}</strong><span>${labels[s]}</span></button>`).join('');
   if(!report.assessmentComplete||!payload.delivery.complete){$('#recording-warning').hidden=false;$('#recording-warning').textContent=[!report.assessmentComplete?uiTemplate`${report.counts.unassessed} 个目标未登记评估；这是记录缺口，不能算作通过或未测试。`:'',!payload.delivery.complete?u('证据交付不完整；请查看各证据的缺失、截断或附件说明。'):'',payload.testFiles&&!payload.testFiles.complete?u('复测附件存在缺口或未关联材料，请查看测试附件。'):''].filter(Boolean).join(' ');}
@@ -481,15 +689,24 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   }
   try{const saved=localStorage.getItem(themeStorageKey);if(saved)applyTheme(saved,false);}catch{/* file:// storage can be unavailable; A remains usable. */}
   $('#theme-button').onclick=()=>openDialog('theme-dialog',$('#theme-button'));
-  function reset():void{window.clearTimeout(searchTimer);saveHash();linkedNotice='';sceneOpen.clear();goalOpen.clear();readingOpen.clear();document.querySelectorAll<HTMLDetailsElement>('#regression-summary details').forEach(d=>d.open=false);state={...initial};render();$('#case-list').scrollTop=0;saveHash(undefined,true);$('.reader-main').scrollIntoView({block:'start'});}
+  function reset():void{window.clearTimeout(searchTimer);saveHash();linkedNotice='';sceneOpen.clear();moduleOpen.clear();goalOpen.clear();readingOpen.clear();document.querySelectorAll<HTMLDetailsElement>('#regression-summary details').forEach(d=>d.open=false);state={...initial};render();$('#case-list').scrollTop=0;saveHash(undefined,true);$('.reader-main').scrollIntoView({block:'start'});}
   $('#reset').onclick=reset;
   $('#test-files-button').onclick=()=>navigate({view:'files',selectedCase:'',goalId:'',stepKey:'',proofId:''});
   $('#library-button').onclick=()=>navigate({view:'evidence',selectedCase:'',goalId:''});
   let searchTimer=0;
   $('#search').addEventListener('input',()=>{window.clearTimeout(searchTimer);searchTimer=window.setTimeout(()=>{state.query=$<HTMLInputElement>('#search').value.trim();linkedNotice='';render();saveHash();},120);});
   $<HTMLSelectElement>('#status-filter').onchange=()=>{window.clearTimeout(searchTimer);state.query=$<HTMLInputElement>('#search').value.trim();state.status=$<HTMLSelectElement>('#status-filter').value as State['status'];linkedNotice='';render();saveHash();};
+  $<HTMLSelectElement>('#defect-filter').onchange = () => {
+    window.clearTimeout(searchTimer);
+    state.query = $<HTMLInputElement>('#search').value.trim();
+    const area = $<HTMLSelectElement>('#defect-filter').value;
+    state.defectArea = isDefectArea(area) ? area : 'all';
+    linkedNotice = '';
+    render();
+    saveHash();
+  };
   document.addEventListener('change',event=>{const t=event.target;if(!(t instanceof HTMLSelectElement))return;if(t.id==='evidence-kind'){state.evidenceKind=t.value;$('#detail').innerHTML=library();}if(t.id==='evidence-use'){state.evidenceUse=t.value;$('#detail').innerHTML=library();}});
-  document.addEventListener('toggle',event=>{const d=event.target;if(!(d instanceof HTMLDetailsElement)||!d.isConnected)return;if(d.open)materialize(d);if(d.classList.contains('scene')&&d.dataset.case){if(d.open)sceneOpen.add(d.dataset.case);else sceneOpen.delete(d.dataset.case);const b=d.querySelector<HTMLButtonElement>('.scene-toggle');if(b){b.textContent=d.open?'▾':'▸';b.setAttribute('aria-expanded',String(d.open));b.setAttribute('aria-label',(d.open?u('收起'):u('展开'))+d.dataset.case);}}if(d.classList.contains('goal-card')&&d.dataset.goalCard){if(d.open)goalOpen.add(d.dataset.goalCard);else goalOpen.delete(d.dataset.goalCard);}if(d.dataset.readingKey){if(d.open)readingOpen.add(d.dataset.readingKey);else readingOpen.delete(d.dataset.readingKey);}},true);
+  document.addEventListener('toggle',event=>{const d=event.target;if(!(d instanceof HTMLDetailsElement)||!d.isConnected)return;if(d.open)materialize(d);if(d.dataset.reportModule){if(d.open)moduleOpen.add(d.dataset.reportModule);else moduleOpen.delete(d.dataset.reportModule);}if(d.classList.contains('scene')&&d.dataset.case){if(d.open)sceneOpen.add(d.dataset.case);else sceneOpen.delete(d.dataset.case);const b=d.querySelector<HTMLButtonElement>('.scene-toggle');if(b){b.textContent=d.open?'▾':'▸';b.setAttribute('aria-expanded',String(d.open));b.setAttribute('aria-label',(d.open?u('收起'):u('展开'))+d.dataset.case);}}if(d.classList.contains('goal-card')&&d.dataset.goalCard){if(d.open)goalOpen.add(d.dataset.goalCard);else goalOpen.delete(d.dataset.goalCard);}if(d.dataset.readingKey){if(d.open)readingOpen.add(d.dataset.readingKey);else readingOpen.delete(d.dataset.readingKey);}},true);
   document.addEventListener('click',event=>{
     const t=event.target;if(!(t instanceof Element))return;
     const disclosure=t.closest('summary')?.parentElement;
@@ -498,8 +715,22 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     const target=t.closest<HTMLElement>('button,a');if(!target)return;
     if(target.dataset.fileDownload){event.preventDefault();downloadTestFile(payload,target.dataset.fileDownload);return;}
     if(target.id==='test-file-search'){fileQuery=$<HTMLInputElement>('#test-file-query').value;fileCase=$<HTMLSelectElement>('#test-file-case').value;fileGoal=$<HTMLSelectElement>('#test-file-goal').value;fileDirection=$<HTMLSelectElement>('#test-file-direction').value;render();saveHash();return;}
-    if(target.dataset.testFileStep&&target.dataset.testFileCase&&target.dataset.testFileGoal){const c=report.cases.find(c=>c.id===target.dataset.testFileCase),g=c?.goals.find(g=>g.id===target.dataset.testFileGoal);if(c&&g&&reportViewModel.steps(c,g.id,report.evidenceCatalog.items,readerNote(c.id,g.id)).items.some(s=>s.key===target.dataset.testFileStep)){navigate({view:'scene',selectedCase:c.id,goalId:g.id,stepKey:target.dataset.testFileStep,proofId:''},()=>sceneOpen.add(c.id));revealCurrentNavigation();}return;}
-    if(target.dataset.conversation){event.preventDefault();conversationReader.open(target.dataset.conversation,(target.dataset.conversationMessages??'').split(',').filter(Boolean));return;}
+    if(target.dataset.testFileStep&&target.dataset.testFileCase&&target.dataset.testFileGoal){const c=report.cases.find(c=>c.id===target.dataset.testFileCase),g=c?.goals.find(g=>g.id===target.dataset.testFileGoal);if(c&&g&&reportViewModel.steps(c,g.id,report.evidenceCatalog.items,readerNote(c.id,g.id)).items.some(s=>s.key===target.dataset.testFileStep)){navigate({view:'scene',selectedCase:c.id,goalId:g.id,stepKey:target.dataset.testFileStep,proofId:''},()=>{const row=rows.find(item=>item.c.id===c.id&&item.g.id===g.id);if(row)revealPointPath(row);});revealCurrentNavigation();}return;}
+    if (target.dataset.conversation) {
+      event.preventDefault();
+      const stepKey = target.dataset.conversationStep;
+      if (stepKey && stepKey !== state.stepKey) {
+        const row = currentRow();
+        if (!row || !stepsFor(row).items.some(step => step.key === stepKey)) return;
+        saveHash();
+        state.stepKey = stepKey;
+        state.proofId = '';
+        updateStep(row);
+        saveHash(undefined, true);
+      }
+      conversationReader.open(target.dataset.conversation, (target.dataset.conversationMessages ?? '').split(',').filter(Boolean));
+      return;
+    }
     if(target.dataset.close){$<HTMLDialogElement>('#'+target.dataset.close).close();return;}
     if(target.dataset.themeId){applyTheme(target.dataset.themeId,true);$<HTMLDialogElement>('#theme-dialog').close();return;}
     if(target.dataset.stepKey){const row=currentRow();if(!row||!stepsFor(row).items.some(s=>s.key===target.dataset.stepKey)||state.stepKey===target.dataset.stepKey)return;saveHash();state.stepKey=target.dataset.stepKey;state.proofId='';updateStep(row);saveHash(undefined,true);return;}
@@ -523,23 +754,28 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
         const dialog=$<HTMLDialogElement>('#'+id);
         if(dialog.open)await new Promise<void>(resolve=>{dialog.addEventListener('close',()=>resolve(),{once:true});dialog.close();});
       }
-      state={...initial};linkedNotice='';sceneOpen.clear();goalOpen.clear();readingOpen.clear();let evidenceId:string|undefined;
+      state={...initial};linkedNotice='';sceneOpen.clear();moduleOpen.clear();goalOpen.clear();readingOpen.clear();let evidenceId:string|undefined;
       const restore=object(saved)&&saved.reader===true&&saved.scope===readerScope&&saved.route===hashText&&typeof saved.entryKey==='string'?saved:undefined;
-      if(restore){entryKey=String(restore.entryKey);if(Array.isArray(restore.scenes))for(const id of restore.scenes)if(typeof id==='string'&&report.cases.some(c=>c.id===id))sceneOpen.add(id);if(Array.isArray(restore.goals))for(const id of restore.goals)if(typeof id==='string'&&rows.some(r=>r.c.id+'/'+r.g.id===id))goalOpen.add(id);if(Array.isArray(restore.reading))for(const id of restore.reading)if(typeof id==='string')readingOpen.add(id);}
+      if(restore){entryKey=String(restore.entryKey);if(Array.isArray(restore.scenes))for(const id of restore.scenes)if(typeof id==='string'&&directory.scenes.some(scene=>scene.id===id))sceneOpen.add(id);if(Array.isArray(restore.modules))for(const id of restore.modules)if(typeof id==='string'&&directory.sections.some(section=>section.module?.id===id))moduleOpen.add(id);if(Array.isArray(restore.goals))for(const id of restore.goals)if(typeof id==='string'&&rows.some(r=>r.c.id+'/'+r.g.id===id))goalOpen.add(id);if(Array.isArray(restore.reading))for(const id of restore.reading)if(typeof id==='string')readingOpen.add(id);}
       try{
         const hash=new URLSearchParams(hashText.replace(/^#/,'')),caseId=hash.get('case'),goalId=hash.get('goal'),requestedEvidence=hash.get('evidence');
         if(caseId&&report.cases.some(c=>c.id===caseId)){
           state.selectedCase=caseId;
           state.view='scene';
-          if(goalId&&rows.some(r=>r.c.id===caseId&&r.g.id===goalId)){state.goalId=goalId;if(!restore){sceneOpen.add(caseId);goalOpen.add(caseId+'/'+goalId);}}
+          if(goalId&&rows.some(r=>r.c.id===caseId&&r.g.id===goalId)){state.goalId=goalId;if(!restore){const row=currentRow();if(row)revealPointPath(row);goalOpen.add(caseId+'/'+goalId);}}
           else if(!restore)for(const r of rows.filter(r=>r.c.id===caseId&&r.status==='violation'))goalOpen.add(r.c.id+'/'+r.g.id);
         }else if(hash.get('view')==='evidence')state.view='evidence';else if(hash.get('view')==='files'){state.view='files';fileQuery=hash.get('fileq')??'';fileCase=hash.get('filecase')??'';fileGoal=hash.get('filepoint')??'';fileDirection=['input','output'].includes(hash.get('filedir')??'')?hash.get('filedir')!:'all';}
         const status=hash.get('status');if(status==='all'||status&&Object.hasOwn(labels,status))state.status=status as State['status'];
+        const area=hash.get('area');if(isDefectArea(area))state.defectArea=area;
         state.query=hash.get('q')??'';state.stepKey=hash.get('step')??'';state.proofId=hash.get('proof')??'';
         if(requestedEvidence&&evidenceMap.has(requestedEvidence))evidenceId=requestedEvidence;
       }catch{/* Invalid or incomplete references show the safe reading overview. */}
+      if (!restore && state.view === 'scene') {
+        const row = currentRow() ?? rows.find(item => item.c.id === state.selectedCase && item.status === 'violation') ?? rows.find(item => item.c.id === state.selectedCase);
+        if (row) revealPointPath(row);
+      }
       render();
-      if(restore){window.scrollTo({top:typeof restore.pageY==='number'&&Number.isFinite(restore.pageY)?Math.max(0,restore.pageY):0,behavior:'instant'});$('#case-list').scrollTop=typeof restore.listY==='number'&&Number.isFinite(restore.listY)?Math.max(0,restore.listY):0;document.querySelector('.actual-step-list')?.scrollTo(0,typeof restore.stepY==='number'?restore.stepY:0);document.querySelector('.step-proof-panel')?.scrollTo(0,typeof restore.proofY==='number'?restore.proofY:0);}
+      if(restore){window.scrollTo({top:typeof restore.pageY==='number'&&Number.isFinite(restore.pageY)?Math.max(0,restore.pageY):0,behavior:'instant'});$('#case-list').scrollTop=typeof restore.listY==='number'&&Number.isFinite(restore.listY)?Math.max(0,restore.listY):0;}
       else if(state.goalId){document.getElementById('goal-'+state.selectedCase+'-'+state.goalId)?.scrollIntoView({block:'start'});revealCurrentNavigation();}
       if(evidenceId){const evidence=evidenceMap.get(evidenceId);if(evidence)openEvidence(evidence.id,referenceLabel(evidence),$('#library-button'));}
       else if(!new URLSearchParams(hashText.replace(/^#/,'' )).get('conversation'))saveHash();

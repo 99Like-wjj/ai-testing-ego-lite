@@ -1,6 +1,7 @@
 # Validation record and coverage limits
 
-See [0.2.1 release validation](v0.2.1-release-validation.md) for current checks and limits. Earlier records below retain their original scope and are not rerun results for this release.
+The current source is 0.2.3-rc.1 / test-writing-4, pending review. See [development checks](v0.2.3-development-validation.md), not Windows, Ego, or business acceptance, and [previous stable release validation](v0.2.2-release-validation.md). Historical entries below retain their original scope.
+
 
 ## v0.1.9 release and historical development validation
 
@@ -49,7 +50,6 @@ The v6 facts, evidence delivery, scene-first report and eight themes in 0.1.7-rc
 ## v0.1.6 release validation (2026-10-29)
 
 See the [release validation record (Chinese)](v0.1.6-release-validation.md) for the cloud checks and the maintainer’s scoped local trial. Candidate results below remain historical.
-
 
 ## v0.1.6 historical network-observation candidate (2026-10-28)
 

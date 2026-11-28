@@ -244,12 +244,16 @@ export async function checkUnlocked(root: string, options: {allowMissingScreensh
   const execution = await readExecution(root, manifest, baseline); await verifyExecutionFiles(root, execution);
   for (const entry of results.entries) await verifyAiContext(entry.record.aiContext);
   const aiContext = mergeAiContexts(results.entries.map(entry => entry.record.aiContext));
+  const sourceIds = new Set(cases.flatMap(c => c.goals.flatMap(g => g.basis.sourceRefIds)));
+  const requirementSources = baseline.sources.filter(source => source.verbatim && sourceIds.has(source.id));
   return {
     ...(aiContext ? {aiContext} : {}), schemaVersion: 9, runId: manifest.runId, project: baseline.project, projectId:baseline.projectId, caseVersion:baseline.caseVersion, structurallyValid: true,
     revision: results.revision, evidenceRevision: evidenceCatalog.revision, caseCount: cases.length,
     sourceCaseCount:baseline.cases.length,sourceGoalCount:baseline.cases.reduce((n,c)=>n+c.goals.length,0),
     goalCount: cases.reduce((sum, c) => sum + c.goals.length, 0), counts, assessmentComplete: counts.unassessed === 0,
     execution, executionSummary: summarize(execution, baseline), cases, evidenceCatalog,
+    ...(requirementSources.length ? { requirementSources } : {}),
+    ...(baseline.grouping ? { grouping: baseline.grouping } : {}),
     ...(Object.keys(conversationEvidence).length ? {conversationEvidence} : {}),
     ...(regressionBinding ? { regressionBinding } : {}),
     actionAttempts: cases.flatMap(c => projectActionAttempts(c.actionEvents).map(a => ({ caseId: c.id, ...a }))),

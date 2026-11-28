@@ -17,12 +17,15 @@ import type { EgoLiteRunManifestV9 } from './generated/manifest.mjs';
 import type { RetrospectiveReportContextV9NoBusinessExecution } from './generated/report-context.mjs';
 import type { ExecutionLedger, ExecutionSummary } from './execution-model.mjs';
 export type Baseline = EgoLiteCaseInputAndNormalizedBaselineV9;
+export type CaseGrouping = NonNullable<Baseline['grouping']>;
 export type AiContext = NonNullable<Baseline['aiContext']>;
 export type SourceRef = SourceReference;
+export type VerbatimLocation = NonNullable<SourceRef['verbatim']>;
 export type CaseReview = CaseReviewV9;
 export type CasesRef = CasesReference;
 export type { ParameterDefinition };
 export type { Case, Basis, Step, Goal, ResultEntry, RecordPayload, Observation, Assessment, Diagnosis };
+export type DefectArea = NonNullable<Assessment['defectArea']>;
 export type RunContext = ExecutionContext;
 export type { ActionEvent, FactSource };
 export interface ActionAttemptProjection { actionId: string; label: string; detail: string; purpose: ActionEvent['purpose']; eventIds: string[]; issuedEventIds: string[]; dispositionEventIds: string[]; unresolved: boolean; reasons: string[] }
@@ -49,6 +52,8 @@ export interface Report {
   revision: number; evidenceRevision: number; caseCount: number; goalCount: number;
   sourceCaseCount?:number;sourceGoalCount?:number;projectId?:string;caseVersion?:number;history?:ReportHistory;
   counts: Counts; assessmentComplete: boolean; cases: CheckedCase[]; evidenceCatalog: EvidenceCatalog;
+  grouping?: CaseGrouping;
+  requirementSources?: SourceRef[];
   conversationEvidence?: Record<string, ConversationArtifact>;
   evidenceIntegrity: { hashVerifiedItems: number; missingScreenshotIds?: string[] };
   evidenceCoverage: { registeredScreenshots: number; distinctRetainedContents: number; goalsWithoutScreenshots: { caseId: string; goalId: string }[] };

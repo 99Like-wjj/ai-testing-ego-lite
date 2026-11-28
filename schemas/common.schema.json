@@ -22,6 +22,159 @@
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$"
     },
+    "goalLocator": {
+      "type": "object",
+      "properties": {
+        "caseId": {
+          "$ref": "#/$defs/safeId"
+        },
+        "goalId": {
+          "$ref": "#/$defs/safeId"
+        }
+      },
+      "required": [
+        "caseId",
+        "goalId"
+      ],
+      "additionalProperties": false
+    },
+    "caseDirectoryModule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/safeId"
+        },
+        "title": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "sceneIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/safeId"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sceneIds"
+      ],
+      "additionalProperties": false
+    },
+    "caseGrouping": {
+      "title": "Case grouping",
+      "type": "object",
+      "properties": {
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/safeId"
+              },
+              "title": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "pointIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/safeId"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "pointIds"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/caseDirectoryModule"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "scenes"
+      ],
+      "additionalProperties": false
+    },
+    "draftCaseGrouping": {
+      "title": "Draft case grouping",
+      "type": "object",
+      "properties": {
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/safeId"
+              },
+              "title": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "pointIds": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/safeId"
+                    },
+                    {
+                      "$ref": "#/$defs/goalLocator"
+                    }
+                  ]
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "pointIds"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/caseDirectoryModule"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "scenes"
+      ],
+      "additionalProperties": false
+    },
+    "defectArea": {
+      "title": "Defect area",
+      "enum": [
+        "frontend",
+        "backend",
+        "both",
+        "undetermined"
+      ]
+    },
     "basis": {
       "title": "Basis",
       "type": "object",
@@ -374,6 +527,9 @@
           "items": {
             "$ref": "#/$defs/nonempty"
           }
+        },
+        "defectArea": {
+          "$ref": "#/$defs/defectArea"
         },
         "diagnosis": {
           "$ref": "#/$defs/diagnosis"
@@ -1995,6 +2151,17 @@
       ],
       "description": "One immutable fact event of an action attempt. The kind-specific fields below are conditional requirements, not a fixed execution route. Dispatch acceptance is separate from business result; unknown facts may be recorded without inventing evidence. IDs, source ownership, previous-event references and timestamp ordering are checked by the runtime."
     },
+    "verbatimLocation": {
+      "title": "Verbatim text location",
+      "description": "One-based line and Unicode code point column in the UTF-8 source.",
+      "type": "object",
+      "properties": {
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["line", "column"],
+      "additionalProperties": false
+    },
     "sourceRef": {
       "title": "Source reference",
       "type": "object",
@@ -2025,6 +2192,9 @@
         "excerpt": {
           "type": "string"
         },
+        "verbatim": {
+          "$ref": "#/$defs/verbatimLocation"
+        },
         "limitations": {
           "type": "array",
           "items": {
@@ -2042,6 +2212,15 @@
       ],
       "additionalProperties": false,
       "allOf": [
+        {
+          "if": { "required": ["verbatim"] },
+          "then": {
+            "properties": {
+              "file": { "$ref": "#/$defs/nonempty" },
+              "excerpt": { "$ref": "#/$defs/nonempty" }
+            }
+          }
+        },
         {
           "if": {
             "properties": {

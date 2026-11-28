@@ -1,6 +1,6 @@
-# Contracts — v9 / 0.2.2
+# Contracts — v9 / 0.2.3-rc.1
 
-0.2.2 is a stable release. The Skill/package is ai-testing-ego-lite; storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. Source design and development validation stay in the source repository, outside the runtime package.
+The source tree is 0.2.3-rc.1 / test-writing-4, pending review and not released. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. Source design and development validation stay in the source repository, outside the runtime package.
 
 
 Retained from 0.1.8: optional Observation.phase, Assessment.display and ActionFact inputSummary/replySummary/inputPresentation/conversations. Facts and four-state judgments remain separate. Missing data is not inferred from plans. conversationVersion 1 records provider-neutral messages, source references, fidelity, coverage and completion basis; see schemas/conversation.schema.json and examples/conversation.example.json. Local source IDs map to retained same-case originals through metadata.conversationSources; parallel imports remap external IDs without changing artifact bytes. Limits: 8MiB per artifact and 262144 UTF-16 code units per message. Explicitly scoped parts are authored by AI rather than silently truncated.
@@ -26,6 +26,18 @@ The existing execution download note coordinates one active/unknown capture with
 Reports use v9. First runs have no history panel. Historical observations and attachments retain their exact run/revision/evidence identities, outside current evidence/counts. auto delivery chooses bundle for needed history or required originals. Complete retained history attachments support later verification even if old source directories move; missing history remains explicit and cannot change current states.
 
 Historical user data is preserved. There is no automatic migration, legacy reader or overwrite authority. Network contracts remain version 1.
+
+## Verbatim requirement excerpts
+
+0.2.3-rc.1 adds optional requirement quotations to v9. A case source can include `verbatim: {line, column}` and be referenced by `basis.sourceRefIds`. Its `excerpt` is a continuous passage from the hashed UTF-8 file. Line and column numbers are one-based, with columns counted in Unicode code points. Case saving checks the source hash and exact passage.
+
+The report includes referenced frozen excerpts in `requirementSources`. A retrospective `report --context` can add `requirementExcerpts` for an existing goal using `caseId`, `goalId`, `sourceLabel`, `locator`, `verbatim`, and `excerpt`. The tool checks the file hash and passage at the declared location. The passage is displayed under the expected behavior. Judgments and observed actions come from the execution ledger.
+
+## Case directory and defect filtering
+
+Optional v9 `grouping` contains `scenes` referencing stable `pointIds`. The case save request also accepts `{caseId, goalId}`. The optional `modules` list references scenes by `sceneIds`. Reports read the frozen grouping for in-scope goals. Existing v9 files can use their original scenes, and a retrospective context can supply explicit grouping for those runs.
+
+An optional `defectArea` on a violation is used for filtering. A retrospective `defectAreas` map can supply the same value by point ID for an existing violation. The visible result and evidence continue to describe the business observation.
 
 ## Report language and model provenance (report-language-model-1)
 

@@ -6,10 +6,12 @@ export type SourceReference = {
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
 };
 
 export interface WholeCaseFileSaveRequestV9 {
+  grouping?: DraftCaseGrouping;
   schemaVersion: 9;
   expectedVersion: number;
   previousSha256: string | null;
@@ -67,6 +69,35 @@ export interface WholeCaseFileSaveRequestV9 {
   reason: string;
   aiContext?: AiContext;
 }
+export interface DraftCaseGrouping {
+  /**
+   * @minItems 1
+   */
+  scenes: {
+    id: string;
+    title: string;
+    /**
+     * @minItems 1
+     */
+    pointIds: (string | GoalLocator)[];
+  }[];
+  /**
+   * @minItems 2
+   */
+  modules?: CaseDirectoryModule[];
+}
+export interface GoalLocator {
+  caseId: string;
+  goalId: string;
+}
+export interface CaseDirectoryModule {
+  id: string;
+  title: string;
+  /**
+   * @minItems 1
+   */
+  sceneIds: string[];
+}
 export interface DraftCase {
   id: string;
   title: string;
@@ -118,6 +149,13 @@ export interface ParameterDefinition {
   type: 'string' | 'integer' | 'decimal' | 'date' | 'object_ref' | 'account_ref';
   purpose: string;
   constraints: string[];
+}
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
 }
 export interface AiContext {
   /**

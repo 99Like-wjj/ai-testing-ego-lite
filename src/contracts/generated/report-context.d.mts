@@ -1,5 +1,6 @@
 /* Generated from schemas; run npm run contracts:write. Runtime validation is still required. */
 
+export type DefectArea = 'frontend' | 'backend' | 'both' | 'undetermined';
 export type ReadingConversationSourceBinding = {
   [k: string]: unknown;
 } & {
@@ -13,10 +14,12 @@ export type SourceReference = {
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
 };
 
 export interface RetrospectiveReportContextV9NoBusinessExecution {
+  grouping?: CaseGrouping;
   schemaVersion: 9;
   kind: 'retrospective';
   summary: string;
@@ -33,6 +36,22 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
     sha256: string;
   }[];
   /**
+   * Verbatim passages from hashed sources for existing goals.
+   *
+   * @minItems 1
+   */
+  requirementExcerpts?: {
+    caseId: string;
+    goalId: string;
+    sourceLabel: string;
+    locator: string;
+    verbatim: VerbatimTextLocation;
+    excerpt: string;
+  }[];
+  defectAreas?: {
+    [k: string]: DefectArea;
+  };
+  /**
    * AI-authored display notes bound to existing goal observations and actual actions. Never new execution, verdicts or plan-derived steps.
    */
   readerNotes?: {
@@ -48,6 +67,17 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
       result?: string;
       note?: string;
       evidenceIds: string[];
+      /**
+       * @minItems 2
+       */
+      parts?: {
+        title: string;
+        result: string;
+        /**
+         * @minItems 1
+         */
+        evidenceIds: string[];
+      }[];
       inputSummary?: string;
       replySummary?: string;
     }[];
@@ -91,7 +121,40 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
   conversations?: ReadingConversationDeclaration[];
   aiContext?: AiContext;
 }
+export interface CaseGrouping {
+  /**
+   * @minItems 1
+   */
+  scenes: {
+    id: string;
+    title: string;
+    /**
+     * @minItems 1
+     */
+    pointIds: string[];
+  }[];
+  /**
+   * @minItems 2
+   */
+  modules?: CaseDirectoryModule[];
+}
+export interface CaseDirectoryModule {
+  id: string;
+  title: string;
+  /**
+   * @minItems 1
+   */
+  sceneIds: string[];
+}
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
+}
 export interface ActionRef {
+  part?: number;
   observationId: string;
   actionId: string;
 }

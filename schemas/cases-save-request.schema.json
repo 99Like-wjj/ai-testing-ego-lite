@@ -4,6 +4,9 @@
   "title": "Whole case file save request v9",
   "type": "object",
   "properties": {
+    "grouping": {
+      "$ref": "common.schema.json#/$defs/draftCaseGrouping"
+    },
     "schemaVersion": {
       "const": 9
     },

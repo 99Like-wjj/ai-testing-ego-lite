@@ -342,4 +342,12 @@ body[data-view=overview] .ov-scene-toggle{min-height:var(--overview-row-height);
 .sources-list article{padding:12px 0;border-top:1px solid var(--line)}
 .variant-B .review-pane{max-height:calc(100dvh - 32px);overflow:auto}
 
+
+.directory-module>summary{cursor:pointer;padding:8px 10px;font-weight:650;color:var(--ink)}
+.directory-count{font-size:10px;font-weight:400;color:var(--muted)}
+.directory-module{margin:6px 0;border:1px solid var(--line);border-radius:8px}
+.directory-module>summary+div,.directory-module>.scene{margin-inline:7px}
+#overview-list .directory-module{border-inline:0}
+.ov-child-head{border:1px solid transparent}
+.directory-pending>h3{margin:12px 0 5px;font-size:13px;color:var(--muted)}
 `;

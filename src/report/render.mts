@@ -1,4 +1,5 @@
 import { attachmentHref } from '../contracts/attachment-path.mjs';
+import { directoryMarkdown } from '../contracts/case-directory.mjs';
 import { uiText as u } from './ui-text.mjs';
 import { withPresentation } from './presentation.mjs';
 import { modelDisplay, modelHeader } from './model-display.mjs';
@@ -12,6 +13,7 @@ import { TOOL_ROOT } from '../scripts/toolchain.mjs';
 import { fail } from '../core/common.mjs';
 import { reportShell } from './shell.mjs';
 import { reviewPrompts } from './reviewability.mjs';
+import { reportRequirementExcerpts, requirementExcerptsMarkdown } from './requirement-excerpts.mjs';
 export const escape = (value: unknown): string => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\*_{}\[\]()#+.!|~-]/g, '\\$&').split(String.fromCharCode(96)).join('\\' + String.fromCharCode(96)).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')).replace(/\r?\n/g, '  \n');
 export function markdown(report: Report, payload?: HtmlPayload): string {return withPresentation(report.presentation,()=>markdownBody(report,payload));}
 function markdownBody(report: Report, payload?: HtmlPayload): string {
@@ -54,6 +56,8 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
       ...report.context.sources.map(item => '- ' + escape(item.label) + '；' + escape(item.file) + '；SHA-256 ' + item.sha256), '',
       u('整理说明不另行提供业务结论，也不改变冻结基线或已有评估的来源。'), '');
   }
+  const grouping = report.grouping ?? report.context?.grouping;
+  if (grouping) lines.push('## ' + u('用例目录'), '', ...directoryMarkdown(report.cases.flatMap(c => c.goals.map(g => ({ c, g }))), grouping, escape, u('待补目标')));
   for (const c of report.cases) {
     lines.push('## ' + escape(c.id) + '：' + escape(c.title), '', u('子目标分布：') + goalDistribution(report, c), '');
     for (const item of caseGoals(report, c)) {
@@ -61,6 +65,7 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
       lines.push('### ' + escape(g.title) + '（' + escape(g.id) + '）：' + labels[item.status], '', u('预期：') + escape(g.expected), '',
         u('需求依据：') + g.basis.kind + '；' + escape(g.basis.source) + '；' + escape(g.basis.text), '',
         u('必要语义引用：') + escape(g.requiredRefs.join(', ') || '(none)'), '');
+      lines.push(...requirementExcerptsMarkdown(reportRequirementExcerpts(report, c.id, g), escape));
       if (g.followUpOf) lines.push(u('本目标复核的来源：') + escape(g.followUpOf.runId + '/' + g.followUpOf.caseId + '/' + g.followUpOf.goalId + '：' + g.followUpOf.reason), '');
       for (const laterCase of report.cases) for (const later of laterCase.goals) {
         const f = later.followUpOf;
@@ -97,8 +102,17 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
         lines.push(u('#### 步骤与证据阅读整理（未新增业务执行）'), '', escape(readerNote.title), '', escape(readerNote.description), '',
           u('标记位置：') + escape(readerNote.focusAction ? readerNote.focusAction.observationId + '/' + readerNote.focusAction.actionId : u('未指定，不自动推断问题步骤')), '',
           u('来源：') + escape(readerNote.sourceLabels.join('；')) + u('；限制：') + escape(readerNote.limitations.join('；')), '');
-        for (const action of readerNote.actions) lines.push('- ' + escape(action.observationId + '/' + action.actionId + '：' + action.title),
-          u('  留存事实说明：') + escape(action.result ?? u('未另行整理')), u('  本步证据：') + escape(action.evidenceIds.join(', ') || u('未关联独立证据')), ...(action.note ? [u('  局限：') + escape(action.note)] : []));
+        for (const action of readerNote.actions) {
+          lines.push('- ' + escape(action.observationId + '/' + action.actionId + '：' + action.title),
+            u('  留存事实说明：') + escape(action.result ?? u('未另行整理')), u('  本步证据：') + escape(action.evidenceIds.join(', ') || u('未关联独立证据')), ...(action.note ? [u('  局限：') + escape(action.note)] : []));
+          if (action.parts) {
+            lines.push('', u('按原记录事后分步'), '');
+            for (const [index, part] of action.parts.entries()) {
+              lines.push((index + 1) + '. ' + escape(part.title), '   ' + escape(part.result),
+                u('  本步证据：') + escape(part.evidenceIds.join(', ')), '');
+            }
+          }
+        }
         lines.push(u('原实际动作和原评估保持，下列原始记录不是本次重新执行。'), '');
       }
       if (a.status !== 'not_tested' && (!item.contexts.length || !item.observations.some(o => o.actions?.length || o.actionEventIds?.length) || !a.reproduction)) lines.push(u('复核资料提示：原记录中的上下文、结构化实际操作或独立复核准备尚有缺项；事后建议不补造执行事实，也不改变原业务状态。'), '');

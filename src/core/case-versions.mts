@@ -1,5 +1,7 @@
+import { parseCaseGrouping } from './case-grouping.mjs';
 /** Whole-file case versions. No asset registry, per-point files, or mutable latest index. */
 import fs from 'node:fs/promises';
+import { readVerbatimDocument, verifyVerbatimExcerpt } from './requirement-excerpts.mjs';
 import { verifyAiContext } from './ai-context.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -16,7 +18,29 @@ export async function readCasesFile(filename:unknown):Promise<{file:string;basel
   const baseline=normalizeCases(JSON.parse(bytes.toString('utf8')));
   return{file,baseline,bytes,ref:{projectId:baseline.projectId,caseVersion:baseline.caseVersion,sha256:hash(bytes)}};
 }
-export async function verifySources(sources:readonly SourceRef[]) { for(const source of sources)if(source.file!==null){const actual=await hashFile(await regularFilePath(await safePath(source.file,{existing:true})));if(actual.sha256!==source.sha256)fail('Source file hash mismatch: '+source.id);} }
+export async function verifySources(sources: readonly SourceRef[]) {
+  const verbatimPaths = new Set(sources.filter(source => source.verbatim).map(source => source.file));
+  const checked = new Map<string, { sha256: string; document?: ReturnType<typeof readVerbatimDocument> }>();
+  for (const source of sources) {
+    if (source.file === null) continue;
+    let actual = checked.get(source.file);
+    if (!actual) {
+      const filename = await regularFilePath(await safePath(source.file, { existing: true }));
+      if (verbatimPaths.has(source.file)) {
+        const bytes = await fs.readFile(filename);
+        actual = { sha256: hash(bytes), document: readVerbatimDocument(bytes, source.id) };
+      } else {
+        actual = await hashFile(filename);
+      }
+      checked.set(source.file, actual);
+    }
+    if (actual.sha256 !== source.sha256) fail('Source file hash mismatch: ' + source.id);
+    if (source.verbatim) {
+      if (!actual.document) fail('Missing verbatim source: ' + source.id);
+      verifyVerbatimExcerpt(actual.document, source.verbatim, source.excerpt, source.id);
+    }
+  }
+}
 export async function publishCaseFile(folder:string,name:string,value:unknown,hooks:{beforePublish?:()=>Promise<void>;afterPublish?:()=>Promise<void>}={}) {
   const final=await safePath(path.join(folder,name)),stage=await safePath(path.join(folder,'.pending-'+crypto.randomUUID()+'.json'));
   const bytes=json(value),identity=await writeNew(stage,bytes);
@@ -46,7 +70,7 @@ function draftCase(value:unknown,allocate:()=>string):Case {
   return normalizeCase({...value,steps,goals,parameters:value.parameters??[]});
 }
 export async function saveCases({workDir,request:input,hooks={}}:{workDir:unknown;request:unknown;hooks?:{beforePublish?:()=>Promise<void>;afterPublish?:()=>Promise<void>}}):Promise<SaveCasesReceipt> {
-  assertClosed(input,['schemaVersion','expectedVersion','previousSha256','project','pointPrefix','cases','sources','coverage','retiredPoints','changes','reason','aiContext'],'cases save request');
+  assertClosed(input,['schemaVersion','expectedVersion','previousSha256','project','pointPrefix','cases','sources','coverage','retiredPoints','changes','reason','aiContext','grouping'],'cases save request');
   if(input.schemaVersion!==9)fail('Case save requests require schemaVersion 9.');
   const expected=integer(input.expectedVersion,'expected case version'),requestSha256=canonicalHash(input),work=await safePath(workDir,{external:true});await fs.mkdir(work,{recursive:true,mode:0o700});const folder=await safePath(path.join(work,'cases'));await fs.mkdir(folder,{recursive:true,mode:0o700});
   const release=await acquireLock(folder);try{
@@ -66,10 +90,11 @@ export async function saveCases({workDir,request:input,hooks={}}:{workDir:unknow
     const reason=textValue(input.reason,'case version reason');for(const c of cases)for(const g of c.goals){const old=previous?pointLocation(previous.baseline,g.pointId):null;if(!old&&!changes.some(x=>x.pointId===g.pointId))changes.push({pointId:g.pointId,kind:'added',relatedPointIds:[],reason});else if(old&&canonical({caseId:old.case.id,goal:old.goal,plan:old.case.steps,conditions:old.case.criticalConditions,parameters:old.case.parameters,path:old.case.requiredPath,order:old.case.stepOrder})!==canonical({caseId:c.id,goal:g,plan:c.steps,conditions:c.criticalConditions,parameters:c.parameters,path:c.requiredPath,order:c.stepOrder})&&!changes.some(x=>x.pointId===g.pointId))changes.push({pointId:g.pointId,kind:old.case.id===c.id?'modified':'moved',relatedPointIds:[],reason});}
     for(const r of retired)if(!previous?.baseline.retiredPoints.some(p=>canonical(p)===canonical(r))&&!changes.some(x=>x.pointId===r.pointId))changes.push({pointId:r.pointId,kind:'retired',relatedPointIds:r.replacements,reason:r.reason});
     const sources=input.sources??[],coverage=arrayValue(input.coverage??[],'coverage').map(v=>{assertClosed(v,['id','sourceRefId','statement','state','pointIds','reason'],'coverage');return{...v,pointIds:arrayValue(v.pointIds,'coverage points').map(resolve)};});
-    const baseline=normalizeCases({...(input.aiContext===undefined?{}:{aiContext:input.aiContext}),schemaVersion:9,projectId:previous?.baseline.projectId??crypto.randomUUID(),project:textValue(input.project,'project'),pointPrefix:prefix,caseVersion:expected+1,previous:previous?{caseVersion:expected,sha256:previous.ref.sha256}:null,nextPointNumber:next,retiredPoints:retired,sources,coverage,cases,changes,writeRequestSha256:requestSha256,savedAt:now()});
+    const grouping = input.grouping === undefined ? undefined : parseCaseGrouping(input.grouping, cases.flatMap(c => c.goals), resolve);
+    const baseline=normalizeCases({...(grouping ? { grouping } : {}),...(input.aiContext===undefined?{}:{aiContext:input.aiContext}),schemaVersion:9,projectId:previous?.baseline.projectId??crypto.randomUUID(),project:textValue(input.project,'project'),pointPrefix:prefix,caseVersion:expected+1,previous:previous?{caseVersion:expected,sha256:previous.ref.sha256}:null,nextPointNumber:next,retiredPoints:retired,sources,coverage,cases,changes,writeRequestSha256:requestSha256,savedAt:now()});
     // Preassigned IDs are accepted only if they already belong to the predecessor.
     for(const id of activeIds)if(!previousIds.has(id)&&!allocated.has(id))fail('New point IDs must be allocated by this save transaction; existing or retired numbers cannot be reassigned.');
-    const material=(b:Baseline)=>({project:b.project,pointPrefix:b.pointPrefix,retiredPoints:b.retiredPoints,sources:b.sources,coverage:b.coverage,cases:b.cases});
+    const material=(b:Baseline)=>({project:b.project,pointPrefix:b.pointPrefix,retiredPoints:b.retiredPoints,sources:b.sources,coverage:b.coverage,cases:b.cases,grouping:b.grouping??null});
     if(previous&&canonical(material(previous.baseline))===canonical(material(baseline)))return receipt(previous,false,true);
     await verifyAiContext(baseline.aiContext);await verifySources(baseline.sources);if(previous&&(await hashFile(previous.file)).sha256!==previous.ref.sha256)fail('Previous case file changed during save.');
     await publishCaseFile(folder,caseFilename(expected+1),baseline,{...hooks,beforePublish:async()=>{await hooks.beforePublish?.();await verifyAiContext(baseline.aiContext);await verifySources(baseline.sources);if(previous&&(await hashFile(previous.file)).sha256!==previous.ref.sha256)fail('Previous case file changed before publication.');}});return receipt(await readCasesFile(target),false);

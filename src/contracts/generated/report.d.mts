@@ -1,19 +1,21 @@
 /* Generated from schemas; run npm run contracts:write. Runtime validation is still required. */
 
-export type ReadingConversationSourceBinding = {
-  [k: string]: unknown;
-} & {
-  sourceId: string;
-  evidenceId?: string;
-  sourceLabel?: string;
-};
 export type SourceReference = {
   id: string;
   locator: string;
   file: string | null;
   sha256: string | null;
   excerpt: string;
+  verbatim?: VerbatimTextLocation;
   limitations: string[];
+};
+export type DefectArea = 'frontend' | 'backend' | 'both' | 'undetermined';
+export type ReadingConversationSourceBinding = {
+  [k: string]: unknown;
+} & {
+  sourceId: string;
+  evidenceId?: string;
+  sourceLabel?: string;
 };
 export type EvidenceMetadata = {
   mediaType?: string;
@@ -238,11 +240,18 @@ export type ConversationMessage = (
 };
 
 export interface EgoLiteGeneratedReportV9 {
+  grouping?: CaseGrouping;
   schemaVersion: 9;
   runId: string;
   project: string;
   structurallyValid: true;
   revision: number;
+  /**
+   * Referenced verbatim passages retained in the frozen cases.
+   *
+   * @minItems 1
+   */
+  requirementSources?: SourceReference[];
   evidenceRevision: number;
   counts: {
     verified: number;
@@ -307,7 +316,40 @@ export interface EgoLiteGeneratedReportV9 {
     };
   };
 }
+export interface CaseGrouping {
+  /**
+   * @minItems 1
+   */
+  scenes: {
+    id: string;
+    title: string;
+    /**
+     * @minItems 1
+     */
+    pointIds: string[];
+  }[];
+  /**
+   * @minItems 2
+   */
+  modules?: CaseDirectoryModule[];
+}
+export interface CaseDirectoryModule {
+  id: string;
+  title: string;
+  /**
+   * @minItems 1
+   */
+  sceneIds: string[];
+}
+/**
+ * One-based line and Unicode code point column in the UTF-8 source.
+ */
+export interface VerbatimTextLocation {
+  line: number;
+  column: number;
+}
 export interface RetrospectiveReportContextV9NoBusinessExecution {
+  grouping?: CaseGrouping;
   schemaVersion: 9;
   kind: 'retrospective';
   summary: string;
@@ -324,6 +366,22 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
     sha256: string;
   }[];
   /**
+   * Verbatim passages from hashed sources for existing goals.
+   *
+   * @minItems 1
+   */
+  requirementExcerpts?: {
+    caseId: string;
+    goalId: string;
+    sourceLabel: string;
+    locator: string;
+    verbatim: VerbatimTextLocation;
+    excerpt: string;
+  }[];
+  defectAreas?: {
+    [k: string]: DefectArea;
+  };
+  /**
    * AI-authored display notes bound to existing goal observations and actual actions. Never new execution, verdicts or plan-derived steps.
    */
   readerNotes?: {
@@ -339,6 +397,17 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
       result?: string;
       note?: string;
       evidenceIds: string[];
+      /**
+       * @minItems 2
+       */
+      parts?: {
+        title: string;
+        result: string;
+        /**
+         * @minItems 1
+         */
+        evidenceIds: string[];
+      }[];
       inputSummary?: string;
       replySummary?: string;
     }[];
@@ -383,6 +452,7 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
   aiContext?: AiContext;
 }
 export interface ActionRef {
+  part?: number;
   observationId: string;
   actionId: string;
 }
@@ -636,6 +706,7 @@ export interface Assessment {
   rationale: string;
   observationIds: string[];
   gaps: string[];
+  defectArea?: DefectArea;
   diagnosis?: Diagnosis;
   summary?: string;
   phenomena?: Phenomenon[];

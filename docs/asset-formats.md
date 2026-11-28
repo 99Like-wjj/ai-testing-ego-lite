@@ -1,6 +1,6 @@
-# 数据契约（v9 / 0.2.2）
+# 数据契约（v9 / 0.2.3-rc.1）
 
-0.2.2 为正式版本。Skill/包名ai-testing-ego-lite，存储仍v9。progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。设计与开发自测保留在源码仓库，不进入运行包。
+当前源码为 0.2.3-rc.1 / test-writing-4，待审核，未正式发布。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。设计与开发自测保留在源码仓库，不进入运行包。
 
 
 当前开发版主契约 v9、regressionVersion 2、networkVersion 1。源码 Schema 是外部结构定义，运行时同时验证引用、内容指纹与事务语义；类型从 Schema 生成，不直接改生成文件。工程通过不是业务验收。
@@ -48,6 +48,16 @@ Report/HTML payload 使用 v9。报告仅统计本轮选中点，另列源清单
 HTML、Markdown、JSON 同源。delivery=auto 需要下载原件或历史附件时使用 bundle；其他为 inline。附件按实际引用收集，交付清单保存路径、字节、指纹与历史摘要指纹。完整 bundle 可使用已保管历史附件校验，无需旧目录仍在原位置；摘要不能代替缺失原件。
 
 ## 格式影响
+
+报表上下文可为一个已记录动作提供 `readerNotes.actions[].parts`。每个展示分步包含标题、结果与原动作已关联的证据。`focusAction.part` 是从 1 开始的展示位置。原运行账本、动作标识及四态作为核验来源，报告显式注明事后分步。
+
+0.2.3 的目录元数据为可选 v9 字段 `grouping`。`scenes` 使用 `pointIds` 关联稳定测试点，保存草稿时可用 `{caseId, goalId}`。`modules` 在使用三级目录时存在，`sceneIds` 为所属场景引用。运行按冻结的目录展示当次选中目标。未带归组的 v9 文件使用原场景，历史报告可在上下文显式提供归组。
+
+缺陷归属为可选 `defectArea`，限定于 `violation`，取值 `frontend`、`backend`、`both` 或 `undetermined`。报告上下文的 `defectAreas` 可按本轮已有违反的测试点补充筛选值。页面将归属值用于筛选，四态、观察和证据沿原记录展示。
+
+0.2.3-rc.1 在 v9 中增加可选的需求引文。用例 `sources` 项可带 `verbatim: {line, column}`，经 `basis.sourceRefIds` 关联到目标。`excerpt` 为带指纹 UTF-8 文件的连续原文。行和列从 1 开始，列按 Unicode 码点计数。用例保存时检查来源 SHA-256 和逐字内容。
+
+报告的 `requirementSources` 来自本轮冻结目标引用的引文。事后引文可通过 `report --context` 的 `requirementExcerpts` 提供，每项包含目标的 `caseId`、`goalId`，以及 `sourceLabel`、`locator`、`verbatim` 和 `excerpt`。工具核对已声明来源的指纹、引文和位置，将引文显示在对应目标预期下方。报告中的判断和实际动作沿用运行账本。
 
 0.2.2 不改变主存储 v9 或交付清单 v2。HTML 的图片 ReportAsset 在 inline 中保留 data，在 bundle 中使用可选 attachmentPath（与已核验原件相同的受限相对路径），不再在 HTML 中携带普通截图 Base64。浏览器通过 img 加载本地原件，不通过 fetch；CSP 仅允许自身图片、data 和 Blob，继续禁止 connect/object/base/form。测试附件的有界 testFileDownloads 下载副本继续保留。旧 HTML 不自动改写，精确校验旧交付应使用原工具修订；新报告须另存到新目录。
 

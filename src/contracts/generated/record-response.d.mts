@@ -21,7 +21,12 @@ export interface CLIRecordResponseV1 {
       goalId: string;
       pointId: string;
       code:
-        'missing_reading' | 'repeated_reading' | 'phase_mismatch' | 'missing_input_summary' | 'missing_reply_summary';
+        | 'missing_reading'
+        | 'repeated_reading'
+        | 'defect_title_repeats_goal'
+        | 'phase_mismatch'
+        | 'missing_input_summary'
+        | 'missing_reply_summary';
       observationId: string | null;
       actionId: string | null;
     }[];

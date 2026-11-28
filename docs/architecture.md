@@ -1,6 +1,6 @@
-# 架构与职责（v9 / 0.2.2）
+# 架构与职责（v9 / 0.2.3-rc.1）
 
-0.2.2 为正式版本；HTML 报告性能改动和验证见[0.2.2 方案](v0.2.2-report-performance.md)。Skill/包名ai-testing-ego-lite，存储仍v9。progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。见[当前设计](v0.2.1-design.md)和[发布验证](v0.2.2-release-validation.md)。
+当前源码为 0.2.3-rc.1 / test-writing-4，待审核，未正式发布。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。见[当前设计](v0.2.1-design.md)和[发布验证](v0.2.2-release-validation.md)。
 
 
 ![架构职责示意：AI、Ego 与本地工具的分工。](images/architecture.zh-CN.png)
@@ -60,10 +60,14 @@ observation 继续按明确授权采集接口，AI 自主决定何时查询。�
 
 Schema 源文件、生成类型、代码和当前指南保持一致。旧格式不兜底读取，旧资料不搬迁或覆盖。工程、合成与实际 Ego 验证分别说明；实际业务验收需其明确授权。
 
-参见[契约](asset-formats.md)、[当前知识设计](project-knowledge-lightweight-integration-design.md)、[当前发布验证](v0.2.2-release-validation.md)及[宿主边界](../skills/ai-testing-ego-lite/references/host-compatibility.md)。
+参见[契约](asset-formats.md)、[当前知识设计](project-knowledge-lightweight-integration-design.md)、[开发检查范围](testing.md)及[上一正式版验证](v0.2.2-release-validation.md)及[宿主边界](../skills/ai-testing-ego-lite/references/host-compatibility.md)。
 
 ## 语言与模型来源
 
 core/ai-context只解析、合并及核验有来源的模型记录，不探测模型、不调用模型，也不按模型名称判业务质量。用例来源与实际执行贡献分别保存；工作包证据映射不改变真实执行者。
 
 report/ui-text只处理显式标记的模板静态片段，业务插值、原文和证据保持原值。presentation以AsyncLocalStorage隔离Node的并发生成，浏览器按当前文档的同源参数选择语言；固定文案目录由tools/generate-ui-catalog生成并在构建时检查。model-display为两个阶段各生成一处来源展示，scope-label由HTML和Markdown共享，基于明确比较基准生成范围文案。
+
+## 用例目录与来源原文
+
+用例归属由 AI 按业务目标明确，随用例版本冻结；用例总览、评审与报告消费同一目录。需求原文经源文件指纹和引文位置校验，单独呈现于预期下方，不改写原始行动、证据或四态。 [详细设计 / Detailed design](v0.2.3-report-reading-design.md)

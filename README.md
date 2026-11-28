@@ -28,24 +28,22 @@
 
 ## 当前版本
 
-当前正式版本为 0.2.2 / report-performance-1，下载见 **[v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)**，主要优化 HTML 报告打开与交互性能。Skill 标识继续为 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`；安装与升级见[安装说明](INSTALL.zh-CN.md)，验证范围见[发布验证](docs/v0.2.2-release-validation.md)。旧报告不自动改写。
+当前源码为 **0.2.3-rc.1 / test-writing-4（待审核，未正式发布）**。最新可下载安装的正式版本仍为 **[v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)**；安装和升级见[安装说明](INSTALL.zh-CN.md)。Skill 标识仍是 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`。另见上一正式版的[发布验证](docs/v0.2.2-release-validation.md)。
 
 ## 版本演变
 
-![0.2.2 正式版及前三个历史版本0.2.1、0.1.9、0.1.8；能力示意并非实际证据。](docs/images/readme-version-history.zh-CN.png)
+![0.2.3 待审核，其后为 0.2.2、0.2.1、0.1.9；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
 
-图中保留最新版本与前三个历史版本；更早版本和原验证记录保留在[完整版本演变](docs/version-history.md)。
+图中保留最新开发版本与前三个历史版本；完整记录见[版本演变](docs/version-history.md)。
 
-## 0.2.2 做了什么
+## 0.2.3 做了什么
 
-- 页面主数据只解析一次，默认中文不再重复解析包含 Base64 截图的整份 JSON。
-- 完整记录与历史详情首次展开时渲染；切步骤和证据局部更新，复用目录、概览及已展开记录。
-- bundle 普通截图使用本地原件附件按需加载；inline 保留单 HTML，复用 Blob 图片地址。
-- 保留原目标、业务四态、证据 ID、历史来源及测试附件；旧报告不改写。
+- **用例更好找。** 单模块用「场景 → 用例」；涉及多个独立模块时可增加模块层。用例总览、评审与报告按登记的目录归组，不改变原用例编号或验收目标。
+- **需求与结论便于对照。** 预期下方可展示带来源位置的需求原文；工具验证引文位置和文档指纹。结果说明围绕实际输入、动作、现象和判定依据。
+- **报告更容易排查。** 实际步骤与所选证据相邻；对话入口按真实任务分组，可定位到步骤关联的消息；留存的请求、响应和流事件可合并阅读。缺陷归属仅用于筛选，不替代结论。
+- **旧报告保留。** 主存储 v9、知识 v3、回归 v2、交付清单 deliveryVersion 2 不变；旧 HTML 不自动重写。报告仍支持 inline 单文件和 bundle 原件附件，并保留四态、证据关联；报告跟随用户语言，两阶段的模型与思考等级保留来源，未知不补造。详见[语言与模型来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
 
-主存储仍为 v9，知识 v3、回归 v2、交付清单 deliveryVersion 2；HTML 图片资产的表示变化、工程自测与合成浏览器测量见[0.2.2 方案与验证](docs/v0.2.2-report-performance.md)。独立缩略图、搜索索引及长对话分批渲染留待测量后决定。
-
-报告继续跟随用户语言，分别记录用例生成与执行阶段的模型和思考等级来源；未知不补造，原始证据不翻译。详见[语言与模型来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
+[发版说明草稿](docs/v0.2.3-release-notes.md) · [报告示意图（非实测截图）](docs/images/result-specimen.zh-CN.png) · [设计与范围](docs/v0.2.3-report-reading-design.md) · [验证范围](docs/testing.md)
 
 ## 用例与证据
 
@@ -57,13 +55,13 @@
 
 默认交付独立 HTML、JSON、Markdown。报告显示目标预期、观察、证据、缺口、根因确认程度和历史；三种格式共享统计。缺图与文件完整性单独展示，哈希一致不证明业务判断正确。文件校验与实际浏览器打开分别验证。
 
-当前报告采用方案 B：场景保留全部目标入口，一次聚焦一个目标；顶部呈现问题描述/验证结果及完整原预期，中间呈现实际步骤，右侧展示所选步骤证据。目录默认/重置收起，筛选保留正文选择；范围说明超过三条时外层折叠，其内用例、范围与来源明细按需查看。未决动作使用本次选定报告语言的业务说明，原始记录和历史保留。可选 readerNotes 只整理有来源的既有事实与问题位置，不能补造步骤、现场或改写四态；共享证据和逐步资料缺口明确说明。业务契约为 v9，旧报告不覆盖。当前语言与来源用法见[使用指南](skills/ai-testing-ego-lite/references/report-language-model.md)；[0.1.7 阅读设计](docs/v0.1.7-step-evidence.md)保留为沿革。开发构建不会自动替换用户安装。
+当前报告采用方案 B：场景保留全部目标入口，一次聚焦一个目标；顶部呈现问题描述/验证结果、完整原预期及可核验的需求原文，中间呈现实际步骤，右侧展示所选步骤证据。目录默认/重置收起，筛选保留正文选择；范围说明超过三条时外层折叠，其内用例、范围与来源明细按需查看。未决动作使用本次选定报告语言的业务说明，原始记录和历史保留。可选 readerNotes 只整理有来源的既有事实与问题位置，不能补造步骤、现场或改写四态；共享证据和逐步资料缺口明确说明。业务契约为 v9，旧报告不覆盖。当前语言与来源用法见[使用指南](skills/ai-testing-ego-lite/references/report-language-model.md)；[0.1.7 阅读设计](docs/v0.1.7-step-evidence.md)保留为沿革。开发构建不会自动替换用户安装。
 
 接口观测按最终设计 v3 实现：network start/status/query/stop 通过独立 native 上下文自动记录已授权顶层页面的 Fetch/XHR、SSE 及 WebSocket 正文。AI 按需查询、选择证据并自主判断；不强制每步查询，不重发业务请求。网络格式独立为 networkVersion 1，当前结果契约为 v9，原 v5 运行历史保持原样。内容策略、容量、停止/恢复及来源限制见[接口观测指南](skills/ai-testing-ego-lite/references/network-observation.md)。
 
 ### 真实用例与测试报告（脱敏节选）
 
-以下截图来自用户提供的实际用例资料和测试报告，保留原始导出格式；不是重绘的模拟结果。用例审阅原件带有“方案 B／设计样稿”标签，仅用于展示这份资料的审阅格式，不是当前 0.2.1 界面的重新验收截图。
+以下历史截图来自用户提供的实际用例资料和测试报告，保留原始导出格式；不是重绘的模拟结果。用例审阅原件带有“方案 B／设计样稿”标签，仅用于展示这份资料的审阅格式，不代表 0.2.3 的界面或本次验收。
 
 从原整轮 **35 个场景、117 个目标**中精选 **2 个场景、7 个目标**：3 个已验证、1 个发现违反、1 个无法判断、2 个未测试。节选保留原结论，未重新执行测试；统计只代表这些展示样本，不代表整体效果或通过率。
 
@@ -104,7 +102,7 @@
 
 ## Windows 快速开始
 
-本节源码示例针对 0.2.2，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
+本节源码示例针对 v0.2.3-rc.1 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
 
 完整安装包、SHA-256 校验值与发布说明见 [v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
 
@@ -116,7 +114,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.2 --expect-revision report-performance-1
+node $Tool tool-info --expect-version 0.2.3-rc.1 --expect-revision test-writing-4
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：
