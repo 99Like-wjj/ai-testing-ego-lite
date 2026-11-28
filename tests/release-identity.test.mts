@@ -39,7 +39,7 @@ test('current branding is consistent without changing autonomous-testing behavio
 });
 
 
-test('published current documentation removes review holds while preserving release and candidate history', async () => {
+test('documentation distinguishes the review candidate from the downloadable stable release', async () => {
   const read = (name: string) => fs.readFile(path.join(SOURCE_ROOT, name), 'utf8');
   const stableVersion = '0.2.2';
   for (const name of ['README.md', 'README.en.md']) {
@@ -48,10 +48,12 @@ test('published current documentation removes review holds while preserving rele
     assert.ok(text.includes('releases/tag/v' + stableVersion), name);
   }
   const chinese = await read('README.md');
-  assert.ok(chinese.includes('当前正式版本为 ' + stableVersion));
+  assert.ok(chinese.includes(TOOL_VERSION + ' / ' + TOOL_REVISION + '（待审核，未正式发布）'));
+  assert.ok(chinese.includes('最新可下载安装的正式版本仍为'));
   assert.ok(chinese.includes('docs/v' + stableVersion + '-release-validation.md'));
   const english = await read('README.en.md');
-  assert.ok(english.includes(stableVersion + ' is the current stable version'));
+  assert.ok(english.includes(TOOL_VERSION + ' / ' + TOOL_REVISION + ' (pending review, not released)'));
+  assert.ok(english.includes('The latest downloadable stable version remains'));
   assert.ok(english.includes('docs/v' + stableVersion + '-release-validation.md'));
   const changelog = await read('CHANGELOG.md');
   assert.ok(changelog.includes('## ' + TOOL_VERSION + ' / ' + TOOL_REVISION));

@@ -29,24 +29,22 @@ As models improve, we aim to let AI use these capabilities more effectively. Act
 
 ## Current version
 
-0.2.2 is the current stable version, revision report-performance-1. Download the **[v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)**. This version improves HTML report loading and interaction. The Skill remains `ai-testing-ego-lite`, invoked with `$ai-testing-ego-lite`. See the [installation guide](INSTALL.zh-CN.md) and [release validation](docs/v0.2.2-release-validation.md). Existing reports are not rewritten.
+This source tree is **0.2.3-rc.1 / test-writing-4 (pending review, not released)**. The latest downloadable stable version remains **[v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)**. See the [installation guide](INSTALL.zh-CN.md). The Skill ID is still `ai-testing-ego-lite`; invoke it with `$ai-testing-ego-lite`. See also [validation of the previous stable release](docs/v0.2.2-release-validation.md).
 
 ## Version evolution
 
-![Stable 0.2.2 followed by historical 0.2.1, 0.1.9 and 0.1.8; illustration only.](docs/images/readme-version-history.png)
+![0.2.3 pending review, followed by 0.2.2, 0.2.1 and 0.1.9; illustration only.](docs/images/readme-version-history.png)
 
-The README shows the latest version and three earlier versions. [Full version history](docs/version-history.en.md) retains older versions and validation records.
+The README shows the latest development version and three earlier versions. See the [full version history](docs/version-history.en.md).
 
-## What changed in 0.2.2
+## What changed in 0.2.3
 
-- Parse the embedded document once, including when presentation is omitted.
-- Render complete records and historical facts on first expansion; update steps and proof cards without replacing navigation or retained records.
-- Load ordinary bundle screenshots from local original attachments on demand; retain portable single HTML and reuse inline Blob image URLs.
-- Preserve goals, verdicts, evidence IDs, history and test-file downloads. Existing reports are never rewritten.
+- **Find cases faster.** Single-module requirements use scene → case; multiple independent modules may add a module level. Overview, review, and reports follow the saved grouping without changing case IDs or acceptance goals.
+- **Compare evidence with requirements.** Source-located excerpts can appear beneath the expectation; the tool verifies excerpt locations and document fingerprints. Results describe the actual input, action, observation, and basis for the verdict.
+- **Investigate results in context.** Actual steps sit beside selected evidence. Conversation entry points group retained tasks and link to associated messages. Retained requests, responses, and stream events can be read together. Issue ownership is a filter, not a verdict.
+- **Preserve past reports.** Storage remains v9, knowledge v3, regression v2 and deliveryVersion 2. Existing HTML is not rewritten automatically. Inline and bundle delivery retain the four verdicts and evidence links. Reports use the user’s language and preserve sourced model and reasoning effort for generation and execution without guessing. See [language and model provenance](skills/ai-testing-ego-lite/references/report-language-model.md).
 
-Storage remains v9, knowledge v3, regression v2 and deliveryVersion 2. See the [0.2.2 plan and validation](docs/v0.2.2-report-performance.md) for image asset changes and synthetic browser measurements. Separate thumbnails, search indexing and conversation batching await further measurement.
-
-Reports retain the user language and sourced model/reasoning effort for generation and execution; unknown stays unknown and original evidence stays unchanged. See [language and model provenance](skills/ai-testing-ego-lite/references/report-language-model.md).
+[Release notes draft (Chinese)](docs/v0.2.3-release-notes.md) · [Report reader illustration](docs/images/result-specimen.png) · [Design and scope](docs/v0.2.3-report-reading-design.md) · [Validation scope](docs/testing.en.md)
 
 ## Cases, evidence and delivery
 
@@ -64,7 +62,7 @@ Network observation implements the v3 design through network start/status/query/
 
 ### Real case material and test report (redacted excerpts)
 
-These screenshots come from user-provided case material and an actual test report, preserving their original export layouts rather than redrawing simulated results. The case-review source is labeled “方案 B / 设计样稿” (Plan B / design prototype); it demonstrates that document’s review layout, not a new validation capture of the current 0.2.1 interface. Screenshots retain the source language.
+These historical screenshots come from user-provided case material and an actual test report, preserving their original export layouts rather than redrawing simulated results. The case-review source is labeled “方案 B / 设计样稿” (Plan B / design prototype); it demonstrates that document’s review layout, not a screenshot or acceptance test of the 0.2.3 interface. Screenshots retain the source language.
 
 The excerpts select **2 scenarios and 7 goals** from an original run of **35 scenarios and 117 goals**: 3 verified, 1 violation, 1 inconclusive and 2 not tested. Original verdicts are preserved; the tests have not been rerun for this showcase. These counts describe only the displayed subset, not overall effectiveness or a full-run pass rate.
 
@@ -105,7 +103,7 @@ Identities, URLs, paths and related identifiers are redacted. Original full-reso
 
 ## Quick start on Windows
 
-This source example targets the 0.2.3-rc.1 development branch in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
+This source example targets the 0.2.3-rc.1 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
 
 Download the full installation package, SHA-256 checksums and release notes from [v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2). GitHub-generated Source code archives are not full installation packages.
 

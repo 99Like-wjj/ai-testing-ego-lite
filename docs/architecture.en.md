@@ -1,6 +1,6 @@
-# Architecture — v9 / 0.2.2
+# Architecture — v9 / 0.2.3-rc.1
 
-0.2.2 is a stable release. HTML performance changes and validation are documented in the [0.2.2 plan](v0.2.2-report-performance.md). The Skill/package is ai-testing-ego-lite; storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. See [current design](v0.2.1-design.md) and [release validation](v0.2.2-release-validation.md).
+The source tree is 0.2.3-rc.1 / test-writing-4, pending review and not released. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. See [current design](v0.2.1-design.md) and [release validation](v0.2.2-release-validation.md).
 
 
 ![Architecture responsibilities: AI, Ego and deterministic tools.](images/architecture.png)
@@ -36,10 +36,14 @@ core/conversations and conversation-store validate conversationVersion 1, retain
 
 case-reader provides the scene/case overview and three-column workbench. review-ui generates readable review HTML with embedded feedback, or optional JSON, directly in the offline page. File-picker saving and explicit downloading need no server. review-feedback-document is shared by the browser and optional CLI; review-export handles CLI file transactions only. Drafts and exported feedback remain separate from formal reviews; see [offline review export](case-review.md).
 
-See [contracts](asset-formats.en.md), [regression reuse](regression-reuse.md) and [current release validation](v0.2.2-release-validation.md). Historical user data is not migrated or overwritten.
+See [contracts](asset-formats.en.md), [regression reuse](regression-reuse.md) and [development validation scope](testing.en.md) and [previous stable release validation](v0.2.2-release-validation.md). Historical user data is not migrated or overwritten.
 
 ## Report language and model provenance
 
 core/ai-context parses, merges and verifies sourced model records without detecting models, calling models or judging business quality. Case-generation authorship and actual execution contributions remain separate; packet evidence mapping preserves the worker's declared provenance.
 
 report/ui-text localizes explicitly marked static template fragments, leaving interpolated facts, original messages and evidence unchanged. presentation uses AsyncLocalStorage for isolated concurrent Node generation and document-bound parameters in the browser. tools/generate-ui-catalog maintains checked source keys. model-display provides one header for each of the two stages; scope-label is shared by HTML and Markdown and uses an explicit comparison baseline.
+
+## Case directory and source excerpts
+
+AI defines the grouping from the business goals and freezes it with the case version. Overview, review, and report use that directory. Independently verified requirement excerpts appear under the expectation without altering original actions, evidence, or verdicts. [详细设计 / Detailed design](v0.2.3-report-reading-design.md)
