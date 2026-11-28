@@ -1,6 +1,6 @@
 # Validation record and coverage limits
 
-The current source is 0.2.3-rc.1 / test-writing-4, pending review. See [development checks](v0.2.3-development-validation.md), not Windows, Ego, or business acceptance, and [previous stable release validation](v0.2.2-release-validation.md). Historical entries below retain their original scope.
+The current stable version is 0.2.3 / test-writing-4. See [release validation](v0.2.3-release-validation.md), not Windows, Ego, or business acceptance, and [previous stable release validation](v0.2.2-release-validation.md). Historical entries below retain their original scope.
 
 
 ## v0.1.9 release and historical development validation

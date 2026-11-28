@@ -29,13 +29,13 @@ As models improve, we aim to let AI use these capabilities more effectively. Act
 
 ## Current version
 
-This source tree is **0.2.3-rc.1 / test-writing-4 (pending review, not released)**. The latest downloadable stable version remains **[v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)**. See the [installation guide](INSTALL.zh-CN.md). The Skill ID is still `ai-testing-ego-lite`; invoke it with `$ai-testing-ego-lite`. See also [validation of the previous stable release](docs/v0.2.2-release-validation.md).
+The current stable version is **0.2.3 / test-writing-4**. Download the full installation package from **[v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)**. See the [installation guide](INSTALL.zh-CN.md). The Skill ID is still `ai-testing-ego-lite`; invoke it with `$ai-testing-ego-lite`. See also [validation for this release](docs/v0.2.3-release-validation.md).
 
 ## Version evolution
 
-![0.2.3 pending review, followed by 0.2.2, 0.2.1 and 0.1.9; illustration only.](docs/images/readme-version-history.png)
+![Stable 0.2.3, followed by 0.2.2, 0.2.1 and 0.1.9; illustration only.](docs/images/readme-version-history.png)
 
-The README shows the latest development version and three earlier versions. See the [full version history](docs/version-history.en.md).
+The README shows the latest version and three earlier versions. See the [full version history](docs/version-history.en.md).
 
 ## What changed in 0.2.3
 
@@ -44,7 +44,7 @@ The README shows the latest development version and three earlier versions. See 
 - **Investigate results in context.** Actual steps sit beside selected evidence. Conversation entry points group retained tasks and link to associated messages. Retained requests, responses, and stream events can be read together. Issue ownership is a filter, not a verdict.
 - **Preserve past reports.** Storage remains v9, knowledge v3, regression v2 and deliveryVersion 2. Existing HTML is not rewritten automatically. Inline and bundle delivery retain the four verdicts and evidence links. Reports use the user’s language and preserve sourced model and reasoning effort for generation and execution without guessing. See [language and model provenance](skills/ai-testing-ego-lite/references/report-language-model.md).
 
-[Release notes draft (Chinese)](docs/v0.2.3-release-notes.md) · [Report reader illustration](docs/images/result-specimen.png) · [Design and scope](docs/v0.2.3-report-reading-design.md) · [Validation scope](docs/testing.en.md)
+[Release notes (Chinese)](docs/v0.2.3-release-notes.md) · [Report reader illustration](docs/images/result-specimen.png) · [Design and scope](docs/v0.2.3-report-reading-design.md) · [Validation scope](docs/testing.en.md)
 
 ## Cases, evidence and delivery
 
@@ -103,9 +103,9 @@ Identities, URLs, paths and related identifiers are redacted. Original full-reso
 
 ## Quick start on Windows
 
-This source example targets the 0.2.3-rc.1 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
+This source example targets the 0.2.3 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
 
-Download the full installation package, SHA-256 checksums and release notes from [v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2). GitHub-generated Source code archives are not full installation packages.
+Download the full installation package, SHA-256 checksums and release notes from [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3). GitHub-generated Source code archives are not full installation packages.
 
 Prepare Ego and the official ego-browser Skill using the [official guide](https://lite.ego.app/document/en/docs/windows/quick-start). This project does not install or replace Ego. Case design alone requires no browser connection.
 
@@ -115,7 +115,7 @@ From the confirmed source root:
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.3-rc.1 --expect-revision test-writing-4
+node $Tool tool-info --expect-version 0.2.3 --expect-revision test-writing-4
 $LocalRoot = Join-Path $env:LOCALAPPDATA 'EgoLiteTest'
 New-Item -ItemType Directory -Force -Path $LocalRoot | Out-Null
 $Project = Join-Path $LocalRoot ('project-' + [guid]::NewGuid().ToString('N'))

@@ -1,6 +1,6 @@
-# 数据契约（v9 / 0.2.3-rc.1）
+# 数据契约（v9 / 0.2.3）
 
-当前源码为 0.2.3-rc.1 / test-writing-4，待审核，未正式发布。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。设计与开发自测保留在源码仓库，不进入运行包。
+当前正式版本为 0.2.3 / test-writing-4。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。设计与开发自测保留在源码仓库，不进入运行包。
 
 
 当前开发版主契约 v9、regressionVersion 2、networkVersion 1。源码 Schema 是外部结构定义，运行时同时验证引用、内容指纹与事务语义；类型从 Schema 生成，不直接改生成文件。工程通过不是业务验收。
@@ -55,7 +55,7 @@ HTML、Markdown、JSON 同源。delivery=auto 需要下载原件或历史附件�
 
 缺陷归属为可选 `defectArea`，限定于 `violation`，取值 `frontend`、`backend`、`both` 或 `undetermined`。报告上下文的 `defectAreas` 可按本轮已有违反的测试点补充筛选值。页面将归属值用于筛选，四态、观察和证据沿原记录展示。
 
-0.2.3-rc.1 在 v9 中增加可选的需求引文。用例 `sources` 项可带 `verbatim: {line, column}`，经 `basis.sourceRefIds` 关联到目标。`excerpt` 为带指纹 UTF-8 文件的连续原文。行和列从 1 开始，列按 Unicode 码点计数。用例保存时检查来源 SHA-256 和逐字内容。
+0.2.3 在 v9 中增加可选的需求引文。用例 `sources` 项可带 `verbatim: {line, column}`，经 `basis.sourceRefIds` 关联到目标。`excerpt` 为带指纹 UTF-8 文件的连续原文。行和列从 1 开始，列按 Unicode 码点计数。用例保存时检查来源 SHA-256 和逐字内容。
 
 报告的 `requirementSources` 来自本轮冻结目标引用的引文。事后引文可通过 `report --context` 的 `requirementExcerpts` 提供，每项包含目标的 `caseId`、`goalId`，以及 `sourceLabel`、`locator`、`verbatim` 和 `excerpt`。工具核对已声明来源的指纹、引文和位置，将引文显示在对应目标预期下方。报告中的判断和实际动作沿用运行账本。
 

@@ -1,6 +1,6 @@
 {
   "name": "ai-testing-ego-lite",
-  "version": "0.2.3-rc.1",
+  "version": "0.2.3",
   "egoLiteTest": {
     "toolRevision": "test-writing-4",
     "formatVersions": {

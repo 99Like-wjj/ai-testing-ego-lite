@@ -1,13 +1,13 @@
-# Architecture — v9 / 0.2.3-rc.1
+# Architecture — v9 / 0.2.3
 
-The source tree is 0.2.3-rc.1 / test-writing-4, pending review and not released. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. See [current design](v0.2.1-design.md) and [release validation](v0.2.2-release-validation.md).
+The current stable version is 0.2.3 / test-writing-4. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. See [case and report reading design](v0.2.3-report-reading-design.md) and [release validation](v0.2.3-release-validation.md).
 
 
 ![Architecture responsibilities: AI, Ego and deterministic tools.](images/architecture.png)
 
 ## Knowledge maintenance and test-time use
 
-[project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) is an independent creation/maintenance tool; its repository is private and requires existing access. It curates authorized materials into project knowledge outside source repositories. Ego reads format v3 directly with its own tools, not through a maintenance query proxy. Generic testing experience stays in Ego guidance; project knowledge is neither part of the test ledger nor shipped in an installation package.
+[project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) is an independent creation/maintenance tool; its repository is public, but actual project knowledge remains private. It curates authorized materials into project knowledge outside source repositories. Ego reads format v3 directly with its own tools, not through a maintenance query proxy. Generic testing experience stays in Ego guidance; project knowledge is neither part of the test ledger nor shipped in an installation package.
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,7 @@ core/conversations and conversation-store validate conversationVersion 1, retain
 
 case-reader provides the scene/case overview and three-column workbench. review-ui generates readable review HTML with embedded feedback, or optional JSON, directly in the offline page. File-picker saving and explicit downloading need no server. review-feedback-document is shared by the browser and optional CLI; review-export handles CLI file transactions only. Drafts and exported feedback remain separate from formal reviews; see [offline review export](case-review.md).
 
-See [contracts](asset-formats.en.md), [regression reuse](regression-reuse.md) and [development validation scope](testing.en.md) and [previous stable release validation](v0.2.2-release-validation.md). Historical user data is not migrated or overwritten.
+See [contracts](asset-formats.en.md), [regression reuse](regression-reuse.md) and [development validation scope](testing.en.md) and [stable release validation](v0.2.3-release-validation.md). Historical user data is not migrated or overwritten.
 
 ## Report language and model provenance
 

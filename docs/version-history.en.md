@@ -4,11 +4,11 @@
 
 The AI interprets goals and judges business outcomes, Ego operates the browser, and local tools retain evidence and deliver reports.
 
-![Newest first: 0.2.3 pending review, followed by 0.2.2 through 0.1.2; capability illustration only.](images/version-history.png)
+![Newest first: stable 0.2.3, followed by 0.2.2 through 0.1.2; capability illustration only.](images/version-history.png)
 
-## v0.2.3 · Case and report reading (Pending review, not released)
+## v0.2.3 · Case and report reading (Stable release)
 
-Development identity: `0.2.3-rc.1 / test-writing-4`. Adds scene/optional-module grouping, sourced requirement excerpts, side-by-side steps and evidence, conversation links by task, and issue-ownership filtering. Storage stays v9 and old HTML is not rewritten. See the [design](v0.2.3-report-reading-design.md) and [validation scope](testing.en.md).
+Release identity: `0.2.3 / test-writing-4`. Adds scene/optional-module grouping, sourced requirement excerpts, side-by-side steps and evidence, conversation links by task, and issue-ownership filtering. Storage stays v9 and old HTML is not rewritten. See the [design](v0.2.3-report-reading-design.md) and [release validation](v0.2.3-release-validation.md).
 
 ## v0.2.2 · HTML report performance (Stable release)
 

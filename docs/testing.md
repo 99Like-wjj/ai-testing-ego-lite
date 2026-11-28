@@ -1,6 +1,6 @@
 # 验证记录与覆盖边界
 
-当前源码为 0.2.3-rc.1 / test-writing-4，待审核；工程验证见[开发检查](v0.2.3-development-validation.md)，不是 Windows、Ego 或业务验收。上一正式版见[0.2.2 发布验证](v0.2.2-release-validation.md)。以下历史记录保留原范围。
+当前正式版本为 0.2.3 / test-writing-4；工程验证见[发布验证](v0.2.3-release-validation.md)，不是 Windows、Ego 或业务验收。上一正式版见[0.2.2 发布验证](v0.2.2-release-validation.md)。以下历史记录保留原范围。
 
 
 ## v0.1.9 正式版本与历史开发验证

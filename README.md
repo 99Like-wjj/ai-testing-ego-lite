@@ -28,13 +28,13 @@
 
 ## 当前版本
 
-当前源码为 **0.2.3-rc.1 / test-writing-4（待审核，未正式发布）**。最新可下载安装的正式版本仍为 **[v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)**；安装和升级见[安装说明](INSTALL.zh-CN.md)。Skill 标识仍是 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`。另见上一正式版的[发布验证](docs/v0.2.2-release-validation.md)。
+当前正式版本为 **0.2.3 / test-writing-4**，完整安装包见 **[v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)**；安装和升级见[安装说明](INSTALL.zh-CN.md)。Skill 标识仍是 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`。另见本版的[发布验证](docs/v0.2.3-release-validation.md)。
 
 ## 版本演变
 
-![0.2.3 待审核，其后为 0.2.2、0.2.1、0.1.9；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
+![0.2.3 正式版，其后为 0.2.2、0.2.1、0.1.9；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
 
-图中保留最新开发版本与前三个历史版本；完整记录见[版本演变](docs/version-history.md)。
+图中保留最新版本与前三个历史版本；完整记录见[版本演变](docs/version-history.md)。
 
 ## 0.2.3 做了什么
 
@@ -43,7 +43,7 @@
 - **报告更容易排查。** 实际步骤与所选证据相邻；对话入口按真实任务分组，可定位到步骤关联的消息；留存的请求、响应和流事件可合并阅读。缺陷归属仅用于筛选，不替代结论。
 - **旧报告保留。** 主存储 v9、知识 v3、回归 v2、交付清单 deliveryVersion 2 不变；旧 HTML 不自动重写。报告仍支持 inline 单文件和 bundle 原件附件，并保留四态、证据关联；报告跟随用户语言，两阶段的模型与思考等级保留来源，未知不补造。详见[语言与模型来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
 
-[发版说明草稿](docs/v0.2.3-release-notes.md) · [报告示意图（非实测截图）](docs/images/result-specimen.zh-CN.png) · [设计与范围](docs/v0.2.3-report-reading-design.md) · [验证范围](docs/testing.md)
+[发版说明](docs/v0.2.3-release-notes.md) · [报告示意图（非实测截图）](docs/images/result-specimen.zh-CN.png) · [设计与范围](docs/v0.2.3-report-reading-design.md) · [验证范围](docs/testing.md)
 
 ## 用例与证据
 
@@ -102,9 +102,9 @@
 
 ## Windows 快速开始
 
-本节源码示例针对 v0.2.3-rc.1 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
+本节源码示例针对 v0.2.3 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
 
-完整安装包、SHA-256 校验值与发布说明见 [v0.2.2 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.2)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
+完整安装包、SHA-256 校验值与发布说明见 [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
 
 先按 [Ego 官方 Windows 快速开始](https://lite.ego.app/document/en/docs/windows/quick-start)准备 Ego 与官方 ego-browser Skill。本仓库不安装或替代官方浏览器。仅设计用例无需浏览器连接。
 
@@ -114,7 +114,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.3-rc.1 --expect-revision test-writing-4
+node $Tool tool-info --expect-version 0.2.3 --expect-revision test-writing-4
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：

@@ -1,13 +1,13 @@
-# 架构与职责（v9 / 0.2.3-rc.1）
+# 架构与职责（v9 / 0.2.3）
 
-当前源码为 0.2.3-rc.1 / test-writing-4，待审核，未正式发布。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。见[当前设计](v0.2.1-design.md)和[发布验证](v0.2.2-release-validation.md)。
+当前正式版本为 0.2.3 / test-writing-4。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。见[用例与报告阅读设计](v0.2.3-report-reading-design.md)和[发布验证](v0.2.3-release-validation.md)。
 
 
 ![架构职责示意：AI、Ego 与本地工具的分工。](images/architecture.zh-CN.png)
 
 ## 知识维护与测试使用的分工
 
-[project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) 是独立的创建与维护工具，仓库当前私有、需已有访问权限。它将授权资料整理为源码仓库外的项目知识资产；Ego 使用自身的只读工具直接消费格式 v3，不把维护端作为查询代理。通用测试经验仍在本项目指南中，项目知识不进入测试资产账本或安装包。
+[project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) 是独立的创建与维护工具，仓库已公开，实际项目知识仍应保存在私有目录。它将授权资料整理为源码仓库外的项目知识资产；Ego 使用自身的只读工具直接消费格式 v3，不把维护端作为查询代理。通用测试经验仍在本项目指南中，项目知识不进入测试资产账本或安装包。
 
 ```mermaid
 flowchart LR
@@ -60,7 +60,7 @@ observation 继续按明确授权采集接口，AI 自主决定何时查询。�
 
 Schema 源文件、生成类型、代码和当前指南保持一致。旧格式不兜底读取，旧资料不搬迁或覆盖。工程、合成与实际 Ego 验证分别说明；实际业务验收需其明确授权。
 
-参见[契约](asset-formats.md)、[当前知识设计](project-knowledge-lightweight-integration-design.md)、[开发检查范围](testing.md)及[上一正式版验证](v0.2.2-release-validation.md)及[宿主边界](../skills/ai-testing-ego-lite/references/host-compatibility.md)。
+参见[契约](asset-formats.md)、[当前知识设计](project-knowledge-lightweight-integration-design.md)、[开发检查范围](testing.md)及[正式版验证](v0.2.3-release-validation.md)及[宿主边界](../skills/ai-testing-ego-lite/references/host-compatibility.md)。
 
 ## 语言与模型来源
 
