@@ -166,7 +166,7 @@ The default is **1 (serial)**. Without a user request for concurrency or an expl
 
 ## Requirements and implementation boundaries
 
-0.1.9 is the current stable version; see [release validation and limits](docs/v0.1.9-release-validation.md). The previous stable 0.1.8 [requirements](docs/v0.1.8-requirements.md), [research](docs/v0.1.8-feasibility-research.md) and [preview](docs/v0.1.8-preview.en.md) remain design history, not proof that every proposal shipped. Later releases must retain the actual verification limits.
+For the historical 0.1.9 release, see [release validation and limits](docs/v0.1.9-release-validation.md). The 0.1.8 [requirements](docs/v0.1.8-requirements.md), [research](docs/v0.1.8-feasibility-research.md) and [preview](docs/v0.1.8-preview.en.md) remain design history, not proof that every proposal shipped. Later releases must retain the actual verification limits.
 
 ## Further reading
 
