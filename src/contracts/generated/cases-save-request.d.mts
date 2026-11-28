@@ -11,6 +11,7 @@ export type SourceReference = {
 };
 
 export interface WholeCaseFileSaveRequestV9 {
+  grouping?: DraftCaseGrouping;
   schemaVersion: 9;
   expectedVersion: number;
   previousSha256: string | null;
@@ -67,6 +68,35 @@ export interface WholeCaseFileSaveRequestV9 {
   }[];
   reason: string;
   aiContext?: AiContext;
+}
+export interface DraftCaseGrouping {
+  /**
+   * @minItems 1
+   */
+  scenes: {
+    id: string;
+    title: string;
+    /**
+     * @minItems 1
+     */
+    pointIds: (string | GoalLocator)[];
+  }[];
+  /**
+   * @minItems 2
+   */
+  modules?: CaseDirectoryModule[];
+}
+export interface GoalLocator {
+  caseId: string;
+  goalId: string;
+}
+export interface CaseDirectoryModule {
+  id: string;
+  title: string;
+  /**
+   * @minItems 1
+   */
+  sceneIds: string[];
 }
 export interface DraftCase {
   id: string;

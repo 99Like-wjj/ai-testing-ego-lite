@@ -12,6 +12,9 @@
     "supplementalCaseIds"
   ],
   "properties": {
+    "grouping": {
+      "$ref": "common.schema.json#/$defs/caseGrouping"
+    },
     "schemaVersion": {
       "const": 9
     },
@@ -69,6 +72,15 @@
           "excerpt": { "$ref": "common.schema.json#/$defs/nonempty" }
         },
         "additionalProperties": false
+      }
+    },
+    "defectAreas": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/safeId"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/defectArea"
       }
     },
     "readerNotes": {
@@ -132,6 +144,35 @@
                   "uniqueItems": true,
                   "items": {
                     "$ref": "common.schema.json#/$defs/safeId"
+                  }
+                },
+                "parts": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "$ref": "common.schema.json#/$defs/nonempty"
+                      },
+                      "result": {
+                        "$ref": "common.schema.json#/$defs/nonempty"
+                      },
+                      "evidenceIds": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "$ref": "common.schema.json#/$defs/safeId"
+                        }
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "result",
+                      "evidenceIds"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "inputSummary": {
@@ -403,6 +444,7 @@
         "actionId"
       ],
       "properties": {
+        "part": { "type": "integer", "minimum": 1 },
         "observationId": {
           "$ref": "common.schema.json#/$defs/safeId"
         },

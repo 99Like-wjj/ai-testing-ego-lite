@@ -9,6 +9,7 @@ export type SourceReference = {
   verbatim?: VerbatimTextLocation;
   limitations: string[];
 };
+export type DefectArea = 'frontend' | 'backend' | 'both' | 'undetermined';
 export type ReadingConversationSourceBinding = {
   [k: string]: unknown;
 } & {
@@ -239,6 +240,7 @@ export type ConversationMessage = (
 };
 
 export interface EgoLiteGeneratedReportV9 {
+  grouping?: CaseGrouping;
   schemaVersion: 9;
   runId: string;
   project: string;
@@ -314,6 +316,31 @@ export interface EgoLiteGeneratedReportV9 {
     };
   };
 }
+export interface CaseGrouping {
+  /**
+   * @minItems 1
+   */
+  scenes: {
+    id: string;
+    title: string;
+    /**
+     * @minItems 1
+     */
+    pointIds: string[];
+  }[];
+  /**
+   * @minItems 2
+   */
+  modules?: CaseDirectoryModule[];
+}
+export interface CaseDirectoryModule {
+  id: string;
+  title: string;
+  /**
+   * @minItems 1
+   */
+  sceneIds: string[];
+}
 /**
  * One-based line and Unicode code point column in the UTF-8 source.
  */
@@ -322,6 +349,7 @@ export interface VerbatimTextLocation {
   column: number;
 }
 export interface RetrospectiveReportContextV9NoBusinessExecution {
+  grouping?: CaseGrouping;
   schemaVersion: 9;
   kind: 'retrospective';
   summary: string;
@@ -350,6 +378,9 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
     verbatim: VerbatimTextLocation;
     excerpt: string;
   }[];
+  defectAreas?: {
+    [k: string]: DefectArea;
+  };
   /**
    * AI-authored display notes bound to existing goal observations and actual actions. Never new execution, verdicts or plan-derived steps.
    */
@@ -366,6 +397,17 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
       result?: string;
       note?: string;
       evidenceIds: string[];
+      /**
+       * @minItems 2
+       */
+      parts?: {
+        title: string;
+        result: string;
+        /**
+         * @minItems 1
+         */
+        evidenceIds: string[];
+      }[];
       inputSummary?: string;
       replySummary?: string;
     }[];
@@ -410,6 +452,7 @@ export interface RetrospectiveReportContextV9NoBusinessExecution {
   aiContext?: AiContext;
 }
 export interface ActionRef {
+  part?: number;
   observationId: string;
   actionId: string;
 }
@@ -663,6 +706,7 @@ export interface Assessment {
   rationale: string;
   observationIds: string[];
   gaps: string[];
+  defectArea?: DefectArea;
   diagnosis?: Diagnosis;
   summary?: string;
   phenomena?: Phenomenon[];

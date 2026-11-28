@@ -53,7 +53,6 @@ export const requirementExcerptsCss = `
 .requirement-excerpts blockquote{margin:0;padding:0;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .requirement-excerpts figcaption{font-size:10px;line-height:1.45;margin-top:2px;color:var(--muted);overflow-wrap:anywhere}
 .point-overview .requirement-excerpts{padding-bottom:4px;margin-bottom:8px}
-.goal-overview .requirement-excerpt-body{max-block-size:clamp(80px,22vh,200px);overflow:auto}
 @media(max-width:1150px){.requirement-excerpts{grid-template-columns:60px minmax(0,1fr);gap:8px}}
 @media(max-width:600px){.requirement-excerpts{display:block}.requirement-excerpts h3{margin-bottom:5px}}
 `;

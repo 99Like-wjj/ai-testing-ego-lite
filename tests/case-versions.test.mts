@@ -1,7 +1,8 @@
 import test,{type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
-import {saveCases,readCasesFile,listCaseVersions} from '../src/core/case-versions.mjs';
+import {saveCases,readCasesFile,listCaseVersions,goalDefinitionHash} from '../src/core/case-versions.mjs';
+import {caseDirectory} from '../src/contracts/case-directory.mjs';
 import {reviewCases,verifyCaseApprovals} from '../src/core/case-review.mjs';
 import {renderCases,verifyCaseDocuments} from '../src/report/case-documents.mjs';
 import {caseOf} from './goals-fixture.mjs';
@@ -50,3 +51,32 @@ test('explicit changes requested in received feedback cannot be bypassed with an
  await assert.rejects(verifyCaseApprovals(one.file,one.baseline,[ids[0]!],[initial.file]),/newer change request/);await verifyCaseApprovals(one.file,one.baseline,[ids[1]!],[initial.file]);
 });
 export {firstRequest,nextRequest,approve};
+
+test('saved directory resolves draft references and preserves definitions across a grouping change', async t => {
+  const workDir = await workspace(t), request = firstRequest();
+  const c = caseOf('second');
+  request.cases.push({ ...c, goals: c.goals.map(g => ({ ...g, pointId: null })) });
+  const scenes = [
+    { id: 'read', title: 'Synthetic readback', pointIds: [{ caseId: 'one', goalId: 'saved' }, { caseId: 'second', goalId: 'saved' }] },
+    { id: 'limit', title: 'Synthetic limits', pointIds: [{ caseId: 'one', goalId: 'capacity' }, { caseId: 'second', goalId: 'capacity' }] },
+  ];
+  await assert.rejects(saveCases({ workDir, request: { ...request, grouping: { scenes, modules: [{ id: 'only', title: 'Synthetic single module', sceneIds: ['read', 'limit'] }] } } }), /two modules/);
+  await assert.rejects(saveCases({ workDir, request: { ...request, grouping: { scenes: [scenes[0]] } } }), /must belong to a scene/);
+  await assert.rejects(saveCases({ workDir, request: { ...request, grouping: { scenes: [...scenes, { ...scenes[0], id: 'duplicate' }] } } }), /repeated grouped point/);
+  const saved = await readCasesFile((await saveCases({ workDir, request: { ...request, grouping: { scenes } } })).file);
+  const grouping = saved.baseline.grouping!;
+  assert.deepEqual(grouping.scenes[0]!.pointIds, ['SAMPLE-TP-000001', 'SAMPLE-TP-000003']);
+  const rows = saved.baseline.cases.flatMap(c => c.goals.map(g => ({ c, g })));
+  const inOneModule = caseDirectory(rows, grouping);
+  assert.equal(inOneModule.sections[0]?.module, undefined);
+  assert.deepEqual(inOneModule.scenes[0]?.rows.map(row => row.c.id), ['one', 'second']);
+
+  const modules = [{ id: 'read', title: 'Synthetic search', sceneIds: ['read'] }, { id: 'limit', title: 'Synthetic limits', sceneIds: ['limit'] }];
+  const revised = await readCasesFile((await saveCases({ workDir, request: { ...nextRequest(saved), grouping: { ...grouping, modules } } })).file);
+  assert.equal(revised.baseline.caseVersion, 2);
+  const next = revised.baseline.cases[0]!;
+  assert.equal(goalDefinitionHash(revised.baseline, next, next.goals[0]!), goalDefinitionHash(saved.baseline, rows[0]!.c, rows[0]!.g));
+  const projected = caseDirectory([rows[0]!], revised.baseline.grouping);
+  assert.equal(projected.sections.length, 1);
+  assert.equal(projected.sections[0]?.module?.id, 'read');
+});

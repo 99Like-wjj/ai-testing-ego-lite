@@ -11,6 +11,7 @@ export type SourceReference = {
 };
 
 export interface EgoLiteCaseInputAndNormalizedBaselineV9 {
+  grouping?: CaseGrouping;
   schemaVersion: 9;
   project: string;
   cases: Case[];
@@ -45,6 +46,31 @@ export interface EgoLiteCaseInputAndNormalizedBaselineV9 {
   writeRequestSha256: string;
   savedAt: string;
   aiContext?: AiContext;
+}
+export interface CaseGrouping {
+  /**
+   * @minItems 1
+   */
+  scenes: {
+    id: string;
+    title: string;
+    /**
+     * @minItems 1
+     */
+    pointIds: string[];
+  }[];
+  /**
+   * @minItems 2
+   */
+  modules?: CaseDirectoryModule[];
+}
+export interface CaseDirectoryModule {
+  id: string;
+  title: string;
+  /**
+   * @minItems 1
+   */
+  sceneIds: string[];
 }
 export interface Case {
   id: string;

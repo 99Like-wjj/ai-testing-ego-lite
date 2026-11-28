@@ -116,7 +116,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.3-rc.1 --expect-revision test-writing-1
+node $Tool tool-info --expect-version 0.2.3-rc.1 --expect-revision test-writing-4
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：

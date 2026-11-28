@@ -49,6 +49,12 @@ HTML、Markdown、JSON 同源。delivery=auto 需要下载原件或历史附件�
 
 ## 格式影响
 
+报表上下文可为一个已记录动作提供 `readerNotes.actions[].parts`。每个展示分步包含标题、结果与原动作已关联的证据。`focusAction.part` 是从 1 开始的展示位置。原运行账本、动作标识及四态作为核验来源，报告显式注明事后分步。
+
+0.2.3 的目录元数据为可选 v9 字段 `grouping`。`scenes` 使用 `pointIds` 关联稳定测试点，保存草稿时可用 `{caseId, goalId}`。`modules` 在使用三级目录时存在，`sceneIds` 为所属场景引用。运行按冻结的目录展示当次选中目标。未带归组的 v9 文件使用原场景，历史报告可在上下文显式提供归组。
+
+缺陷归属为可选 `defectArea`，限定于 `violation`，取值 `frontend`、`backend`、`both` 或 `undetermined`。报告上下文的 `defectAreas` 可按本轮已有违反的测试点补充筛选值。页面将归属值用于筛选，四态、观察和证据沿原记录展示。
+
 0.2.3-rc.1 在 v9 中增加可选的需求引文。用例 `sources` 项可带 `verbatim: {line, column}`，经 `basis.sourceRefIds` 关联到目标。`excerpt` 为带指纹 UTF-8 文件的连续原文。行和列从 1 开始，列按 Unicode 码点计数。用例保存时检查来源 SHA-256 和逐字内容。
 
 报告的 `requirementSources` 来自本轮冻结目标引用的引文。事后引文可通过 `report --context` 的 `requirementExcerpts` 提供，每项包含目标的 `caseId`、`goalId`，以及 `sourceLabel`、`locator`、`verbatim` 和 `excerpt`。工具核对已声明来源的指纹、引文和位置，将引文显示在对应目标预期下方。报告中的判断和实际动作沿用运行账本。

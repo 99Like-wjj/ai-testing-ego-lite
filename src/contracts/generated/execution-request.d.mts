@@ -101,6 +101,7 @@ export type ActualTestFileUse = {
   name?: string;
   unavailableReason?: string;
 };
+export type DefectArea = 'frontend' | 'backend' | 'both' | 'undetermined';
 export type OriginalProblemReference = {
   [k: string]: unknown;
 } & {
@@ -248,6 +249,7 @@ export interface Assessment {
   rationale: string;
   observationIds: string[];
   gaps: string[];
+  defectArea?: DefectArea;
   diagnosis?: Diagnosis;
   summary?: string;
   phenomena?: Phenomenon[];

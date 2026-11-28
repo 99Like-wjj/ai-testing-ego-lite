@@ -20,6 +20,9 @@
     "savedAt"
   ],
   "properties": {
+    "grouping": {
+      "$ref": "common.schema.json#/$defs/caseGrouping"
+    },
     "schemaVersion": {
       "const": 9
     },

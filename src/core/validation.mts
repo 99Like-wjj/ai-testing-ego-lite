@@ -3,7 +3,7 @@ import { parseAiContext } from './ai-context.mjs';
 import { parseConversationSourceBindings } from './conversations.mjs';
 export { parseContextFact } from './action-events.mjs';
 /** Parse untrusted JSON before it reaches the transaction layer. */
-import type { Basis, EvidenceCatalog, EvidenceItem, EvidenceOperation, EvidenceRequest, Manifest, PendingEvidence, RecordPayload, RecordRequest, ResultEntry, Results, Observation, Assessment, Diagnosis, ContextFact, ExecutionContext, ActionFact, EvidenceLink, Phenomenon, GapDetail, ReproductionPreparation, Finding, EvidenceMetadata, SourceRef, VerbatimLocation } from '../contracts/model.mjs';
+import type { DefectArea, Basis, EvidenceCatalog, EvidenceItem, EvidenceOperation, EvidenceRequest, Manifest, PendingEvidence, RecordPayload, RecordRequest, ResultEntry, Results, Observation, Assessment, Diagnosis, ContextFact, ExecutionContext, ActionFact, EvidenceLink, Phenomenon, GapDetail, ReproductionPreparation, Finding, EvidenceMetadata, SourceRef, VerbatimLocation } from '../contracts/model.mjs';
 import { assertClosed, assertTimestamp, fail, nonempty, safeIdentifier } from './common.mjs';
 export const statusValues = ['verified', 'violation', 'inconclusive', 'not_tested'] as const;
 export const causeValues = ['product', 'agent', 'environment', 'spec', 'unknown'] as const;
@@ -78,12 +78,18 @@ export function parseProblemCheck(value:unknown):NonNullable<Assessment['problem
   if(s.findingId!==undefined?(s.goalId!==undefined||s.operationId!==undefined||s.phenomenonId!==undefined):(s.goalId===undefined||s.operationId===undefined))fail('Problem source must be one exact finding or assessment, not both.');
   return{source:{run:{runDir:textValue(r.runDir,'problem run directory'),runId:textValue(r.runId,'problem run ID'),baselineSha256:sha256Value(r.baselineSha256),resultsRevision:integer(r.resultsRevision,'problem source revision'),resultsSha256:sha256Value(r.resultsSha256)},caseId:safeIdentifier(s.caseId),...(s.findingId===undefined?{}:{findingId:safeIdentifier(s.findingId)}),...(s.goalId===undefined?{}:{goalId:safeIdentifier(s.goalId)}),...(s.operationId===undefined?{}:{operationId:safeIdentifier(s.operationId)}),...(s.phenomenonId===undefined?{}:{phenomenonId:safeIdentifier(s.phenomenonId)})},state:oneOf(value.state,['reproduced','not_observed','unclear','not_checked'],'original problem state'),rationale:textValue(value.rationale,'problem check rationale'),observationIds:uniqueStrings(value.observationIds,'problem observations',true),gaps:strings(value.gaps,'problem gaps')};
 }
+export function parseDefectArea(value: unknown): DefectArea {
+  return oneOf(value, ['frontend', 'backend', 'both', 'undetermined'], 'defect area');
+}
 export function parseAssessment(value: unknown): Assessment {
-  assertClosed(value, ['goalId', 'status', 'rationale', 'observationIds', 'gaps', 'diagnosis', 'summary', 'phenomena', 'gapDetails', 'revisionReason', 'previousOperationId', 'reproduction', 'problemChecks', 'display'], 'assessment');
+  assertClosed(value, ['goalId', 'status', 'rationale', 'observationIds', 'gaps', 'diagnosis', 'summary', 'phenomena', 'gapDetails', 'revisionReason', 'previousOperationId', 'reproduction', 'problemChecks', 'display', 'defectArea'], 'assessment');
   const phenomena = value.phenomena === undefined ? undefined : arrayValue(value.phenomena, 'phenomena').map(parsePhenomenon);
   if (phenomena && new Set(phenomena.map(p => p.id)).size !== phenomena.length) fail('Duplicate phenomenon ID in assessment.');
   if (value.previousOperationId !== undefined && value.revisionReason === undefined) fail('An assessment revision reference requires a reason.');
-  return { goalId: safeIdentifier(value.goalId, 'goal ID'), status: oneOf(value.status, statusValues, 'goal status'), rationale: textValue(value.rationale, 'assessment rationale'), observationIds: uniqueStrings(value.observationIds, 'observationIds', true), gaps: strings(value.gaps, 'assessment gaps'), ...(value.problemChecks === undefined ? {} : {problemChecks: arrayValue(value.problemChecks,'problem checks').map(parseProblemCheck)}), ...(value.diagnosis === undefined ? {} : { diagnosis: parseDiagnosis(value.diagnosis) }),
+  const status = oneOf(value.status, statusValues, 'goal status');
+  const defectArea = value.defectArea === undefined ? undefined : parseDefectArea(value.defectArea);
+  if (defectArea && status !== 'violation') fail('A defect area requires a violation assessment.');
+  return { goalId: safeIdentifier(value.goalId, 'goal ID'), status, ...(defectArea ? { defectArea } : {}), rationale: textValue(value.rationale, 'assessment rationale'), observationIds: uniqueStrings(value.observationIds, 'observationIds', true), gaps: strings(value.gaps, 'assessment gaps'), ...(value.problemChecks === undefined ? {} : {problemChecks: arrayValue(value.problemChecks,'problem checks').map(parseProblemCheck)}), ...(value.diagnosis === undefined ? {} : { diagnosis: parseDiagnosis(value.diagnosis) }),
     ...(value.summary === undefined ? {} : { summary: textValue(value.summary, 'assessment summary') }), ...(phenomena ? { phenomena } : {}),
     ...(value.gapDetails === undefined ? {} : { gapDetails: arrayValue(value.gapDetails, 'gap details').map(parseGapDetail) }),
     ...(value.revisionReason === undefined ? {} : { revisionReason: textValue(value.revisionReason, 'revision reason') }),

@@ -1,5 +1,6 @@
 /** Same-source case documents. Presentation and feedback are separate from execution. */
 import fs from 'node:fs/promises';
+import { directoryMarkdown } from '../contracts/case-directory.mjs';
 import { parseAiContext, readCaseAiSupplement, verifyAiContext, mergeAiContexts } from '../core/ai-context.mjs';
 import { parsePresentation, readPresentation, withPresentation, type Presentation } from './presentation.mjs';
 import { modelHeader, modelDisplay } from './model-display.mjs';
@@ -41,6 +42,7 @@ function caseMarkdownBody(model: CaseDocumentModel): string {
   const lines = ['# ' + md(b.project) + u(' · 用例 v') + b.caseVersion, '', u('本文件为设计/审阅资料，没有创建运行，也不代表业务通过。'), u('用例指纹：') + model.cases.sha256, ''];
   const producer=modelDisplay(caseAiContext(model),'case_generation');
   lines.push(producer.title+': '+producer.summary,...producer.detail.map(v=>v.model+' · '+v.reasoningEffort+' · '+v.sourceKind+' · '+v.source.locator),'');
+  if (b.grouping) lines.push('## ' + u('用例目录'), '', ...directoryMarkdown(b.cases.flatMap(c => c.goals.map(g => ({ c, g }))), b.grouping, md, u('待补目标')));
   for (const c of b.cases) {
     lines.push('## ' + md(c.id) + ' · ' + md(c.title), '');
     for (const g of c.goals) {

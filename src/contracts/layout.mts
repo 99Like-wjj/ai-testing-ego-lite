@@ -2,7 +2,7 @@
 export const TOOL_NAME = 'ai-testing-ego-lite';
 export const SKILL_SOURCE = 'skills/' + TOOL_NAME;
 export const TOOL_VERSION = '0.2.3-rc.1';
-export const TOOL_REVISION = 'test-writing-1';
+export const TOOL_REVISION = 'test-writing-4';
 export const FORMAT_VERSIONS = { cases: 9, manifest: 9, results: 9, evidence: 9, report: 9, execution: 9, configuration: 9, workerPacket: 9, executionRead: 9 } as const;
 export const runtimeFiles = [
   'core/result-views.mjs',
@@ -43,6 +43,7 @@ export const runtimeFiles = [
   'schemas/conversation.schema.json',
   'examples/conversation.example.json',
   'core/case-versions.mjs',
+  'core/case-grouping.mjs',
   'core/requirement-excerpts.mjs',
   'core/case-review.mjs',
   'report/case-documents.mjs',
@@ -53,6 +54,7 @@ export const runtimeFiles = [
   'report/review-feedback-document.mjs',
   'contracts/review-feedback.mjs',
   'contracts/case-view.mjs',
+  'contracts/case-directory.mjs',
   'report/history.mjs',
   'review-ui/main.js',
   'files/inspect.mjs',

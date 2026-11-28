@@ -33,6 +33,12 @@ Historical user data is preserved. There is no automatic migration, legacy reade
 
 The report includes referenced frozen excerpts in `requirementSources`. A retrospective `report --context` can add `requirementExcerpts` for an existing goal using `caseId`, `goalId`, `sourceLabel`, `locator`, `verbatim`, and `excerpt`. The tool checks the file hash and passage at the declared location. The passage is displayed under the expected behavior. Judgments and observed actions come from the execution ledger.
 
+## Case directory and defect filtering
+
+Optional v9 `grouping` contains `scenes` referencing stable `pointIds`. The case save request also accepts `{caseId, goalId}`. The optional `modules` list references scenes by `sceneIds`. Reports read the frozen grouping for in-scope goals. Existing v9 files can use their original scenes, and a retrospective context can supply explicit grouping for those runs.
+
+An optional `defectArea` on a violation is used for filtering. A retrospective `defectAreas` map can supply the same value by point ID for an existing violation. The visible result and evidence continue to describe the business observation.
+
 ## Report language and model provenance (report-language-model-1)
 
 In 0.2.2, image ReportAsset keeps data in inline mode and uses an optional, whitelisted relative attachmentPath in bundle mode. Ordinary screenshots are no longer embedded in bundle HTML. Local img loads work without fetch; CSP allows same-origin images, data and Blob while connect/object/base/form remain blocked. Bounded testFileDownloads copies remain available. Storage v9 and deliveryVersion 2 remain unchanged. Existing HTML is never rewritten; use the original renderer for exact historical verification, or generate a new report directory.

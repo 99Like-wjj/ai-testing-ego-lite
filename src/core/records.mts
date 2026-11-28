@@ -253,6 +253,7 @@ export async function checkUnlocked(root: string, options: {allowMissingScreensh
     goalCount: cases.reduce((sum, c) => sum + c.goals.length, 0), counts, assessmentComplete: counts.unassessed === 0,
     execution, executionSummary: summarize(execution, baseline), cases, evidenceCatalog,
     ...(requirementSources.length ? { requirementSources } : {}),
+    ...(baseline.grouping ? { grouping: baseline.grouping } : {}),
     ...(Object.keys(conversationEvidence).length ? {conversationEvidence} : {}),
     ...(regressionBinding ? { regressionBinding } : {}),
     actionAttempts: cases.flatMap(c => projectActionAttempts(c.actionEvents).map(a => ({ caseId: c.id, ...a }))),

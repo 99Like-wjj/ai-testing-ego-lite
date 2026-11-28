@@ -5,6 +5,24 @@
   "project": "Synthetic export example",
   "pointPrefix": "SAMPLE",
   "reason": "Synthetic first case definition; replace before real use.",
+  "grouping": {
+    "scenes": [
+      {
+        "id": "exporting",
+        "title": "Export and read back the file",
+        "pointIds": [
+          {
+            "caseId": "export",
+            "goalId": "completion"
+          },
+          {
+            "caseId": "export",
+            "goalId": "content"
+          }
+        ]
+      }
+    ]
+  },
   "cases": [
     {
       "id": "export",

@@ -1,6 +1,6 @@
 import { conversationTestFile } from './test-files.js';
 import { attachmentHref } from '../contracts/attachment-path.mjs';
-import { uiText as u, uiMarkup, presentationLanguage } from '../report/ui-text.mjs';
+import { uiText as u, uiMarkup, presentationLanguage, formatUi } from '../report/ui-text.mjs';
 import type { ConversationMessage, ConversationView, HtmlPayload } from '../contracts/model.mjs';
 import { renderMarkdown } from './markdown.js';
 
@@ -22,6 +22,48 @@ const roleLabels={user:u('测试输入'),assistant:u('被测AI'),tool:u('工具�
 const fidelityLabels={verbatim:u('逐字原文'),normalized:u('来源整理'),summary:u('仅摘要')};
 const completeLabels={complete:u('原文覆盖完整'),partial:u('原文部分留存'),unknown:u('原文覆盖未确定')};
 const stateLabels={final:u('本条已结束'),streaming:u('仍在流式返回'),interrupted:u('已中断'),waiting_confirmation:u('等待确认'),unknown:u('结束状态未确定')};
+interface ConversationStep {
+  key: string;
+  observationId: string;
+  actionId: string;
+  conversations?: { evidenceId: string; messageIds: string[] }[] | undefined;
+}
+
+export function renderConversationTasks(payload: HtmlPayload, caseId: string, goalId: string, steps: readonly ConversationStep[]): string {
+  const tasks = new Map<string, { title: string; views: Map<string, ConversationView>; links: { step: ConversationStep; number: number; ref: StepConversation }[] }>();
+  for (const [index, step] of steps.entries()) {
+    for (const ref of stepConversations(payload, caseId, goalId, step.observationId, step.actionId, step.conversations)) {
+      const view = payload.conversations?.[ref.viewId];
+      if (!view) continue;
+      let task = tasks.get(view.artifact.id);
+      if (!task) {
+        task = { title: view.artifact.title, views: new Map(), links: [] };
+        tasks.set(view.artifact.id, task);
+      }
+      task.views.set(view.id, view);
+      task.links.push({ step, number: index + 1, ref });
+    }
+  }
+  if (!tasks.size) return '';
+  const rows = [...tasks.entries()].map(([id, task]) => {
+    const steps = new Set(task.links.map(link => link.step.key)).size;
+    const views = [...task.views.values()];
+    const messages = views.length === 1 ? views[0]!.artifact.messages : undefined;
+    const last = messages?.at(-1);
+    const completeness = messages?.some(m => m.completeness === 'partial') ? 'partial'
+      : messages?.every(m => m.completeness === 'complete') ? 'complete' : 'unknown';
+    const coverage = completeLabels[completeness];
+    const summary = messages
+      ? [formatUi('{count} 条已留存消息', { count: messages.length }), coverage, last ? stateLabels[last.state] : stateLabels.unknown].join(' · ')
+      : u('同一任务有多份留存材料');
+    const links = task.links.map(({ step, number, ref }) => {
+      const label = formatUi('查看第 {step} 步的对话', { step: number });
+      return `<button class="conversation-entry" data-conversation="${esc(ref.viewId)}" data-conversation-step="${esc(step.key)}" data-conversation-messages="${esc(ref.messageIds.join(','))}">${esc(label)}</button>`;
+    }).join('');
+    return `<li class="conversation-task" data-conversation-task="${esc(id)}"><strong>${esc(task.title)}</strong><span class="meta">${esc(formatUi('关联 {count} 步', {count: steps}))} · ${esc(summary)}</span><div>${links}</div></li>`;
+  }).join('');
+  return uiMarkup('<section class="conversation-tasks"><h3>对话任务</h3><ul>') + rows + '</ul></section>';
+}
 const safeAttachment=attachmentHref;
 export function renderStepConversationSummary(payload:HtmlPayload,step:{input?:string|undefined;inputSummary?:string|undefined;replySummary?:string|undefined;inputPresentation?:'verbatim'|'summary'|'unknown'|undefined},refs:readonly StepConversation[]):string{
   const inputs=linkedInputs(payload,refs),chat=refs.length>0;

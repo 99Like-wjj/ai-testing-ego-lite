@@ -1,4 +1,5 @@
 import { attachmentHref } from '../contracts/attachment-path.mjs';
+import { directoryMarkdown } from '../contracts/case-directory.mjs';
 import { uiText as u } from './ui-text.mjs';
 import { withPresentation } from './presentation.mjs';
 import { modelDisplay, modelHeader } from './model-display.mjs';
@@ -55,6 +56,8 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
       ...report.context.sources.map(item => '- ' + escape(item.label) + '；' + escape(item.file) + '；SHA-256 ' + item.sha256), '',
       u('整理说明不另行提供业务结论，也不改变冻结基线或已有评估的来源。'), '');
   }
+  const grouping = report.grouping ?? report.context?.grouping;
+  if (grouping) lines.push('## ' + u('用例目录'), '', ...directoryMarkdown(report.cases.flatMap(c => c.goals.map(g => ({ c, g }))), grouping, escape, u('待补目标')));
   for (const c of report.cases) {
     lines.push('## ' + escape(c.id) + '：' + escape(c.title), '', u('子目标分布：') + goalDistribution(report, c), '');
     for (const item of caseGoals(report, c)) {
@@ -99,8 +102,17 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
         lines.push(u('#### 步骤与证据阅读整理（未新增业务执行）'), '', escape(readerNote.title), '', escape(readerNote.description), '',
           u('标记位置：') + escape(readerNote.focusAction ? readerNote.focusAction.observationId + '/' + readerNote.focusAction.actionId : u('未指定，不自动推断问题步骤')), '',
           u('来源：') + escape(readerNote.sourceLabels.join('；')) + u('；限制：') + escape(readerNote.limitations.join('；')), '');
-        for (const action of readerNote.actions) lines.push('- ' + escape(action.observationId + '/' + action.actionId + '：' + action.title),
-          u('  留存事实说明：') + escape(action.result ?? u('未另行整理')), u('  本步证据：') + escape(action.evidenceIds.join(', ') || u('未关联独立证据')), ...(action.note ? [u('  局限：') + escape(action.note)] : []));
+        for (const action of readerNote.actions) {
+          lines.push('- ' + escape(action.observationId + '/' + action.actionId + '：' + action.title),
+            u('  留存事实说明：') + escape(action.result ?? u('未另行整理')), u('  本步证据：') + escape(action.evidenceIds.join(', ') || u('未关联独立证据')), ...(action.note ? [u('  局限：') + escape(action.note)] : []));
+          if (action.parts) {
+            lines.push('', u('按原记录事后分步'), '');
+            for (const [index, part] of action.parts.entries()) {
+              lines.push((index + 1) + '. ' + escape(part.title), '   ' + escape(part.result),
+                u('  本步证据：') + escape(part.evidenceIds.join(', ')), '');
+            }
+          }
+        }
         lines.push(u('原实际动作和原评估保持，下列原始记录不是本次重新执行。'), '');
       }
       if (a.status !== 'not_tested' && (!item.contexts.length || !item.observations.some(o => o.actions?.length || o.actionEventIds?.length) || !a.reproduction)) lines.push(u('复核资料提示：原记录中的上下文、结构化实际操作或独立复核准备尚有缺项；事后建议不补造执行事实，也不改变原业务状态。'), '');

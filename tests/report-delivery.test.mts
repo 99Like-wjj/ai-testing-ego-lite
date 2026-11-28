@@ -86,7 +86,19 @@ test('scheme B display notes bind actual current-goal actions, preserve verdicts
     for (const invalid of invalids)
         await assert.rejects(validateReportContext({ ...ctx.value, readerNotes: [invalid] }, checked));
     await assert.rejects(validateReportContext({ ...ctx.value, readerNotes: [note, note] }, checked), /duplicate/);
-    await write(ctx.filename, { ...ctx.value, readerNotes: [note] });
+    const parts = [
+        { title: 'Synthetic first stage', result: 'Synthetic first result', evidenceIds: [f.evidenceId] },
+        { title: 'Synthetic second stage', result: 'Synthetic second result', evidenceIds: [f.evidenceId] },
+    ];
+    const divided = { ...note, actions: [{ ...note.actions[0], parts }], focusAction: { ...note.focusAction, part: 2 } };
+    const withParts = await validateReportContext({ ...ctx.value, readerNotes: [divided] }, checked);
+    assert.deepEqual(withParts.readerNotes?.[0]?.actions[0]?.parts, parts);
+    assert.equal(JSON.stringify(checked), before);
+    const wrongPart = { ...divided, focusAction: { ...note.focusAction, part: 3 } };
+    await assert.rejects(validateReportContext({ ...ctx.value, readerNotes: [wrongPart] }, checked), /existing action part/);
+    const borrowedPart = { ...divided, actions: [{ ...divided.actions[0], parts: [{ ...parts[0], evidenceIds: ['borrowed'] }, parts[1]] }] };
+    await assert.rejects(validateReportContext({ ...ctx.value, readerNotes: [borrowedPart] }, checked), /linked to its original action/);
+    await write(ctx.filename, { ...ctx.value, readerNotes: [divided] });
     const dir = path.join(f.root, 'scheme-b');
     await fs.mkdir(dir);
     const resultsBefore = await fs.readFile(path.join(f.run, 'results.json'));

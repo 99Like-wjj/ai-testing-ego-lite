@@ -35,6 +35,7 @@ docs/              当前说明、历史验证及图片生成源
 | CLI 命令与参数 | [ego.mts](src/scripts/ego.mts)、[toolchain.mts](src/scripts/toolchain.mts) | [CLI 入口](tests/cli-entrypoint.test.mts)、[基础命令](tests/ego.test.mts) |
 | 目标摘要、入账反馈与用量 | [result-views.mts](src/core/result-views.mts)、[record-feedback.mts](src/core/record-feedback.mts)、[review-hints.mts](src/core/review-hints.mts)、[usage.mts](src/diagnostics/usage.mts) | [目标读取](tests/result-views.test.mts)、[用量](tests/usage.test.mts) |
 | 用例、业务目标与冻结 | [cases.mts](src/core/cases.mts)、[baseline.mts](src/core/baseline.mts)、[schemas](schemas/) | [目标评估](tests/goals.test.mts) |
+| 模块与场景目录 | [case-grouping.mts](src/core/case-grouping.mts)、[case-directory.mts](src/contracts/case-directory.mts) | [用例版本](tests/case-versions.test.mts)、[报告与目录](tests/report-reader-model.test.mts) |
 | 结果、证据与动作事实 | [records.mts](src/core/records.mts)、[action-events.mts](src/core/action-events.mts)、[file-integrity.mts](src/core/file-integrity.mts)、[conversations.mts](src/core/conversations.mts) | [动作事件](tests/action-events.test.mts)、[事实记录](tests/facts-v6.test.mts)、[对话来源](tests/conversations.test.mts) |
 | 并发与任务分配、工作包 | [commands.mts](src/execution/commands.mts)、[ledger.mts](src/execution/ledger.mts)、[packets.mts](src/execution/packets.mts)、[commit.mts](src/execution/commit.mts) | [执行协调](tests/execution.test.mts) |
 | 接口观测与导出 | [commands.mts](src/observation/commands.mts)、[collector.mts](src/observation/collector.mts)、[evidence-export.mts](src/observation/evidence-export.mts) | [接口观测](tests/network.test.mts) |

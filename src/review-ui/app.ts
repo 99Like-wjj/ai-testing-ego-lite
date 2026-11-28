@@ -1,5 +1,6 @@
 import { uiText as u, uiMarkup, uiHtml, uiTemplate, formatUi, readEmbeddedData } from '../report/ui-text.mjs';
 import type { Baseline, Case, CasesRef, Goal } from '../contracts/model.mjs';
+import { caseDirectory, type DirectoryScene } from '../contracts/case-directory.mjs';
 import { goalPlan } from '../contracts/case-view.mjs';
 import { caseRequirementExcerpts, requirementExcerptsHtml } from '../report/requirement-excerpts.mjs';
 import { feedbackFromText, makeReviewFeedback, parseReviewFeedback, type FeedbackDecision, type ReviewFeedback } from '../contracts/review-feedback.mjs';
@@ -14,6 +15,26 @@ const model = readEmbeddedData<Model>('case-data')!;
 if (model.kind !== 'case_review' || model.schemaVersion !== 9) throw Error(u('不支持的用例审阅页面。'));
 const rows: Row[] = model.baseline.cases.flatMap(c => c.goals.map(g => ({ c, g })));
 const points = new Map(rows.map(r => [r.g.pointId, r]));
+const directory = caseDirectory(rows, model.baseline.grouping);
+const directoryRows = directory.scenes.flatMap(scene => scene.rows);
+const sceneCount = directory.sections.filter(section => !section.pending).reduce((count, section) => count + section.scenes.length, 0);
+const moduleKey = (id: string) => 'module:' + id;
+function openPointPath(id: string) {
+  const location = directory.points.get(id);
+  if (!location) return;
+  openCases.add(location.scene.id);
+  if (location.section.module) openCases.add(moduleKey(location.section.module.id));
+}
+function directoryHtml(renderScene: (scene: DirectoryScene<Row>) => string, disclosures: ReadonlySet<string>, autoOpen: boolean): string {
+  return directory.sections.map(section => {
+    const body = section.scenes.map(renderScene).join('');
+    if (!body) return '';
+    if (section.pending) return uiHtml`<section class="directory-pending"><h3>待补目标</h3>${body}</section>`;
+    if (!section.module) return body;
+    const key = moduleKey(section.module.id);
+    return `<details class="directory-module" data-review-module="${esc(key)}" ${disclosures.has(key) || autoOpen ? 'open' : ''}><summary>${esc(section.module.title)} <span class="meta directory-count">${esc(formatUi('{scenes} 个场景 · {goals} 个业务目标', { scenes: section.scenes.length, goals: section.scenes.reduce((sum, scene) => sum + scene.rows.length, 0) }))}</span></summary>${body}</details>`;
+  }).join('');
+}
 const identity = { cases: model.cases, pointIds: rows.map(r => r.g.pointId) };
 const key = 'ego-case-review-draft-v1-' + model.cases.projectId + '-' + model.cases.sha256;
 const esc = (value: unknown): string => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -74,7 +95,9 @@ const basisNames = { explicit: u('需求明确规定'), interpretation: u('需�
 const parameterTypes: Record<string, string> = { string: u('文本'), number: u('数值'), integer: u('整数'), boolean: u('是/否'), array: u('列表'), object: u('结构化对象'), null: u('空值') };
 function badges(g: Goal): string { return `<span class="badge${g.planState === 'unprepared' ? ' warn' : ''}">${g.planState === 'prepared' ? u('计划已准备') : u('计划待补充')}</span>${g.clarificationQuestions.length ? uiMarkup('<span class="badge warn">规则待确认</span>') : ''}`; }
 function matches(r: Row, search: string, filter: string): boolean {
-  const q = search.trim().toLowerCase(), text = `${r.c.id} ${r.c.title} ${r.g.pointId} ${r.g.title} ${r.g.expected}`.toLowerCase(), note = !!(notes[r.g.pointId] ?? '').trim();
+  const location = directory.points.get(r.g.pointId);
+  const text = [location?.section.module?.title, location?.scene.title, r.c.id, r.c.title, r.g.pointId, r.g.title, r.g.expected].join(' ').toLowerCase();
+  const q = search.trim().toLowerCase(), note = !!(notes[r.g.pointId] ?? '').trim();
   return (!q || text.includes(q)) && (filter === 'all' || filter === 'prepared' && r.g.planState === 'prepared' || filter === 'unprepared' && r.g.planState === 'unprepared' || filter === 'clarification' && r.g.clarificationQuestions.length > 0 || filter === 'has-note' && note || filter === 'no-note' && !note && !approved.has(r.g.pointId) || filter === 'approved' && approved.has(r.g.pointId));
 }
 function updateCounts() {
@@ -88,34 +111,43 @@ function updateCounts() {
 function renderOverview() {
   const query = $<HTMLInputElement>('overview-search').value, filter = $<HTMLSelectElement>('overview-filter').value;
   const filtered = !!query.trim() || filter !== 'all'; let scenes = 0, count = 0;
-  $('overview-list').innerHTML = model.baseline.cases.map(c => {
-    const goals = c.goals.filter(g => matches({ c, g }, query, filter)); if (!goals.length) return '';
-    scenes++; count += goals.length;
-    const ready = c.goals.filter(g => g.planState === 'prepared').length, questions = c.goals.filter(g => g.clarificationQuestions.length).length;
-    const commented = c.goals.filter(g => (notes[g.pointId] ?? '').trim()).length, open = expanded.has(c.id) || filtered && !filterCollapsed;
-    return uiHtml`<section class="ov-scene" data-overview-case="${esc(c.id)}"><button class="ov-scene-toggle" data-ov-toggle="${esc(c.id)}" aria-expanded="${open}" aria-controls="children-${esc(c.id)}"><span class="ov-chevron" aria-hidden="true">›</span><span class="ov-scene-title">${esc(c.title)}<span class="ov-scene-id">${esc(c.id)}</span>${goals.length < c.goals.length ? uiHtml`<span class="ov-scene-sub">当前命中 ${goals.length} 条用例</span>` : ''}</span><span class="ov-count"><b>${c.goals.length}</b>条</span><span class="ov-plan">计划已准备 ${ready}/${c.goals.length}${questions ? uiHtml`<span class="need">${questions} 条规则待确认</span>` : ready < c.goals.length ? uiHtml`<span class="need">${c.goals.length - ready} 条计划待补充</span>` : ''}</span><span class="ov-opinion${commented ? ' has-note' : ''}">${commented ? uiHtml`<span class="ov-note-count">${commented}</span>条意见` : u('暂无意见')}</span></button><div id="children-${esc(c.id)}" class="ov-cases" role="group" aria-label="${esc(c.title)}下的用例" ${open ? '' : 'hidden'}><div class="ov-child-head" aria-hidden="true"><span>用例编号</span><span>用例与业务预期</span><span>计划状态</span><span>评审意见</span><span></span></div>${goals.map(g => uiHtml`<button class="ov-point" data-ov-point="${esc(g.pointId)}" aria-label="查看与评审：${esc(g.title)}"><span class="ov-point-id">${esc(g.pointId)}</span><span class="ov-point-copy"><span class="ov-point-title">${esc(g.title)}</span><span class="ov-point-expected" title="${esc(g.expected)}">${esc(g.expected)}</span></span><span class="ov-point-state">${badges(g)}</span><span class="ov-opinion">${reviewMark(g.pointId)}</span><span class="ov-point-open">查看与评审 →</span></button>`).join('')}</div></section>`;
-  }).join('') || uiMarkup('<div class="overview-empty">没有匹配的场景或用例，可清空搜索或重置筛选。</div>');
-  $('overview-result').textContent = filtered ? formatUi('命中 {scenes}/{totalScenes} 个场景 · {cases}/{totalCases} 条用例',{scenes,totalScenes:model.baseline.cases.length,cases:count,totalCases:rows.length}) : formatUi('全部 {scenes} 个场景 · {cases} 条用例',{scenes,cases:count});
+  $('overview-list').innerHTML = directoryHtml(scene => {
+    const { id, title } = scene;
+    const all = scene.rows.map(row => row.g);
+    const goals = scene.rows.filter(row => matches(row, query, filter)).map(row => row.g);
+    if (!goals.length) return '';
+    if (!directory.points.get(goals[0]!.pointId)?.section.pending) scenes++;
+    count += goals.length;
+    const ready = all.filter(g => g.planState === 'prepared').length, questions = all.filter(g => g.clarificationQuestions.length).length;
+    const commented = all.filter(g => (notes[g.pointId] ?? '').trim()).length, open = expanded.has(id) || filtered && !filterCollapsed;
+    return uiHtml`<section class="ov-scene" data-overview-case="${esc(id)}"><button class="ov-scene-toggle" data-ov-toggle="${esc(id)}" aria-expanded="${open}" aria-controls="children-${esc(id)}"><span class="ov-chevron" aria-hidden="true">›</span><span class="ov-scene-title">${esc(title)}<span class="ov-scene-id">${esc(id)}</span>${goals.length < all.length ? uiHtml`<span class="ov-scene-sub">当前命中 ${goals.length} 条用例</span>` : ''}</span><span class="ov-count"><b>${all.length}</b>条</span><span class="ov-plan">计划已准备 ${ready}/${all.length}${questions ? uiHtml`<span class="need">${questions} 条规则待确认</span>` : ready < all.length ? uiHtml`<span class="need">${all.length - ready} 条计划待补充</span>` : ''}</span><span class="ov-opinion${commented ? ' has-note' : ''}">${commented ? uiHtml`<span class="ov-note-count">${commented}</span>条意见` : u('暂无意见')}</span></button><div id="children-${esc(id)}" class="ov-cases" role="group" aria-label="${esc(title)}下的用例" ${open ? '' : 'hidden'}><div class="ov-child-head" aria-hidden="true"><span>用例编号</span><span>用例与业务预期</span><span>计划状态</span><span>评审意见</span><span></span></div>${goals.map(g => uiHtml`<button class="ov-point" data-ov-point="${esc(g.pointId)}" aria-label="查看与评审：${esc(g.title)}"><span class="ov-point-id">${esc(g.pointId)}</span><span class="ov-point-copy"><span class="ov-point-title">${esc(g.title)}</span><span class="ov-point-expected" title="${esc(g.expected)}">${esc(g.expected)}</span></span><span class="ov-point-state">${badges(g)}</span><span class="ov-opinion">${reviewMark(g.pointId)}</span><span class="ov-point-open">查看与评审 →</span></button>`).join('')}</div></section>`;
+  }, expanded, filtered && !filterCollapsed) || uiMarkup('<div class="overview-empty">没有匹配的场景或用例，可清空搜索或重置筛选。</div>');
+  $('overview-result').textContent = filtered ? formatUi('命中 {scenes}/{totalScenes} 个场景 · {cases}/{totalCases} 条用例',{scenes,totalScenes:sceneCount,cases:count,totalCases:rows.length}) : formatUi('全部 {scenes} 个场景 · {cases} 条用例',{scenes,cases:count});
   $('overview-opinions').textContent = uiTemplate`已保留 ${noteEntries().length} 条逐条意见`;
 }
 function renderNav() {
   const treeY = $('tree').scrollTop;
   const query = $<HTMLInputElement>('search').value, filter = $<HTMLSelectElement>('filter').value, visible = rows.filter(r => matches(r, query, filter));
   $('filter-count').textContent = uiTemplate`${visible.length} 项`;
-  $('tree').innerHTML = model.baseline.cases.map(c => {
-    const items = visible.filter(r => r.c.id === c.id); if (!items.length) return '';
-    const open = openCases.has(c.id) || !!query.trim(), active = current ? points.get(current)?.c.id === c.id : false;
-    return uiHtml`<div class="scene"><div class="scene-head${active ? ' current' : ''}"><button class="scene-toggle" data-toggle="${esc(c.id)}" aria-label="${esc(open ? u('收起') : u('展开'))}场景${esc(c.id)}" aria-expanded="${open}">${open ? '▾' : '▸'}</button><button class="scene-pick" data-scene="${esc(c.id)}">${esc(c.title)}<span class="scene-n">${esc(c.id)} · ${c.goals.length} 个测试点</span></button></div>${open ? `<div class="scene-goals">${items.map(({ g }) => `<button class="point-nav" data-point="${esc(g.pointId)}" aria-current="${current === g.pointId}"><span class="point-id"><span>${esc(g.pointId)}</span><i class="note-dot" data-note-indicator="${esc(g.pointId)}" ${(notes[g.pointId] ?? '').trim() ? '' : 'hidden'}></i></span>${esc(g.title)}${approved.has(g.pointId) ? reviewMark(g.pointId) : ''}</button>`).join('')}</div>` : ''}</div>`;
-  }).join('') || uiMarkup('<div class="blank">没有匹配项，正文阅读位置保持不变。</div>');
+  const matched = new Set(visible);
+  $('tree').innerHTML = directoryHtml(scene => {
+    const { id, title } = scene;
+    const items = scene.rows.filter(row => matched.has(row)); if (!items.length) return '';
+    const open = openCases.has(id) || !!query.trim(), active = current ? directory.points.get(current)?.scene.id === id : false;
+    return uiHtml`<div class="scene"><div class="scene-head${active ? ' current' : ''}"><button class="scene-toggle" data-toggle="${esc(id)}" aria-label="${esc(open ? u('收起') : u('展开'))}场景${esc(id)}" aria-expanded="${open}">${open ? '▾' : '▸'}</button><button class="scene-pick" data-toggle="${esc(id)}" aria-expanded="${open}">${esc(title)}<span class="scene-n">${esc(id)} · ${scene.rows.length} 个测试点</span></button></div>${open ? `<div class="scene-goals">${items.map(({ g }) => `<button class="point-nav" data-point="${esc(g.pointId)}" aria-current="${current === g.pointId}"><span class="point-id"><span>${esc(g.pointId)}</span><i class="note-dot" data-note-indicator="${esc(g.pointId)}" ${(notes[g.pointId] ?? '').trim() ? '' : 'hidden'}></i></span>${esc(g.title)}${approved.has(g.pointId) ? reviewMark(g.pointId) : ''}</button>`).join('')}</div>` : ''}</div>`;
+  }, openCases, !!query.trim()) || uiMarkup('<div class="blank">没有匹配项，正文阅读位置保持不变。</div>');
   updateCounts(); $('tree').scrollTop = treeY;
 }
 function renderMain() {
   const row = current ? points.get(current) : undefined;
   if (!row) { $('main-body').innerHTML = uiMarkup('<div class="reader-empty">没有已定义用例，请先补全设计。</div>'); $('review-pane').replaceChildren(); return; }
   const { c, g } = row, plan = goalPlan(c, g);
-  $('breadcrumbs').textContent = uiTemplate`测试用例 / ${c.title} / ${g.pointId} · v${model.cases.caseVersion}`;
+  const location = directory.points.get(g.pointId);
+  const sceneTitle = location?.scene.title ?? c.title;
+  const path = [location?.section.module?.title, sceneTitle, g.pointId].filter(Boolean).join(' / ');
+  $('breadcrumbs').textContent = uiTemplate`测试用例 / ${path} · v${model.cases.caseVersion}`;
   const questions = [...g.clarificationQuestions, ...g.preparationGaps];
-  $('main-body').innerHTML = uiHtml`<section class="scene-banner"><span class="eyebrow">业务场景 ${esc(c.id)}</span><h2>${esc(c.title)}</h2><p>${c.goals.length} 个独立目标 · 当前查看 1 项</p></section><article class="point-card"><div class="point-overview"><div class="point-kicker"><span class="target-number">${esc(g.pointId)}</span><div class="badges">${badges(g)}${reviewMark(g.pointId)}</div></div><h2>${esc(g.title)}</h2><p class="expected"><span class="expected-label">业务预期</span>${paragraph(g.expected)}</p>${requirementExcerptsHtml(caseRequirementExcerpts(g, model.baseline.sources))}<div class="point-controls"><label><input type="checkbox" data-scope="${esc(g.pointId)}" ${selected.has(g.pointId) ? 'checked' : ''}>纳入导出范围</label><div class="pager"><button data-prev>← 上一用例</button><button data-next>下一用例 →</button></div></div></div><div class="point-body">${questions.length ? `<section class="questions"><h3>${g.clarificationQuestions.length ? u('执行前待确认') : u('计划仍需补充')}</h3><ul>${questions.map(t => `<li>${paragraph(t)}</li>`).join('')}</ul></section>` : ''}<div class="plan-grid"><section><div class="section-heading"><h3>执行步骤</h3><span class="section-caption">${c.stepOrder === 'strict' ? u('按依赖顺序执行') : u('方法可调整，依赖须保留')}</span></div>${plan.steps.map(s => `<div class="step"><span class="step-num">${s.number}</span><div class="step-text">${paragraph(s.text)}${s.dependsOn.length ? uiHtml`<div class="dependency">先完成：步骤 ${s.dependsOn.join('、')}</div>` : ''}<span class="required-tag">${s.required ? u('本目标必要步骤') : u('前置依赖步骤')}</span></div></div>`).join('') || uiMarkup('<p class="small muted">尚未定义必要步骤。</p>')}</section><section><div class="section-heading"><h3>必要前提与路径</h3></div>${plan.conditions.map(item => `<div class="condition"><strong>${esc(item.label)}</strong><p>${paragraph(item.text)}</p></div>`).join('')}${plan.path ? uiHtml`<div class="path-block"><strong>必须经过的业务路径</strong>${paragraph(plan.path)}</div>` : ''}</section></div><details class="source-block"><summary>需求依据与完整场景计划</summary><p>${esc(basisNames[g.basis.kind])} · ${esc(g.basis.source)}</p><p>${paragraph(g.basis.text)}</p>${c.steps.map((s, i) => uiHtml`<p>步骤 ${i + 1}：${paragraph(s.action)}</p>`).join('')}${c.parameters.map(p => uiHtml`<p>测试数据 ${esc(p.id)}（${esc(parameterTypes[p.type] ?? p.type)}）：${paragraph(p.purpose)}；${paragraph(p.constraints.join('；'))}</p>`).join('')}</details><details class="tech"><summary>技术原文与来源指纹</summary><pre>${esc(JSON.stringify({ pointId: g.pointId, caseId: c.id, goalId: g.id, requiredRefs: g.requiredRefs, resolvedRequiredRefs: plan.refs, casePlan: { criticalConditions: c.criticalConditions, requiredPath: c.requiredPath, stepOrder: c.stepOrder, steps: c.steps, parameters: c.parameters }, sourceRefIds: g.basis.sourceRefIds, cases: model.cases }, null, 2))}</pre></details></div></article>`;
+  $('main-body').innerHTML = uiHtml`<section class="scene-banner"><span class="eyebrow">业务场景 ${esc(location?.scene.id ?? c.id)}</span><h2>${esc(sceneTitle)}</h2><p>${location?.scene.rows.length ?? c.goals.length} 个独立目标 · 当前查看 1 项</p></section><article class="point-card"><div class="point-overview"><div class="point-kicker"><span class="target-number">${esc(g.pointId)}</span><div class="badges">${badges(g)}${reviewMark(g.pointId)}</div></div><h2>${esc(g.title)}</h2><p class="expected"><span class="expected-label">业务预期</span>${paragraph(g.expected)}</p>${requirementExcerptsHtml(caseRequirementExcerpts(g, model.baseline.sources))}<div class="point-controls"><label><input type="checkbox" data-scope="${esc(g.pointId)}" ${selected.has(g.pointId) ? 'checked' : ''}>纳入导出范围</label><div class="pager"><button data-prev>← 上一用例</button><button data-next>下一用例 →</button></div></div></div><div class="point-body">${questions.length ? `<section class="questions"><h3>${g.clarificationQuestions.length ? u('执行前待确认') : u('计划仍需补充')}</h3><ul>${questions.map(t => `<li>${paragraph(t)}</li>`).join('')}</ul></section>` : ''}<div class="plan-grid"><section><div class="section-heading"><h3>执行步骤</h3><span class="section-caption">${c.stepOrder === 'strict' ? u('按依赖顺序执行') : u('方法可调整，依赖须保留')}</span></div>${plan.steps.map(s => `<div class="step"><span class="step-num">${s.number}</span><div class="step-text">${paragraph(s.text)}${s.dependsOn.length ? uiHtml`<div class="dependency">先完成：步骤 ${s.dependsOn.join('、')}</div>` : ''}<span class="required-tag">${s.required ? u('本目标必要步骤') : u('前置依赖步骤')}</span></div></div>`).join('') || uiMarkup('<p class="small muted">尚未定义必要步骤。</p>')}</section><section><div class="section-heading"><h3>必要前提与路径</h3></div>${plan.conditions.map(item => `<div class="condition"><strong>${esc(item.label)}</strong><p>${paragraph(item.text)}</p></div>`).join('')}${plan.path ? uiHtml`<div class="path-block"><strong>必须经过的业务路径</strong>${paragraph(plan.path)}</div>` : ''}</section></div><details class="source-block"><summary>需求依据与完整场景计划</summary><p>${esc(basisNames[g.basis.kind])} · ${esc(g.basis.source)}</p><p>${paragraph(g.basis.text)}</p>${c.steps.map((s, i) => uiHtml`<p>步骤 ${i + 1}：${paragraph(s.action)}</p>`).join('')}${c.parameters.map(p => uiHtml`<p>测试数据 ${esc(p.id)}（${esc(parameterTypes[p.type] ?? p.type)}）：${paragraph(p.purpose)}；${paragraph(p.constraints.join('；'))}</p>`).join('')}</details><details class="tech"><summary>技术原文与来源指纹</summary><pre>${esc(JSON.stringify({ pointId: g.pointId, caseId: c.id, goalId: g.id, requiredRefs: g.requiredRefs, resolvedRequiredRefs: plan.refs, casePlan: { criticalConditions: c.criticalConditions, requiredPath: c.requiredPath, stepOrder: c.stepOrder, steps: c.steps, parameters: c.parameters }, sourceRefIds: g.basis.sourceRefIds, cases: model.cases }, null, 2))}</pre></details></div></article>`;
   renderReview(g);
   updatePager();
 }
@@ -167,7 +199,7 @@ function showPoint(id: string, push = true, saved?: ReadingPosition) {
   if (viewMode === 'overview') overviewReturnY = scrollY;
   if (push) rememberPosition(); else rememberPosition(false);
   restoringPosition = true; if (saved) restoreFilters(saved);
-  current = id; openCases.add(row.c.id); persist(); setView('workbench'); renderMain(); renderNav(); if (push) route('#point=' + encodeURIComponent(id));
+  current = id; openPointPath(id); persist(); setView('workbench'); renderMain(); renderNav(); if (push) route('#point=' + encodeURIComponent(id));
   const position = saved ?? readingPositions.get(id);
   if (position) restorePosition(position);
   else {
@@ -212,7 +244,7 @@ function approveReview(id: string) {
   if (!dialog) { dialog = document.createElement('dialog'); dialog.id = 'approve-review-dialog'; dialog.setAttribute('aria-labelledby', 'approve-review-title'); dialog.innerHTML = uiMarkup('<header class="dialog-head"><h2 id="approve-review-title">本条已有修改意见</h2></header><div class="dialog-body"><p>评审通过表示当前无需修改。确认后将清空本条意见，总体意见保留。</p><pre id="approve-review-text" class="review-confirm-text"></pre></div><footer class="dialog-footer"><button data-cancel-approve>保留意见，继续编辑</button><button class="review-pass-button" data-confirm-approve>清空本条意见并评审通过</button></footer>'); document.body.append(dialog); }
   dialog.dataset.pointId = id; $('approve-review-text').textContent = notes[id]!; dialog.showModal();
 }
-function visibleRows() { return rows.filter(r => matches(r, $<HTMLInputElement>('search').value, $<HTMLSelectElement>('filter').value)); }
+function visibleRows() { return directoryRows.filter(r => matches(r, $<HTMLInputElement>('search').value, $<HTMLSelectElement>('filter').value)); }
 function updatePager() {
   const visible = visibleRows(), index = visible.findIndex(r => r.g.pointId === current);
   document.querySelectorAll<HTMLButtonElement>('[data-prev]').forEach(b => b.disabled = index <= 0);
@@ -325,7 +357,6 @@ document.addEventListener('click', event => {
   else if (data.ovPoint) showPoint(data.ovPoint);
   else if (data.point) showPoint(data.point);
   else if (data.toggle) { if (openCases.has(data.toggle)) openCases.delete(data.toggle); else openCases.add(data.toggle); persist(); renderNav(); }
-  else if (data.scene) { const first = visibleRows().find(r => r.c.id === data.scene); if (first) showPoint(first.g.pointId); }
   else if ((button.hasAttribute('data-prev') || button.hasAttribute('data-next')) && current) { const visible = visibleRows(), next = filteredNeighbor(visible, visible.findIndex(r => r.g.pointId === current), button.hasAttribute('data-prev') ? -1 : 1); if (next) showPoint(next.g.pointId); }
   else if (data.save) { const field = document.querySelector<HTMLTextAreaElement>('[data-editor="' + CSS.escape(data.save) + '"]'); saveOpinion(data.save, field?.value ?? '', true); }
   else if (data.approveReview) approveReview(data.approveReview);
@@ -336,11 +367,11 @@ document.addEventListener('click', event => {
   else switch (button.id) {
     case 'overview-tab': case 'overview-back': showOverview(); break;
     case 'workbench-tab': if (current) showPoint(current); break;
-    case 'overview-expand-all': filterCollapsed = false; model.baseline.cases.forEach(c => expanded.add(c.id)); renderOverview(); break;
+    case 'overview-expand-all': filterCollapsed = false; directory.scenes.forEach(scene => expanded.add(scene.id)); directory.sections.forEach(section => { if (section.module) expanded.add(moduleKey(section.module.id)); }); renderOverview(); break;
     case 'overview-collapse-all': filterCollapsed = true; expanded.clear(); renderOverview(); break;
     case 'overview-reset': $<HTMLInputElement>('overview-search').value = ''; $<HTMLSelectElement>('overview-filter').value = 'all'; filterCollapsed = false; renderOverview(); break;
     case 'collapse-all': openCases.clear(); persist(); renderNav(); break;
-    case 'locate-current': if (current) { openCases.add(points.get(current)!.c.id); renderNav(); document.querySelector('[data-point="' + CSS.escape(current) + '"]')?.scrollIntoView({ block: 'nearest' }); } break;
+    case 'locate-current': if (current) { openPointPath(current); renderNav(); document.querySelector('[data-point="' + CSS.escape(current) + '"]')?.scrollIntoView({ block: 'nearest' }); } break;
     case 'reset-filters': $<HTMLInputElement>('search').value = ''; $<HTMLSelectElement>('filter').value = 'all'; openCases.clear(); persist(); renderNav(); break;
     case 'all-scope': selected = new Set(identity.pointIds); persist(); renderNav(); updateScopeControl(); toast(uiTemplate`已将全部 ${rows.length} 条用例纳入导出范围。`); break;
     case 'clear-scope': selected.clear(); persist(); renderNav(); updateScopeControl(); toast(u('范围已清空，已有意见仍然保留。')); break;
@@ -367,11 +398,19 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('keydown', event => { if (event.key === 'Escape') $('theme-menu').hidden = true; });
 document.addEventListener('scroll', () => rememberPosition(), { capture: true, passive: true });
-document.addEventListener('toggle', () => rememberPosition(), true);
+document.addEventListener('toggle', event => {
+  const node = event.target;
+  if (node instanceof HTMLDetailsElement && node.isConnected && node.dataset.reviewModule) {
+    const disclosures = node.closest('#overview-list') ? expanded : openCases;
+    if (node.open) disclosures.add(node.dataset.reviewModule);
+    else disclosures.delete(node.dataset.reviewModule);
+  }
+  rememberPosition();
+}, true);
 window.addEventListener('popstate', restoreLocation); window.addEventListener('hashchange', restoreLocation);
 $('project-title').textContent = model.baseline.project + u(' · 用例审阅'); $('variant-label').textContent = u('用例总览与逐条评审');
-$('case-count').textContent = String(model.baseline.cases.length); $('point-count').textContent = String(rows.length); $('gap-count').textContent = String(rows.filter(r => r.g.planState === 'unprepared').length);
-document.querySelector('.tab-count')!.textContent = formatUi('{scenes} 场景',{scenes:model.baseline.cases.length});
+$('case-count').textContent = String(sceneCount); $('point-count').textContent = String(rows.length); $('gap-count').textContent = String(rows.filter(r => r.g.planState === 'unprepared').length);
+document.querySelector('.tab-count')!.textContent = formatUi('{scenes} 场景',{scenes:sceneCount});
 $<HTMLButtonElement>('workbench-tab').disabled = !rows.length;
 let theme = 'A'; try { theme = localStorage.getItem('ego-report-theme-v1') ?? 'A'; } catch { /* Theme storage is optional. */ } applyTheme(theme, false);
 renderMain(); renderNav(); persist();
