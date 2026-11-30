@@ -7,7 +7,7 @@
 
 **An AI Testing Skill built on Ego Lite.** For first launches, new features and regression, using existing cases or cases generated from requirements.
 
-The development build identifies as **0.2.4-rc.1 / coverage-1**. It adds evidenced prerequisite blockers, a remaining-goals view and case dependency hints. The published release below is v0.2.3.
+The development build identifies as **0.2.4-rc.1 / coverage-2**. It adds evidenced prerequisite blockers, a remaining-goals view and case dependency hints. The published release below is v0.2.3.
 
 ## Companion tool: project knowledge maintenance
 
@@ -118,7 +118,7 @@ From the confirmed source root:
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-1
+node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-2
 $LocalRoot = Join-Path $env:LOCALAPPDATA 'EgoLiteTest'
 New-Item -ItemType Directory -Force -Path $LocalRoot | Out-Null
 $Project = Join-Path $LocalRoot ('project-' + [guid]::NewGuid().ToString('N'))

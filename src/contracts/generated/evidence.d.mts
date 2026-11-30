@@ -21,6 +21,10 @@ export type EvidenceMetadata = {
    */
   conversationSources?: ConversationSourceBinding[];
   testFile?: TestFileDescription;
+  /**
+   * @minItems 1
+   */
+  networkCaptureIds?: string[];
 };
 
 export interface EgoLiteEvidenceCatalogV9 {

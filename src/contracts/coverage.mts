@@ -42,8 +42,8 @@ export function actionCoverage(observations: readonly Observation[], catalog: Re
     const evidence = a.evidenceIds.flatMap(id => catalog.has(id) ? [catalog.get(id)!] : []);
     return { observationId: o.id, actionId: a.id, evidenceIds: a.evidenceIds,
       screenshots: evidence.filter(e => e.kind === 'screenshot').map(e => e.id),
-      network: evidence.filter(e => e.source === 'Selected committed local network observations').map(e => ({
-        evidenceId: e.id, scope: e.metadata?.scope ?? null, limitations: e.metadata?.limitations ?? [],
+      network: evidence.filter(e => e.metadata?.networkCaptureIds?.length || e.source === 'Selected committed local network observations').map(e => ({
+        evidenceId: e.id, captureIds: e.metadata?.networkCaptureIds ?? [], limitations: e.metadata?.limitations ?? [],
         contentState: e.metadata?.contentState ?? null
       })), conversations: a.conversations ?? [], files: a.fileUses ?? [] };
   }));

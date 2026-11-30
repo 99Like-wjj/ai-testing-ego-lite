@@ -38,6 +38,10 @@ export type EvidenceMetadata = {
    */
   conversationSources?: ConversationSourceBinding[];
   testFile?: TestFileDescription;
+  /**
+   * @minItems 1
+   */
+  networkCaptureIds?: string[];
 };
 export type CommittedAssessment = {
   goalId: string;

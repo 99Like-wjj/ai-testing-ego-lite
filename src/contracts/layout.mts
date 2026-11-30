@@ -2,7 +2,7 @@
 export const TOOL_NAME = 'ai-testing-ego-lite';
 export const SKILL_SOURCE = 'skills/' + TOOL_NAME;
 export const TOOL_VERSION = '0.2.4-rc.1';
-export const TOOL_REVISION = 'coverage-1';
+export const TOOL_REVISION = 'coverage-2';
 export const FORMAT_VERSIONS = { cases: 9, manifest: 9, results: 9, evidence: 9, report: 9, execution: 9, configuration: 9, workerPacket: 9, executionRead: 9 } as const;
 export const runtimeFiles = [
   'core/result-views.mjs',

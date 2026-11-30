@@ -219,8 +219,9 @@ export function parseFinding(value: unknown): Finding {
   return { id: safeIdentifier(value.id, 'finding ID'), title: textValue(value.title, 'finding title'), goalIds: uniqueStrings(value.goalIds, 'finding goals', true), observationIds: uniqueStrings(value.observationIds, 'finding observations', true), evidenceIds: uniqueStrings(value.evidenceIds, 'finding evidence', true), relationReason: textValue(value.relationReason, 'finding relation reason'), reviewState: oneOf(value.reviewState, ['proposed', 'reviewed'], 'finding review state'), scope: oneOf(value.scope, ['original', 'additional'], 'finding scope') };
 }
 export function parseEvidenceMetadata(value: unknown): EvidenceMetadata {
-  assertClosed(value, ['mediaType', 'encoding', 'scope', 'page', 'object', 'purpose', 'limitations', 'contextEvidenceIds', 'contentState', 'redaction', 'omissionReason', 'width', 'height', 'artifactRole', 'deliveryRequired', 'conversationSources', 'testFile'], 'evidence metadata');
+  assertClosed(value, ['mediaType', 'encoding', 'scope', 'page', 'object', 'purpose', 'limitations', 'contextEvidenceIds', 'contentState', 'redaction', 'omissionReason', 'width', 'height', 'artifactRole', 'deliveryRequired', 'conversationSources', 'testFile', 'networkCaptureIds'], 'evidence metadata');
   const result: EvidenceMetadata = {};
+  if (value.networkCaptureIds !== undefined) result.networkCaptureIds = uniqueStrings(value.networkCaptureIds, 'network capture IDs').map(id => safeIdentifier(id));
   if (value.testFile !== undefined) {
     assertClosed(value.testFile, ['name', 'origin', 'note'], 'test file description');
     result.testFile = { name: testFileName(value.testFile.name), origin: oneOf(value.testFile.origin, ['generated', 'user_provided', 'system_download', 'ai_output', 'other'], 'test file origin'), ...(value.testFile.note === undefined ? {} : { note: textValue(value.testFile.note, 'test file provenance note') }) };

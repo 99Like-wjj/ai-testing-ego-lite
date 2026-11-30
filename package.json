@@ -2,7 +2,7 @@
   "name": "ai-testing-ego-lite",
   "version": "0.2.4-rc.1",
   "egoLiteTest": {
-    "toolRevision": "coverage-1",
+    "toolRevision": "coverage-2",
     "formatVersions": {
       "cases": 9,
       "manifest": 9,

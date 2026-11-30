@@ -162,4 +162,7 @@ test('network evidence export selects committed events and keeps bounded-window 
   const partial = JSON.parse(await fs.readFile(partialFile, 'utf8'));
   assert.equal(partial.events[0].bodySelection.state, 'partial_window'); assert.equal(partial.events[0].bodyPreview, undefined); assert.equal(partial.events[0].bodyWindow.offset, innerOffset);
   assert.equal(partialReceipt.registration.metadata.contentState, 'summary');
+  const ev = await addEvidence(f, { ...receipt.registration, operationId:'register-export' });
+  const current = await check(f.runDir);
+  assert.deepEqual(current.evidenceCatalog.items.find(item => item.id === ev.evidenceId)?.metadata?.networkCaptureIds, [captureId]);
 });
