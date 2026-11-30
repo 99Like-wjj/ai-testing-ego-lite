@@ -3,7 +3,7 @@ name: ai-testing-ego-lite
 description: AI 自主 Web 自动化测试：由当前 AI 会话理解需求、设计可独立判断的业务目标，通过已安装的 Ego Lite / Ego Browser 执行并用真实证据验证；接收外部用例或生成用例，区分业务违反、必经前置缺陷阻塞、证据不足与未测试。适用于新需求、新功能、权限及业务流程测试；不是固定流程自动化器或 Agent 能力评测框架。
 metadata:
   version: "0.2.4-rc.1"
-  tool-revision: "coverage-2"
+  tool-revision: "coverage-3"
 ---
 
 # AI 自动化测试 · Ego Lite
@@ -32,7 +32,7 @@ metadata:
 
 记录前读[本地工具箱指南](references/local-toolbox.md)。完整安装包的 ToolRoot 是实际加载的 SKILL.md 所在绝对目录，包含 scripts、schemas、docs 和清单。源码先在明确仓库构建，使用该仓库的 .build/runtime；不要把源码 Skill 子目录当作工具根，不猜旧安装路径或自动更新用户安装。
 
-执行 tool-info，核对 0.2.4-rc.1、coverage-2、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
+执行 tool-info，核对 0.2.4-rc.1、coverage-3、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
 
 ## 项目通用知识
 

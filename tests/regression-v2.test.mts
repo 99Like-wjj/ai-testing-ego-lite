@@ -14,7 +14,7 @@ import {check,registerEvidence,recordResult} from '../src/core/records.mjs';
 import {report,verifyReport} from '../src/report/delivery.mjs';
 import {sealPacket} from '../src/execution/packets.mjs';
 import {executeRequest,readExecutionView} from '../src/execution/commands.mjs';
-import {SOURCE_ROOT} from '../src/core/common.mjs';
+import {SOURCE_ROOT, hash} from '../src/core/common.mjs';
 import {loadSchemaDocuments,conforms,schema} from './schema-support.mjs';
 async function refOf(runDir:string):Promise<RunRef>{const s=await readSourceRun(runDir);return{runDir,runId:s.manifest.runId,baselineSha256:s.baselineSha256,resultsRevision:s.results.revision,resultsSha256:s.resultsSha256};}
 async function selectedRun(f:Awaited<ReturnType<typeof fixture>>,name:string,pointIds:string[],parents:RunRef[]=[]){
@@ -93,4 +93,16 @@ test('binding cannot drop selected targets, alter dependencies, or silently coer
  const missing=structuredClone(binding);missing.plans[0].pointIds.pop();await assert.rejects(Promise.resolve().then(()=>parseBindingRequest(missing,saved.baseline)),/projection|exactly once/);
  const plan=structuredClone(binding);plan.plans[0].stepIds=['capacity'];assert.throws(()=>parseBindingRequest(plan,saved.baseline),/projection/);
  const source={id:'input',locator:'Synthetic exact input',file:null,sha256:null,excerpt:'Exact decimal 0.10',limitations:[]};const precise=structuredClone(binding);precise.parameterBindings=[{caseId:'one',parameterId:'amount',value:0.1,source}];assert.throws(()=>parseBindingRequest(precise,saved.baseline),/type mismatch/);precise.parameterBindings[0].value='0.10';assert.equal(parseBindingRequest(precise,saved.baseline).parameterBindings[0]!.value,'0.10');
+});
+
+test('independent verification reproduces combined history, presentation and report context bytes', async t => {
+ const f=await fixture(t), ev=await addEvidence(f);await record(f,observed(ev.evidenceId));
+ const saved=await readCasesFile(f.casesFile),point=saved.baseline.cases[0]!.goals[0]!.pointId;
+ const run=await selectedRun(f,'context-history',[point],[await refOf(f.runDir)]);
+ const contextFile=path.join(f.root,'context.json'),presentationFile=path.join(f.root,'presentation.json'),out=path.join(f.root,'combined-report');
+ await writeJSON(contextFile,{schemaVersion:9,kind:'retrospective',summary:'Synthetic scope',limitations:['Synthetic only'],sources:[
+   {label:'Source',file:f.sourceFile,sha256:hash(await fs.readFile(f.sourceFile))}],supplementalCaseIds:[]});
+ await writeJSON(presentationFile,{language:'zh-CN',messages:{}});await fs.mkdir(out);
+ await report(run,{outputDir:out,contextFile,presentationFile});
+ assert.equal((await verifyReport(run,out)).filesVerified,true);
 });

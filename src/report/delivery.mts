@@ -258,12 +258,13 @@ async function verifyReportBody(runDir: unknown, reportDir: unknown) {
     const target = await directory(reportDir), saved = await readJSON(path.join(target, 'report.json'));
     if (!object(saved) || saved.schemaVersion !== 9) fail('Unsupported saved report format; v9 is required. Historical files remain unchanged.');
     const options = await readDeliveryOptions(target), result = await checkUnlocked(root, { allowMissingScreenshots: options.allowMissingScreenshots });
+    // Delivery verifies exact JSON and embedded HTML bytes; use the same field order as writeReport.
+    if (saved.history !== undefined) result.history=validateHistory(saved.history as unknown as NonNullable<Report['history']>,result);
+    else if((await collectHistory(root,result))!==undefined)fail('Saved report omitted its historical references.');
     if(saved.presentation!==undefined){result.presentation=parsePresentation(saved.presentation);result.caveat=reportCaveat();}
     if (saved.context !== undefined) result.context = await validateReportContext(saved.context, result, root);
     if(result.context) {const ai=mergeAiContexts([...(result.cases.some(c=>c.entries.length)?[result.aiContext]:[]),result.context.aiContext]);if(ai)result.aiContext=ai;}
     await verifyAiContext(result.aiContext);
-    if (saved.history !== undefined) result.history=validateHistory(saved.history as unknown as NonNullable<Report['history']>,result);
-    else if((await collectHistory(root,result))!==undefined)fail('Saved report omitted its historical references.');
     const historicalFiles=new Map<string,string>();
     if(options.mode==='bundle'&&result.history){
       const manifest=await readJSON(path.join(target,'report-delivery.json'));
