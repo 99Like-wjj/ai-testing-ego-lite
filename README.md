@@ -6,7 +6,7 @@
 
 **面向 Web 应用的 AI Testing Skill。** AI 自主分析需求、设计用例、通过 Ego Lite 执行并依据真实证据判断结果，支持新功能与已有功能回归。
 
-开发分支运行身份为 **0.2.4-rc.1 / coverage-3**，新增前置产品缺陷阻塞、续测查询及目标依赖提示。下文正式发行记录仍对应 v0.2.3。
+开发分支运行身份为 **0.2.4-rc.1 / coverage-4**，新增前置产品缺陷阻塞、续测查询及目标依赖提示。下文正式发行记录仍对应 v0.2.3。
 
 ## 配套工具：项目知识库维护 Skill
 
@@ -117,7 +117,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-3
+node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-4
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：

@@ -46,7 +46,7 @@ docs/              当前说明、历史验证及图片生成源
 | 用例与报告的需求原文 | [原文核验](src/core/requirement-excerpts.mts)、[原文展示](src/report/requirement-excerpts.mts) | [需求原文](tests/requirement-excerpts.test.mts) |
 | 报告生成、布局与交互 | [delivery.mts](src/report/delivery.mts)、[render.mts](src/report/render.mts)、[reader-layout.mts](src/report/reader-layout.mts)、[test-files.mts](src/report/test-files.mts)、[file-archive.mts](src/report/file-archive.mts)、[main.ts](src/report-ui/main.ts)、[conversations.ts](src/report-ui/conversations.ts)、[themes.mts](src/report/themes.mts) | [交付](tests/report-delivery.test.mts)、[阅读器](tests/report-reader-model.test.mts)、[性能与 DOM 复用](tests/report-performance.test.mts)、[对话来源](tests/conversations.test.mts)、[历史交付](tests/regression-v2.test.mts)、[测试附件](tests/test-files.test.mts) |
 | 下载与文件检查 | [download.mts](src/ego-helpers/download.mts)、[inspect.mts](src/files/inspect.mts)、[inspect-worker.mts](src/files/inspect-worker.mts) | [下载与文件](tests/download-files.test.mts) |
-| Skill、文档与图示 | [SKILL.md](skills/ai-testing-ego-lite/SKILL.md)、[references](skills/ai-testing-ego-lite/references/)、[render.mts](docs/images/render.mts) | [经验](tests/experience.test.mts)、[文档契约](tests/current-document-contracts.test.mts)、[图文](tests/readme-visuals.test.mts) |
+| Skill、文档与图示 | [SKILL.md](skills/ai-testing-ego-lite/SKILL.md)、[references](skills/ai-testing-ego-lite/references/)、[结果整理与证据展示](skills/ai-testing-ego-lite/references/experience-result-reporting.md)、[render.mts](docs/images/render.mts) | [经验](tests/experience.test.mts)、[文档契约](tests/current-document-contracts.test.mts)、[图文](tests/readme-visuals.test.mts) |
 
 ### 源文件、生成产物与验证
 

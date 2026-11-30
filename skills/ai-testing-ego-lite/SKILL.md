@@ -3,7 +3,7 @@ name: ai-testing-ego-lite
 description: AI 自主 Web 自动化测试：由当前 AI 会话理解需求、设计可独立判断的业务目标，通过已安装的 Ego Lite / Ego Browser 执行并用真实证据验证；接收外部用例或生成用例，区分业务违反、必经前置缺陷阻塞、证据不足与未测试。适用于新需求、新功能、权限及业务流程测试；不是固定流程自动化器或 Agent 能力评测框架。
 metadata:
   version: "0.2.4-rc.1"
-  tool-revision: "coverage-3"
+  tool-revision: "coverage-4"
 ---
 
 # AI 自动化测试 · Ego Lite
@@ -32,7 +32,7 @@ metadata:
 
 记录前读[本地工具箱指南](references/local-toolbox.md)。完整安装包的 ToolRoot 是实际加载的 SKILL.md 所在绝对目录，包含 scripts、schemas、docs 和清单。源码先在明确仓库构建，使用该仓库的 .build/runtime；不要把源码 Skill 子目录当作工具根，不猜旧安装路径或自动更新用户安装。
 
-执行 tool-info，核对 0.2.4-rc.1、coverage-3、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
+执行 tool-info，核对 0.2.4-rc.1、coverage-4、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
 
 ## 项目通用知识
 
@@ -81,6 +81,8 @@ maxParallelCases 默认 1。用户未要求并发且没有明确配置时逐条�
 协调者是共享文件唯一写入者，worker 只写自己的目录。保留首次错误、执行偏差、原包和复核理由；数据事务可幂等取回回执，不代表允许重放业务动作。仅清理本次明确拥有且所有权仍匹配的精确 Space ID，保留并独立读回清理结果。
 
 ## 交付
+
+整理已执行目标时，参考[结果整理与证据展示](references/experience-result-reporting.md)。通过用例逐项对齐必要预期和实际结果。发现违反时，优先展示能看出偏差的截图、同次接口错误或原文片段，必要时配上独立对照。按目标选择阅读重点，完整记录保留原件和来源。
 
 记录和交付前读[证据与报告](references/evidence-and-report.md)。执行测试后默认交付独立 HTML、JSON、Markdown 三份文件，聊天摘要不能替代。只设计用例时交付同源 HTML/Markdown、前提和待确认说明，不为凑报告创建 run 或执行业务。报告按业务目标统计五态，单独显示缺少目标评估、证据缺口、历史观察及后续复核关联；步骤、前提与路径不充当新增业务用例。
 

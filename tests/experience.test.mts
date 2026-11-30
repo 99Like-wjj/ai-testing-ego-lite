@@ -7,7 +7,7 @@ import { checkExperience } from '../tools/check-experience.mjs';
 import { SOURCE_ROOT } from '../src/scripts/ego.mjs';
 import { referenceNames } from '../src/contracts/layout.mjs';
 const source = path.join(SOURCE_ROOT, 'skills/ai-testing-ego-lite/references');
-const added = ['case-design-guide', 'case-design-methods', 'experience-guide', 'experience-data-safety', 'experience-execution'];
+const added = ['case-design-guide', 'case-design-methods', 'experience-guide', 'experience-data-safety', 'experience-execution', 'experience-result-reporting'];
 test('experience indexes and shipped reference bytes agree without changing contracts', async () => {
   assert.deepEqual(await checkExperience(source), []);
   for (const name of added) {
@@ -15,7 +15,7 @@ test('experience indexes and shipped reference bytes agree without changing cont
     assert.deepEqual(await fs.readFile(path.join(source, name + '.md')), await fs.readFile(path.join(SOURCE_ROOT, '.build/runtime/references', name + '.md')));
   }
   const skill = await fs.readFile(path.join(SOURCE_ROOT, '.build/runtime/SKILL.md'), 'utf8');
-  for (const name of ['case-design-guide', 'experience-guide']) assert.ok(skill.includes('references/' + name + '.md'));
+  for (const name of ['case-design-guide', 'experience-guide', 'experience-result-reporting']) assert.ok(skill.includes('references/' + name + '.md'));
 });
 for (const [label, from, to] of [
   ['stage', '适用阶段：设计', '适用阶段：执行'],

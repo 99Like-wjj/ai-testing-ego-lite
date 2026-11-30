@@ -100,6 +100,13 @@
   - 检索别名：知识库、最新版本、已提交、草案、规则变化
   - 正文位置：[历史知识与冻结预期的变化](experience-execution.md#e-knowledge)
 
+- 标识：E-RESULT-REPORTING
+  - 阶段：执行
+  - 主题：结果整理与证据展示
+  - 触发线索：已有观察，需要说明用例为何通过、Bug 出现在哪一步或哪些情况仍缺证据
+  - 检索别名：通过依据、缺陷写法、问题截图、接口报错、关键证据、重复截图、报告正文
+  - 正文位置：[结果整理与证据展示](experience-result-reporting.md#e-result-reporting)
+
 ## 共用规范
 
 权限、资源和实际澄清见 [资源充分性](resource-readiness.md) 与 [Ego 边界](ego-usage-boundaries.md)；结论与替代解释见 [判断与归因](judgment-and-diagnosis.md)；截图、首次异常和未测范围见 [证据与报告](evidence-and-report.md)。只读是维护约定，不代表 OS 强制保护。经验查阅本身不新增接口监控工具，也不为查经验调用额外模型；项目现有接口观测能力见[接口观测指南](network-observation.md)。
