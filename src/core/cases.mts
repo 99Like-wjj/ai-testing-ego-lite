@@ -10,7 +10,20 @@ import { newSafeCases } from './baseline.mjs';
 import { readCasesFile } from './case-versions.mjs';
 import { hashFile } from './file-integrity.mjs';
 export {newSafeCases,normalizeCases} from './baseline.mjs';
-export async function validateCases(casesFile:unknown){const saved=await readCasesFile(casesFile),b=saved.baseline;return{schemaVersion:9,structurallyValid:true,project:b.project,cases:saved.ref,caseCount:b.cases.length,goalCount:b.cases.reduce((n,c)=>n+c.goals.length,0),stepCount:b.cases.reduce((n,c)=>n+c.steps.length,0),unpreparedPointIds:b.cases.flatMap(c=>c.goals.filter(g=>g.planState==='unprepared').map(g=>g.pointId)),coverageGaps:b.coverage.filter(c=>c.state==='pending'||c.state==='mapped'&&!c.pointIds.length),caveat:'Structure is not semantic coverage, actual human review, current readiness or authorization.'};}
+import { sharesWholePlan } from '../contracts/coverage.mjs';
+import { goalRequiredRefs } from '../contracts/targets.mjs';
+export async function validateCases(casesFile: unknown) {
+  const {baseline, ref} = await readCasesFile(casesFile);
+  const goals = baseline.cases.flatMap(c => c.goals);
+  return { schemaVersion:9, structurallyValid:true, project:baseline.project, cases:ref,
+    caseCount:baseline.cases.length, goalCount:goals.length,
+    stepCount:baseline.cases.reduce((sum,c) => sum + c.steps.length, 0),
+    unpreparedPointIds:goals.filter(g => g.planState === 'unprepared').map(g => g.pointId),
+    sharedPlanCases:baseline.cases.filter(sharesWholePlan).map(c => ({caseId:c.id,
+      points:c.goals.map(g => ({pointId:g.pointId, direct:g.requiredRefs, effective:goalRequiredRefs(c,g)}))})),
+    coverageGaps:baseline.coverage.filter(c => c.state === 'pending' || (c.state === 'mapped' && !c.pointIds.length)),
+    caveat:'Structure is not semantic coverage, actual human review, current readiness or authorization.' };
+}
 export async function init(projectDir:unknown){
  const target=await safePath(projectDir,{external:true});await fs.mkdir(target,{mode:0o700});const created:string[]=[];
  try{for(const name of ['cases','runs']){await fs.mkdir(path.join(target,name),{mode:0o700});created.push(name);}const example={schemaVersion:9,expectedVersion:0,previousSha256:null,project:'Synthetic example; replace before use',pointPrefix:'SAMPLE',reason:'Initial synthetic case definition; not a real execution.',sources:[],coverage:[],retiredPoints:[],changes:[],cases:[{id:'example-1',title:'Create and independently read an authorized synthetic configuration',criticalConditions:[],requiredPath:null,stepOrder:'strict',parameters:[],steps:[{id:'save',action:'Create an approved synthetic configuration and independently retrieve its values.',dependsOn:[]}],goals:[{id:'saved-values',pointId:null,title:'Saved values readback',basis:{kind:'hypothesis',source:'Synthetic example only',text:'Replace this example with the real requirement and review it before execution.',sourceRefIds:[]},expected:'The independently retrieved values match the authorized inputs.',requiredRefs:['step:save'],clarificationQuestions:['Replace the synthetic criterion before testing a real application.'],planState:'prepared',preparationGaps:[],sourceAlias:null}]}]};await writeNew(path.join(target,'cases-save-request.example.json'),json(example));return{projectDir:target,exampleRequest:path.join(target,'cases-save-request.example.json'),next:'Edit the request, save/render cases, obtain actual review, select scope, then start with an explicit binding.'};}

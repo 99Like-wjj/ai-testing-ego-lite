@@ -31,11 +31,11 @@ test('README timeline matches the stable release while retaining three previous 
     assert.ok(stable, 'README must identify its last stable release');
     const version = pkg.version.split('-')[0];
     assert.equal(versions[0], version);
-    assert.match(svg, /RELEASED|正式发布/);
+    assert.match(svg, /STABLE RELEASE|RELEASED|正式发布/);
     if (pkg.version.includes('-')) {
       assert.ok(readme.includes(pkg.version));
       assert.equal(versions[1], stable);
-      assert.match(svg, />v0\.2\.3<[^]*?(?:PENDING REVIEW|待审核)/);
+      assert.match(svg.slice(svg.indexOf('>v' + version + '<'), svg.indexOf('>v' + stable + '<')), /PENDING REVIEW|待审核/);
     } else {
       assert.equal(stable, pkg.version);
       assert.doesNotMatch(svg, /PENDING REVIEW|待审核/);
@@ -90,10 +90,10 @@ test('version history pages and diagrams list developed versions newest first, e
     const full = await fs.readFile(path.join(SOURCE_ROOT, `docs/images/version-history${suffix}.svg`), 'utf8');
     const recent = await fs.readFile(path.join(SOURCE_ROOT, `docs/images/readme-version-history${suffix}.svg`), 'utf8');
     const versions = (svg: string) => [...svg.matchAll(/>v(\d+\.\d+\.\d+)</g)].map(match => match[1]);
-    assert.deepEqual(versions(full), ['0.2.3', '0.2.2', '0.2.1', '0.1.9', '0.1.8', '0.1.7', '0.1.6', '0.1.5', '0.1.4', '0.1.3', '0.1.2']);
-    assert.deepEqual(versions(recent), ['0.2.3', '0.2.2', '0.2.1', '0.1.9']);
+    assert.deepEqual(versions(full), ['0.2.4', '0.2.3', '0.2.2', '0.2.1', '0.1.9', '0.1.8', '0.1.7', '0.1.6', '0.1.5', '0.1.4', '0.1.3', '0.1.2']);
+    assert.deepEqual(versions(recent), ['0.2.4', '0.2.3', '0.2.2', '0.2.1']);
     const page = await fs.readFile(path.join(SOURCE_ROOT, suffix ? 'docs/version-history.md' : 'docs/version-history.en.md'), 'utf8');
-    assert.deepEqual([...page.matchAll(/^## v(\d+\.\d+\.\d+)/gm)].map(match => match[1]), ['0.2.3', '0.2.2', '0.2.1', '0.1.9', '0.1.8', '0.1.7', '0.1.6', '0.1.5']);
+    assert.deepEqual([...page.matchAll(/^## v(\d+\.\d+\.\d+)/gm)].map(match => match[1]), ['0.2.4', '0.2.3', '0.2.2', '0.2.1', '0.1.9', '0.1.8', '0.1.7', '0.1.6', '0.1.5']);
     assert.match(page,/0\.1\.8.*(?:正式版本|Stable release)/);
   }
 });

@@ -11,7 +11,7 @@ test('missing assessments remain recording gaps and plan steps do not inflate go
     const f = await fixture(t), report = await check(f.runDir);
     assert.equal(report.caseCount, 2);
     assert.equal(report.goalCount, 4);
-    assert.deepEqual(report.counts, { verified: 0, violation: 0, inconclusive: 0, not_tested: 0, unassessed: 4 });
+    assert.deepEqual(report.counts, { verified: 0, violation: 0, blocked: 0, inconclusive: 0, not_tested: 0, unassessed: 4 });
     assert.equal(report.assessmentComplete, false);
     assert.deepEqual(report.cases[0]?.missingGoalIds, ['saved', 'capacity']);
     assert.ok(!('status' in report.cases[0]!));

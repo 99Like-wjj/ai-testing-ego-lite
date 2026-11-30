@@ -190,7 +190,7 @@ test('three report formats share four-state goals, preserve first attempts and d
     const f = await fixture(t), out = await report(f.run), data = await check(f.run);
     assert.deepEqual(await read(out.reportJson), data);
     assert.equal(data.schemaVersion, 9);
-    assert.deepEqual(data.counts, { verified: 0, violation: 1, inconclusive: 0, not_tested: 1, unassessed: 2 });
+    assert.deepEqual(data.counts, { verified: 0, violation: 1, blocked: 0, inconclusive: 0, not_tested: 1, unassessed: 2 });
     assert.equal(data.assessmentComplete, false);
     assert.equal(data.goalCount, 4);
     assert.equal(Object.hasOwn(at(data.cases, 0), 'status'), false);

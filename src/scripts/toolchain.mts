@@ -57,7 +57,7 @@ export async function toolInfo(root = TOOL_ROOT) {
   }
   const manifest: unknown = JSON.parse((await regularBytes(path.join(root, 'runtime-manifest.json'))).toString('utf8'));
   if (!object(manifest) || manifest.manifestVersion !== 1 || manifest.version !== TOOL_VERSION || manifest.toolRevision !== TOOL_REVISION || JSON.stringify(manifest.files) !== JSON.stringify(files)) bad('Installed runtime manifest mismatch; inspect changes before updating.');
-  return { name: TOOL_NAME, version: TOOL_VERSION, toolRevision: TOOL_REVISION, formatVersions: FORMAT_VERSIONS, networkFormatVersion: 1, regressionVersion: 2, knowledgeFormatVersion: 3,
+  return { name: TOOL_NAME, version: TOOL_VERSION, toolRevision: TOOL_REVISION, assessmentStatusVersion: 2, formatVersions: FORMAT_VERSIONS, networkFormatVersion: 1, regressionVersion: 2, knowledgeFormatVersion: 3,
     toolRoot: root, skillFile: path.join(root, 'SKILL.md'), installationIntegrity: 'verified', fileCount: Object.keys(files).length,
     fingerprint: digest(JSON.stringify(files)), files };
 }

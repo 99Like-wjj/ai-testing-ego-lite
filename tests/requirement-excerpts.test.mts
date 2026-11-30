@@ -1,8 +1,8 @@
-import test, { type TestContext } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { Window } from 'happy-dom';
+import { openReader } from './review-reader-fixture.mjs';
 import { caseOf, fixture, record, untested, writeJSON } from './goals-fixture.mjs';
 import { startSyntheticRun } from './synthetic-cases.mjs';
 import { readCasesFile, saveCases } from '../src/core/case-versions.mjs';
@@ -11,19 +11,6 @@ import { check } from '../src/core/records.mjs';
 import { report, validateReportContext, verifyReport } from '../src/report/delivery.mjs';
 import { renderCases, verifyCaseDocuments } from '../src/report/case-reader.mjs';
 
-async function openReader(t: TestContext, file: string, fragment: string) {
-  const window = new Window({ url: 'file:///synthetic/reader.html' + fragment, settings: {
-    enableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, suppressInsecureJavaScriptEnvironmentWarning: true,
-  }});
-  t.after(() => window.happyDOM.close());
-  const html = await fs.readFile(file, 'utf8');
-  const script = html.lastIndexOf('<script>');
-  assert.ok(script > 0);
-  window.document.write(html.slice(0, script) + '</body></html>');
-  window.eval(html.slice(script + '<script>'.length, html.lastIndexOf('</script>')));
-  await window.happyDOM.waitUntilComplete();
-  return window.document;
-}
 
 test('a frozen verbatim passage stays exact and appears immediately after the goal expectation', async t => {
   const run = await fixture(t, [caseOf()]);

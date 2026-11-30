@@ -1,6 +1,6 @@
-# 本地确定性工具箱（0.2.3）
+# 本地确定性工具箱（0.2.4-rc.1）
 
-ToolRoot 为实际加载的 Skill 根目录；源码先构建，再使用 .build/runtime。tool-info 核对 0.2.3 / test-writing-4、主契约 v9、regressionVersion 2、networkVersion 1 和 installationIntegrity。本地工具不调用模型，不选择业务路线或自动重试。
+ToolRoot 为实际加载的 Skill 根目录；源码先构建，再使用 .build/runtime。tool-info 核对 0.2.4-rc.1 / coverage-1、主契约 v9、regressionVersion 2、networkVersion 1 和 installationIntegrity。本地工具不调用模型，不选择业务路线或自动重试。
 
 ## 用例与范围
 
@@ -66,3 +66,9 @@ report --run-dir <RUN> --output-dir <EXISTING_EMPTY_REPORT_DIR> --delivery auto 
 verify-report --run-dir <RUN> --report-dir <REPORT_DIR> 校验三格式和附件；不是浏览器打开证明。实际打开检查正文、原图、筛选、阅读位置及历史来源。当前证据严格校验，历史缺失明确标示，不补造现场。
 
 目录移动时可显式传 report --history-locations <ABS_MAP_JSON>；格式见 schemas/history-locations.schema.json，按 runId 指定绝对目录并核对原版本/指纹。原引用保留，不自动扫描。下载 captureRoot 使用本轮 run/captures 或 note 所属 workers/<assignment>/captures，不换目录重启未知监听。
+
+## 续测与前置缺陷
+
+`progress --view remaining` 返回本轮尚无明确成败的目标、冻结准备情况、暂缓来源、缺口与复测条件。可按 case 分页，长记录用 --output-file。普通缺口可用 gapDetails[].groupKey 声明同一个资源缺口，报告只按显式标识汇总。
+
+blocked 评估填写 blockage 的 requiredDependency、unreachableAction、recoveryCondition 和非空 sources。每个来源指定本轮精确的 caseId、operationId、kind、id。kind=violation 时 id 是有证据的正式违反 goalId；kind=finding 时 id 是有当前观察和证据的 reviewed findingId。已有外部缺陷须先在本轮登记适用性及事实。缺陷不计为下游失败，修复不自动改判。串行和包导入使用相同校验。原结果留在原运行。

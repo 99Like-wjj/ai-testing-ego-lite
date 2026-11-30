@@ -9,7 +9,7 @@ test('release identity agrees across package, lockfile, Skill and current guides
   const read = (name: string) => fs.readFile(path.join(SOURCE_ROOT, name), 'utf8');
   const pkg = JSON.parse(await read('package.json'));
   const lock = JSON.parse(await read('package-lock.json'));
-  assert.equal(TOOL_VERSION, '0.2.3');
+  assert.equal(TOOL_VERSION, '0.2.4-rc.1');
   assert.equal(pkg.name, 'ai-testing-ego-lite');
   assert.equal(pkg.version, TOOL_VERSION);
   assert.equal(lock.version, TOOL_VERSION);
@@ -41,7 +41,9 @@ test('current branding is consistent without changing autonomous-testing behavio
 
 test('documentation identifies the stable release and retains candidate history', async () => {
   const read = (name: string) => fs.readFile(path.join(SOURCE_ROOT, name), 'utf8');
-  const stableVersion = TOOL_VERSION;
+  const changelog = await read('CHANGELOG.md');
+  const stableVersion = changelog.match(/^## (\d+\.\d+\.\d+) \/ .+正式版本$/m)?.[1];
+  assert.ok(stableVersion);
   for (const name of ['README.md', 'README.en.md']) {
     const text = await read(name);
     assert.doesNotMatch(text, /发布前人工审核快照|Pre-release manual review snapshot|尚未创建 Tag|no tag or Release has been created/);
@@ -55,7 +57,6 @@ test('documentation identifies the stable release and retains candidate history'
   assert.ok(english.includes(TOOL_VERSION + ' / ' + TOOL_REVISION));
   assert.ok(english.includes('The current stable version is'));
   assert.ok(english.includes('docs/v' + stableVersion + '-release-validation.md'));
-  const changelog = await read('CHANGELOG.md');
   assert.ok(changelog.includes('## ' + TOOL_VERSION + ' / ' + TOOL_REVISION));
   assert.match(changelog, /^## 0\.2\.1 \/ attachments-review-2 .*正式版本$/m);
   assert.match(changelog, /^## 0\.2\.1-rc\.1 .*开发候选，未发布$/m);

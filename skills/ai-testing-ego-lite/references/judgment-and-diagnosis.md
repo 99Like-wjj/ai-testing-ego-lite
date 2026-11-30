@@ -4,10 +4,11 @@
 
 ## 先判断目标结果，再描述原因
 
-目标结果只有 verified（已验证）、violation（发现违反）、inconclusive（无法判断）、not_tested（未测试）。AI 对冻结目标作判断，工具只校验结构、必要语义引用、证据关联和澄清限制。
+目标结果只有 verified（已验证）、violation（发现违反）、blocked（阻塞）、inconclusive（无法判断）、not_tested（未测试）。AI 对冻结目标作判断，工具只校验结构、必要语义引用、证据关联和澄清限制。
 
 - 已验证：目标所需前提与必要语义已观察，可观察预期有充分支持。点击成功、HTTP 200、按钮 enabled、助手自报完成都不能代替业务结果及必要持久化读回。
 - 发现违反：依据明确，有效执行或有效状态观察足以证明目标预期不满足。可以同时记录根因未知；无需为所有 UI 违反查明后端原因。
+- 阻塞：有证据的前置产品缺陷使原目标业务上必经的动作不可达。普通删除有合格现存数据时直接验证删除。只缺账号或测试数据且未执行，记未测试；动作已发出、结果不可判，记无法判断。上游偏差和下游阻塞分别登记，修复后实测下游再更新结论。
 - 无法判断：已经观察该目标，但前提、动作有效性、规则、结果或证据冲突仍阻止判断。指出缺的是什么，而不是笼统写“原因未知”。
 - 未测试：该目标未开展检查，说明用户暂缓、资源未具备或其他实际原因。没有 assessment 只说明记录缺失，不能据此自动填未测试。
 
@@ -41,11 +42,11 @@ assessments.display 提供 title、actual、impact、dimension；业务状态和
 
 **实际与影响**　查询遗漏了 2030-05-09 的记录 B。报告将筛选前的两条日期和筛选后的条件与列表作为取证位置。现象为边界记录缺失，根因需另有证据。
 
-verified 的 gaps 必须为空；超出该目标的范围限制放到来源 limitations、观察或判断理由，不能用“不是整个系统验收”伪装成本目标未解决缺口。若缺口实际妨碍本目标成立，则保留缺口并据事实作无法判断等四态，不为通过而搬走缺口。
+verified 的 gaps 必须为空；超出该目标的范围限制放到来源 limitations、观察或判断理由，不能用“不是整个系统验收”伪装成本目标未解决缺口。若缺口实际妨碍本目标成立，则保留缺口并据事实作无法判断等五态，不为通过而搬走缺口。
 
 例如文案检查写：“管理页显示‘任务管理’，需求指定‘已安排的任务’；当前副标题为‘…’，需求指定‘…’。这是页面文案差异；没有证据说明创建功能失败。”实际或预期副标题没有材料就明确缺失，不编造省略部分；确切文案不在冻结需求中时，不能把个人偏好当违反。用 report --context 事后整理时，readerNotes 只引用既有事实，不替换原结论。
 
-observations 记录事实、coveredRefs 和 evidenceIds；assessments 记录目标、四态、rationale、observationIds、gaps。diagnosis 可选，state 为 unknown/hypothesis/confirmed，category 为 product/agent/environment/spec/unknown。诊断文字与支持证据说明归因能确认到哪一层，不从业务状态或报错字符串自动推出。
+observations 记录事实、coveredRefs 和 evidenceIds；assessments 记录目标、五态、rationale、observationIds、gaps。diagnosis 可选，state 为 unknown/hypothesis/confirmed，category 为 product/agent/environment/spec/unknown。诊断文字与支持证据说明归因能确认到哪一层，不从业务状态或报错字符串自动推出。
 
 一个前提已核验不等于整个目标已验证；页面旧值不证明后端从未写入。相反，UI 反馈本身违反明确要求时，后来保存成功也不能抹掉该违反。对未知后端副作用只披露实际证据范围，不猜数据库状态。
 

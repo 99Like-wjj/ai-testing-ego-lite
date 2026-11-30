@@ -11,7 +11,7 @@ export type BoundedContextProjectionV1 =
         runId: string;
         resultsRevision: number;
         evidenceRevision: number;
-        view: 'summary' | 'goals' | 'point';
+        view: 'summary' | 'goals' | 'point' | 'remaining';
         caseId: string | null;
         pointId: string | null;
       };
@@ -32,9 +32,17 @@ export type BoundedContextProjectionV1 =
           truncated: boolean;
         };
         assessed: boolean;
-        status: ('verified' | 'violation' | 'inconclusive' | 'not_tested') | null;
+        status: ('verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested') | null;
         observationIds: string[];
         gapCount: number;
+        remaining?: {
+          planState: 'prepared' | 'unprepared';
+          deferred: {} | null;
+          missing: unknown[];
+          details: GapDetail[];
+          blockage: ProductPrerequisiteBlockage | null;
+          conditions: unknown[];
+        };
       }[];
       point: {
         definition: Goal;
@@ -52,6 +60,8 @@ export type BoundedContextProjectionV1 =
         contexts: ExecutionContext[];
         findings: Finding[];
         evidence: EvidenceItem[];
+        actionCoverage?: {}[];
+        blockageLinks?: {}[];
       } | null;
       unresolved: {
         caseId: string;
@@ -90,6 +100,24 @@ export type BoundedContextProjectionV1 =
       scope: {} | null;
       businessExecuted: false;
     };
+export type CommittedAssessment = {
+  goalId: string;
+  status: 'verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested';
+  rationale: string;
+  observationIds: string[];
+  gaps: string[];
+  diagnosis?: Diagnosis;
+  operationId: string;
+  revision: number;
+  recordedAt: string;
+  summary?: string;
+  phenomena?: Phenomenon[];
+  gapDetails?: GapDetail[];
+  revisionReason?: string;
+  previousOperationId?: string;
+  reproduction?: ReproductionPreparation;
+  blockage?: ProductPrerequisiteBlockage;
+};
 /**
  * Either a retained original reference, or an explicit missing/unknown original. The runtime validates action/observation/case ownership.
  */
@@ -168,6 +196,29 @@ export interface GoalCounts {
   inconclusive: number;
   not_tested: number;
   unassessed: number;
+  blocked: number;
+}
+export interface GapDetail {
+  kind: 'record' | 'evidence' | 'environment' | 'authorization' | 'requirement';
+  missing: string;
+  impact: string;
+  nextStep?: string;
+  groupKey?: string;
+}
+export interface ProductPrerequisiteBlockage {
+  requiredDependency: string;
+  unreachableAction: string;
+  recoveryCondition: string;
+  /**
+   * @minItems 1
+   */
+  sources: UpstreamDefectReference[];
+}
+export interface UpstreamDefectReference {
+  caseId: string;
+  operationId: string;
+  kind: 'violation' | 'finding';
+  id: string;
 }
 export interface Goal {
   id: string;
@@ -211,23 +262,6 @@ export interface ParameterDefinition {
   purpose: string;
   constraints: string[];
 }
-export interface CommittedAssessment {
-  goalId: string;
-  status: 'verified' | 'violation' | 'inconclusive' | 'not_tested';
-  rationale: string;
-  observationIds: string[];
-  gaps: string[];
-  diagnosis?: Diagnosis;
-  operationId: string;
-  revision: number;
-  recordedAt: string;
-  summary?: string;
-  phenomena?: Phenomenon[];
-  gapDetails?: GapDetail[];
-  revisionReason?: string;
-  previousOperationId?: string;
-  reproduction?: ReproductionPreparation;
-}
 export interface Diagnosis {
   state: 'unknown' | 'hypothesis' | 'confirmed';
   category: 'product' | 'agent' | 'environment' | 'spec' | 'unknown';
@@ -241,12 +275,6 @@ export interface Phenomenon {
   observationIds: string[];
   evidenceIds: string[];
   limitations: string[];
-}
-export interface GapDetail {
-  kind: 'record' | 'evidence' | 'environment' | 'authorization' | 'requirement';
-  missing: string;
-  impact: string;
-  nextStep?: string;
 }
 export interface ReproductionPreparation {
   preparation: string[];

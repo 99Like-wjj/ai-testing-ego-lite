@@ -47,7 +47,7 @@ query/recordIds用于查关键词或精确记录。配置只搜索id/title/summa
 
 ## 可选来源与回执
 
-knowledgeReadVersion=3；not_configured/available/partial/unavailable仅表达知识来源，不是业务四态。无可选文件或合法空集合可继续；损坏类别不当作空集合，也不拖垮独立有效资料。错项目、头损坏、格式不支持或写事务在途不返回不可信业务内容。
+knowledgeReadVersion=3；not_configured/available/partial/unavailable仅表达知识来源，不是业务五态。无可选文件或合法空集合可继续；损坏类别不当作空集合，也不拖垮独立有效资料。错项目、头损坏、格式不支持或写事务在途不返回不可信业务内容。
 
 规则保留confirmed/observed/pending及active/superseded/retired，配置不套这些状态。appliesTo原样说明适用范围；历史Check仅覆盖当时明确的入口/页面，未知捕获时间不补造。
 

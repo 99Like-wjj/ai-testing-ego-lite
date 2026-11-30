@@ -24,7 +24,7 @@ function validateFactOwnership(caseId: string, record: RecordPayload, owners: Ma
   for (const key of keys) { const prior = owners.get(key); if (prior && prior !== caseId) fail('Run fact ID belongs to a different case: ' + key); owners.set(key, caseId); }
 }
 export function countsFor(cases: readonly CheckedCase[]): Report['counts'] {
-  const counts: Report['counts'] = { verified: 0, violation: 0, inconclusive: 0, not_tested: 0, unassessed: 0 };
+  const counts: Report['counts'] = { verified: 0, violation: 0, blocked: 0, inconclusive: 0, not_tested: 0, unassessed: 0 };
   for (const c of cases) { for (const a of c.assessments) counts[a.status]++; counts.unassessed += c.missingGoalIds.length; }
   return counts;
 }
@@ -207,9 +207,32 @@ export function assertAssessmentScope(c:Case,payload:RecordPayload,binding:Regre
   if(!c.goals.some(g=>binding.selection.selectedPointIds.includes(g.pointId)))fail('Case is outside the frozen selection.');
   for(const a of payload.assessments){const g=c.goals.find(g=>g.id===a.goalId);if(!g||!binding.selection.selectedPointIds.includes(g.pointId))fail('Assessment is outside the frozen point selection: '+a.goalId);if(a.status==='verified'&&!binding.plans.some(p=>p.pointIds.includes(g.pointId)))fail('Deferred or unreviewed point cannot be verified.');}
 }
+type DefectEntry = Pick<ResultEntry, 'caseId' | 'operationId' | 'mode' | 'record'>;
+
+/** Resolve links against the same immutable run prefix used for the business assessment. */
+export function validateBlockageSources(entry: DefectEntry, prior: ReadonlyMap<string, DefectEntry>): void {
+  for (const assessment of entry.record.assessments) {
+    for (const ref of assessment.blockage?.sources ?? []) {
+      const source = ref.operationId === entry.operationId ? entry : prior.get(ref.operationId);
+      if (!source || source.caseId !== ref.caseId) fail('Unknown upstream defect operation or case: ' + ref.operationId);
+      if (ref.kind === 'violation') {
+        if (ref.caseId === entry.caseId && ref.id === assessment.goalId) fail('A blocked goal cannot be its own prerequisite defect.');
+        if (source.mode !== 'final' || !source.record.assessments.some(a => a.goalId === ref.id && a.status === 'violation')) {
+          fail('A prerequisite violation must reference an evidenced final violation in this run.');
+        }
+      } else {
+        const finding = source.record.findings?.find(f => f.id === ref.id);
+        if (!finding || finding.reviewState !== 'reviewed' || !finding.evidenceIds.length || !finding.observationIds.length) {
+          fail('A prerequisite finding must be reviewed and backed by current observations and evidence.');
+        }
+      }
+    }
+  }
+}
 export function validateResultEntries(baseline: Baseline, results: Results, evidenceById: ReadonlyMap<string, Pick<EvidenceItem, 'caseId' | 'metadata'>>, operationIds: Set<string>, binding?:RegressionBinding): CheckedCase[] {
   const factsByCase = new Map<string, ActionFacts & {findings?: Finding[];entries?: ResultEntry[]}>(), factOwners = new Map<string, string>();
   const observationsByCase = new Map<string, Observation[]>(), casesById = new Map(baseline.cases.map(c => [c.id, c]));
+  const defectEntries = new Map<string, DefectEntry>();
   let revision = 0;
   for (const entry of results.entries) {
     const c = casesById.get(entry.caseId); if (!c) fail('Unknown result case ID: ' + entry.caseId);
@@ -222,6 +245,8 @@ export function validateResultEntries(baseline: Baseline, results: Results, evid
     validateFactOwnership(c.id, entry.record, factOwners);
     const previousFacts = factsByCase.get(c.id) ?? { contexts: [], actionEvents: [] };
     validatePayloadAgainstCase(c, entry.record, prior, evidenceById, previousFacts);
+    validateBlockageSources(entry, defectEntries);
+    defectEntries.set(entry.operationId, entry);
     factsByCase.set(c.id, { findings:[...(previousFacts.findings??[]),...(entry.record.findings??[])],entries:[...(previousFacts.entries??[]),entry], contexts: [...new Map([...previousFacts.contexts, ...(entry.record.contexts ?? [])].map(c => [c.id, c])).values()], actionEvents: [...new Map([...previousFacts.actionEvents, ...(entry.record.actionEvents ?? [])].map(e => [e.id, e])).values()] });
     const merged = new Map([...prior, ...entry.record.observations].map(o => [o.id, o]));
     observationsByCase.set(c.id, [...merged.values()]); operationIds.add(entry.operationId);
@@ -345,6 +370,7 @@ export async function recordResultUnlocked(root: string, input: unknown, testHoo
   validateConversationActions(request.record,checked.conversationEvidence ?? {});
   await verifyOriginalProblems(root,baseline,c,request.record.assessments);
   const entry: ResultEntry = { operationId: request.operationId, payloadSha256, expectedRevision: request.expectedRevision, revision: results.revision + 1, recordedAt: now(), caseId: request.caseId, mode: request.mode, record: request.record };
+  if (entry.record.assessments.some(a => a.blockage)) validateBlockageSources(entry, new Map(results.entries.map(e => [e.operationId, e])));
   await atomicReplace(resultsPath, json({ schemaVersion: 9, revision: entry.revision, entries: [...results.entries, entry] }));
   if (testHooks.afterCommit) await testHooks.afterCommit();
   const receipt=resultOperationReceipt(entry, false);

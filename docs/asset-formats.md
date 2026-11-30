@@ -21,15 +21,15 @@ requiredRefs 使用 condition:id、step:id、requiredPath。points 投影保留�
 
 case-review 保存精确 casesRef、reviewNumber、pointIds、工具计算的目标指纹、意见、实际 source/sourceKind、委托来源及记录指纹。离线反馈字段不是人类身份认证。较新的修改要求不能挑旧确认绕过；未改目标可按指纹复用旧确认。
 
-start 必须接收 binding。baseline.json 保存所用用例的完整字节；run-binding.json 保存选择、执行计划引用、暂缓、审阅、参数、当前条件及父运行。manifest 的 regressionBindingFile 指向 run-binding.json，并保存其字节指纹。未选点没有本轮状态；所选但暂缓点仍须 AI 显式记录有据四态或保留缺评估。
+start 必须接收 binding。baseline.json 保存所用用例的完整字节；run-binding.json 保存选择、执行计划引用、暂缓、审阅、参数、当前条件及父运行。manifest 的 regressionBindingFile 指向 run-binding.json，并保存其字节指纹。未选点没有本轮状态；所选但暂缓点仍须 AI 显式记录有据五态或保留缺评估。
 
 parameters 的类型为 string/integer/decimal/date/object_ref/account_ref；decimal 使用十进制字符串，integer 必须安全整数。定义不解释模板，绑定不放宽业务标准。本轮条件声明有来源，工具只核对结构及可验证文件，不认证真实授权或就绪。
 
-## 事实与四态
+## 事实与五态
 
-results.entries 统一保存 contexts、actionEvents、observations、assessments、findings。final 增量更新所提交目标，attempt 仅留历史。四态为 verified、violation、inconclusive、not_tested；unassessed 是缺评估计数，不是业务状态。关键必要语义与观察/证据必须对应，动作成功不证明业务成功。
+results.entries 统一保存 contexts、actionEvents、observations、assessments、findings。final 增量更新所提交目标，attempt 仅留历史。五态为 verified、violation、inconclusive、not_tested；unassessed 是缺评估计数，不是业务状态。关键必要语义与观察/证据必须对应，动作成功不证明业务成功。
 
-observations.actions 与 evidenceLinks 保留实际输入、步骤、读回、证据用途及局限；不从计划补造现场。problemChecks 精确引用旧 finding，或原目标评估/现象，记录 reproduced/not_observed/unclear/not_checked。当前四态、原问题复现、新发现、可比性和修复归因分别表达。
+observations.actions 与 evidenceLinks 保留实际输入、步骤、读回、证据用途及局限；不从计划补造现场。problemChecks 精确引用旧 finding，或原目标评估/现象，记录 reproduced/not_observed/unclear/not_checked。当前五态、原问题复现、新发现、可比性和修复归因分别表达。
 
 evidence 原件及操作不可变留存，元数据可标 artifactRole=download_original/inspection/capture_receipt 与 deliveryRequired。不同采集身份不因字节相同而合并，历史材料不成为本轮 evidenceCatalog。
 
@@ -49,11 +49,11 @@ HTML、Markdown、JSON 同源。delivery=auto 需要下载原件或历史附件�
 
 ## 格式影响
 
-报表上下文可为一个已记录动作提供 `readerNotes.actions[].parts`。每个展示分步包含标题、结果与原动作已关联的证据。`focusAction.part` 是从 1 开始的展示位置。原运行账本、动作标识及四态作为核验来源，报告显式注明事后分步。
+报表上下文可为一个已记录动作提供 `readerNotes.actions[].parts`。每个展示分步包含标题、结果与原动作已关联的证据。`focusAction.part` 是从 1 开始的展示位置。原运行账本、动作标识及五态作为核验来源，报告显式注明事后分步。
 
 0.2.3 的目录元数据为可选 v9 字段 `grouping`。`scenes` 使用 `pointIds` 关联稳定测试点，保存草稿时可用 `{caseId, goalId}`。`modules` 在使用三级目录时存在，`sceneIds` 为所属场景引用。运行按冻结的目录展示当次选中目标。未带归组的 v9 文件使用原场景，历史报告可在上下文显式提供归组。
 
-缺陷归属为可选 `defectArea`，限定于 `violation`，取值 `frontend`、`backend`、`both` 或 `undetermined`。报告上下文的 `defectAreas` 可按本轮已有违反的测试点补充筛选值。页面将归属值用于筛选，四态、观察和证据沿原记录展示。
+缺陷归属为可选 `defectArea`，限定于 `violation`，取值 `frontend`、`backend`、`both` 或 `undetermined`。报告上下文的 `defectAreas` 可按本轮已有违反的测试点补充筛选值。页面将归属值用于筛选，五态、观察和证据沿原记录展示。
 
 0.2.3 在 v9 中增加可选的需求引文。用例 `sources` 项可带 `verbatim: {line, column}`，经 `basis.sourceRefIds` 关联到目标。`excerpt` 为带指纹 UTF-8 文件的连续原文。行和列从 1 开始，列按 Unicode 码点计数。用例保存时检查来源 SHA-256 和逐字内容。
 
@@ -61,7 +61,7 @@ HTML、Markdown、JSON 同源。delivery=auto 需要下载原件或历史附件�
 
 0.2.2 不改变主存储 v9 或交付清单 v2。HTML 的图片 ReportAsset 在 inline 中保留 data，在 bundle 中使用可选 attachmentPath（与已核验原件相同的受限相对路径），不再在 HTML 中携带普通截图 Base64。浏览器通过 img 加载本地原件，不通过 fetch；CSP 仅允许自身图片、data 和 Blob，继续禁止 connect/object/base/form。测试附件的有界 testFileDownloads 下载副本继续保留。旧 HTML 不自动改写，精确校验旧交付应使用原工具修订；新报告须另存到新目录。
 
-0.1.8-rc.2 在主v9中增加可选字段：Observation.phase记录预期/实际阶段及依据；Assessment.display记录可读标题、实际现象、影响和维度；ActionFact.inputSummary/replySummary/inputPresentation/conversations记录真实步骤输入、回复及消息引用。旧字段和业务四态不变，未填写的新信息显示缺口，不从计划推断。
+0.1.8-rc.2 在主v9中增加可选字段：Observation.phase记录预期/实际阶段及依据；Assessment.display记录可读标题、实际现象、影响和维度；ActionFact.inputSummary/replySummary/inputPresentation/conversations记录真实步骤输入、回复及消息引用。旧字段和业务五态不变，未填写的新信息显示缺口，不从计划推断。
 
 独立conversationVersion 1见schemas/conversation.schema.json和examples/conversation.example.json。每条消息声明role、format、content、presentation、completeness、state、completionBasis、sourceRefs、limitations。kind=conversation的metadata.conversationSources将局部sourceId映射到同用例原件evidenceId；contextEvidenceIds自动包含这些原件。消息逐字内容及引文校验不等于AI语义校验。源文件上限8MiB；单条正文上限262144个UTF-16代码单元；大对话由AI按明确范围拆分，不静默截断。
 
@@ -98,3 +98,5 @@ HtmlPayload增加可选testFiles投影，不新增独立附件库或业务判断
 feature-map.json直接写模块所属应用/页面和入口；rules保留完整规则/角色正文、来源与确认状态，appliesTo自然语言说明适用范围。配置是用户声明，不套规则确认状态。Source版本与SHA独立保留。
 
 知识是可选上下文。缺账号/配置不自动生成全项目准备任务；query先读摘要，read再展开详情，实际适用性由AI判断。JSON损坏与合法空集合分别说明。旧格式不兼容、不转换或自动覆盖；历史资料保留。
+
+开发版 0.2.4-rc.1 的 assessmentStatusVersion 为 2。blocked 表示已证实的前置产品缺陷使必经下游动作不可达，blockage 保留缺陷的本轮精确来源、必经关系、关键动作和恢复条件。未评估单列。剩余目标查询为 progress --view remaining。旧报告仍表达原结果。

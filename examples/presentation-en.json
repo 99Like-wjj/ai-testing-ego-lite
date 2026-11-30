@@ -1060,6 +1060,21 @@
     "；限制": "; limitations",
     "；限制：": "; limitations: ",
     "；需要准备：": "; preparation needed: ",
-    "；默认 Space": "; default Space"
+    "；默认 Space": "; default Space",
+    "前置功能缺陷": "Prerequisite defect",
+    "前置缺陷与受影响的目标": "Prerequisite defects and affected goals",
+    "前置缺陷证据": "Evidence of the prerequisite defect",
+    "复测条件": "Retest condition",
+    "尚未关联目标": "No linked goals",
+    "必经关系": "Required business dependency",
+    "无法执行的动作": "Unreachable action",
+    "未填写结构化缺口，可按需要补充缺失事实、影响及复测条件。": "No structured gap is recorded. Add the missing fact, impact and retest condition when useful.",
+    "本用例的多个目标共用整套必要步骤。请核对各目标是否确需相同前提。": "Several goals require this entire plan. Review whether all prerequisites apply to each goal.",
+    "续测清单": "Remaining goals",
+    "该动作未关联已标识的接口证据。": "No identified network evidence is linked to this action.",
+    "这个动作没有独立关联证据，请核对其观察范围。": "This action has no directly linked evidence. Check what was observed.",
+    "阻塞": "Blocked",
+    "阻塞原因": "Reason for blockage",
+    "受影响的目标": "Affected goals"
   }
 }

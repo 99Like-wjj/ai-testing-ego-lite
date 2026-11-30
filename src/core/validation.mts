@@ -5,7 +5,7 @@ export { parseContextFact } from './action-events.mjs';
 /** Parse untrusted JSON before it reaches the transaction layer. */
 import type { DefectArea, Basis, EvidenceCatalog, EvidenceItem, EvidenceOperation, EvidenceRequest, Manifest, PendingEvidence, RecordPayload, RecordRequest, ResultEntry, Results, Observation, Assessment, Diagnosis, ContextFact, ExecutionContext, ActionFact, EvidenceLink, Phenomenon, GapDetail, ReproductionPreparation, Finding, EvidenceMetadata, SourceRef, VerbatimLocation } from '../contracts/model.mjs';
 import { assertClosed, assertTimestamp, fail, nonempty, safeIdentifier } from './common.mjs';
-export const statusValues = ['verified', 'violation', 'inconclusive', 'not_tested'] as const;
+export const statusValues = ['verified', 'violation', 'blocked', 'inconclusive', 'not_tested'] as const;
 export const causeValues = ['product', 'agent', 'environment', 'spec', 'unknown'] as const;
 export const kindValues = ['screenshot', 'dom', 'tool_receipt', 'log', 'other', 'conversation'] as const;
 export function oneOf<const T extends readonly string[]>(value: unknown, values: T, label: string): T[number] {
@@ -81,15 +81,29 @@ export function parseProblemCheck(value:unknown):NonNullable<Assessment['problem
 export function parseDefectArea(value: unknown): DefectArea {
   return oneOf(value, ['frontend', 'backend', 'both', 'undetermined'], 'defect area');
 }
+function parseBlockage(value: unknown): NonNullable<Assessment['blockage']> {
+  assertClosed(value, ['requiredDependency', 'unreachableAction', 'recoveryCondition', 'sources'], 'product prerequisite blockage');
+  const sources = arrayValue(value.sources, 'upstream defects').map(source => {
+    assertClosed(source, ['caseId', 'operationId', 'kind', 'id'], 'upstream defect');
+    return { caseId: safeIdentifier(source.caseId), operationId: safeIdentifier(source.operationId),
+      kind: oneOf(source.kind, ['violation', 'finding'], 'upstream defect type'), id: safeIdentifier(source.id) };
+  });
+  if (!sources.length || new Set(sources.map(source => JSON.stringify(source))).size !== sources.length) fail('Blocked goals require distinct upstream defect references.');
+  return { requiredDependency: textValue(value.requiredDependency, 'mandatory business dependency'),
+    unreachableAction: textValue(value.unreachableAction, 'unreachable downstream action'),
+    recoveryCondition: textValue(value.recoveryCondition, 'retest condition'), sources };
+}
 export function parseAssessment(value: unknown): Assessment {
-  assertClosed(value, ['goalId', 'status', 'rationale', 'observationIds', 'gaps', 'diagnosis', 'summary', 'phenomena', 'gapDetails', 'revisionReason', 'previousOperationId', 'reproduction', 'problemChecks', 'display', 'defectArea'], 'assessment');
+  assertClosed(value, ['goalId', 'status', 'rationale', 'observationIds', 'gaps', 'diagnosis', 'summary', 'phenomena', 'gapDetails', 'revisionReason', 'previousOperationId', 'reproduction', 'problemChecks', 'display', 'defectArea', 'blockage'], 'assessment');
   const phenomena = value.phenomena === undefined ? undefined : arrayValue(value.phenomena, 'phenomena').map(parsePhenomenon);
   if (phenomena && new Set(phenomena.map(p => p.id)).size !== phenomena.length) fail('Duplicate phenomenon ID in assessment.');
   if (value.previousOperationId !== undefined && value.revisionReason === undefined) fail('An assessment revision reference requires a reason.');
   const status = oneOf(value.status, statusValues, 'goal status');
+  if ((status === 'blocked') !== (value.blockage !== undefined)) fail('Only a blocked assessment requires a product prerequisite blockage.');
+  const blockage = value.blockage === undefined ? undefined : parseBlockage(value.blockage);
   const defectArea = value.defectArea === undefined ? undefined : parseDefectArea(value.defectArea);
   if (defectArea && status !== 'violation') fail('A defect area requires a violation assessment.');
-  return { goalId: safeIdentifier(value.goalId, 'goal ID'), status, ...(defectArea ? { defectArea } : {}), rationale: textValue(value.rationale, 'assessment rationale'), observationIds: uniqueStrings(value.observationIds, 'observationIds', true), gaps: strings(value.gaps, 'assessment gaps'), ...(value.problemChecks === undefined ? {} : {problemChecks: arrayValue(value.problemChecks,'problem checks').map(parseProblemCheck)}), ...(value.diagnosis === undefined ? {} : { diagnosis: parseDiagnosis(value.diagnosis) }),
+  return { goalId: safeIdentifier(value.goalId, 'goal ID'), status, ...(blockage ? { blockage } : {}), ...(defectArea ? { defectArea } : {}), rationale: textValue(value.rationale, 'assessment rationale'), observationIds: uniqueStrings(value.observationIds, 'observationIds', true), gaps: strings(value.gaps, 'assessment gaps'), ...(value.problemChecks === undefined ? {} : {problemChecks: arrayValue(value.problemChecks,'problem checks').map(parseProblemCheck)}), ...(value.diagnosis === undefined ? {} : { diagnosis: parseDiagnosis(value.diagnosis) }),
     ...(value.summary === undefined ? {} : { summary: textValue(value.summary, 'assessment summary') }), ...(phenomena ? { phenomena } : {}),
     ...(value.gapDetails === undefined ? {} : { gapDetails: arrayValue(value.gapDetails, 'gap details').map(parseGapDetail) }),
     ...(value.revisionReason === undefined ? {} : { revisionReason: textValue(value.revisionReason, 'revision reason') }),
@@ -193,8 +207,8 @@ export function parsePhenomenon(value: unknown): Phenomenon {
   return { id: safeIdentifier(value.id, 'phenomenon ID'), title: textValue(value.title, 'phenomenon title'), actual: textValue(value.actual, 'phenomenon actual'), observationIds: uniqueStrings(value.observationIds, 'phenomenon observations', true), evidenceIds: uniqueStrings(value.evidenceIds, 'phenomenon evidence', true), limitations: strings(value.limitations, 'phenomenon limitations') };
 }
 export function parseGapDetail(value: unknown): GapDetail {
-  assertClosed(value, ['kind', 'missing', 'impact', 'nextStep'], 'gap detail');
-  return { kind: oneOf(value.kind, ['record', 'evidence', 'environment', 'authorization', 'requirement'], 'gap kind'), missing: textValue(value.missing, 'missing fact'), impact: textValue(value.impact, 'gap impact'), ...(value.nextStep === undefined ? {} : { nextStep: textValue(value.nextStep, 'gap next step') }) };
+  assertClosed(value, ['kind', 'missing', 'impact', 'nextStep', 'groupKey'], 'gap detail');
+  return { kind: oneOf(value.kind, ['record', 'evidence', 'environment', 'authorization', 'requirement'], 'gap kind'), missing: textValue(value.missing, 'missing fact'), impact: textValue(value.impact, 'gap impact'), ...(value.groupKey === undefined ? {} : { groupKey: safeIdentifier(value.groupKey, 'shared gap key') }), ...(value.nextStep === undefined ? {} : { nextStep: textValue(value.nextStep, 'gap next step') }) };
 }
 export function parseReproduction(value: unknown): ReproductionPreparation {
   assertClosed(value, ['preparation', 'limitations', 'objectState', 'repeatability'], 'reproduction preparation');

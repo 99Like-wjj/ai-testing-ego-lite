@@ -26,7 +26,7 @@ Whole case versions, adjacent actual reviews and separate runs are the persisten
 
 regression/selection computes points/status/full and declared dependencies. binding freezes scope, applicable review, current conditions, parameters and exact historical references. The complete baseline bytes remain separate from execution-plan references. sources reads exact result prefixes; compare records differences without repair attribution.
 
-core/records and execution packets share immutable observations, action/context facts, findings, original-problem checks and four-state goals. Unselected goals have no current status; missing assessments are record gaps. Hosts own real worker identity and lifecycle, not a local permission sandbox.
+core/records and execution packets share immutable observations, action/context facts, findings, original-problem checks and five-state goals. Unselected goals have no current status; missing assessments are record gaps. Hosts own real worker identity and lifecycle, not a local permission sandbox.
 
 ego-helpers/download composes official Ego events and saveAs in the same SDK round. Explicit downloads-manager reconciliation is a version-specific fallback. An existing execution note tracks one active/unknown run capture; clocks do not clear it. files/inspect reads bounded files in a separate process and never decides business success.
 

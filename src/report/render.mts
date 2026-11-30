@@ -6,6 +6,7 @@ import { modelDisplay, modelHeader } from './model-display.mjs';
 import { scopeLabel } from './scope-label.mjs';
 import type { RegressionBinding } from '../regression/binding.mjs';
 import type { Report, HtmlPayload } from '../contracts/model.mjs';
+import { blockageIndex } from '../contracts/coverage.mjs';
 import { caseGoals, goalDistribution, labels } from './execution-view.mjs';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -89,6 +90,10 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
         lines.push('');
       }
       for (const phenomenon of a.phenomena ?? []) lines.push(u('#### 现象：') + escape(phenomenon.title), '', escape(phenomenon.actual), '', u('观察：') + escape(phenomenon.observationIds.join(', ')), '', u('证据：') + escape(phenomenon.evidenceIds.join(', ')), '', u('局限：') + escape(phenomenon.limitations.join('；') || u('未列出')), '');
+      if (a.blockage) {
+        lines.push(u('前置功能缺陷'), escape(a.blockage.requiredDependency), u('无法执行的动作') + ' · ' + escape(a.blockage.unreachableAction),
+          u('复测条件') + ' · ' + escape(a.blockage.recoveryCondition), ...a.blockage.sources.map(s=>'- '+escape([s.caseId,s.operationId,s.kind,s.id].join(' / '))), '');
+      }
       for (const gap of a.gapDetails ?? []) lines.push(u('- 缺口（') + gap.kind + '）：' + escape(gap.missing) + u('；影响：') + escape(gap.impact) + (gap.nextStep ? u('；后续所需：') + escape(gap.nextStep) : ''));
       if (a.reproduction) lines.push(u('#### 根据记录整理的复现准备'), '', ...a.reproduction.preparation.map(value => '- ' + escape(value)), '', u('对象现状：') + escape(a.reproduction.objectState), '', u('重复观察：') + escape(a.reproduction.repeatability), '', u('局限：') + escape(a.reproduction.limitations.join('；') || u('未列出')), '');
       const note = report.context?.goalNotes?.find(n => n.caseId === c.id && n.goalId === g.id);
@@ -199,6 +204,9 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
     for(const source of view.sources)lines.push(u('- 来源 ')+escape(source.sourceId+'：'+source.label+'；SHA256 '+source.sha256+(source.evidenceId?u('；证据 ')+source.evidenceId:'')));
     lines.push('',escape(view.limitations.join('；')),'');
   }
+  const impacts = blockageIndex(report.cases);
+  if (impacts.size) lines.push(u('前置缺陷与受影响的目标'), ...[...impacts.values()].map(link =>
+    '- ' + escape(link.title + ' · ' + link.source.operationId) + ' → ' + escape(link.affected.map(p=>p.pointId).join(', ')) + ' · ' + escape(link.evidenceIds.join(', '))));
   return lines.join('\n') + '\n';
 }
 

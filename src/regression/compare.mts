@@ -19,7 +19,7 @@ export async function compareRuns({request:value}:{request:unknown}):Promise<Reg
  };const ld=dims(a,l),rd=dims(b,r);return{pointId,left:a,right:b,differences:Object.keys(ld).map(aspect=>({aspect,changed:canonical(ld[aspect as keyof typeof ld])!==canonical(rd[aspect as keyof typeof rd]),left:ld[aspect as keyof typeof ld],right:rd[aspect as keyof typeof rd]})),comparability:declaration};});
  const body={regressionVersion:2 as const,left:{...left,runDir:l.runDir},right:{...right,runDir:r.runDir},rows,unmapped:{left:all.filter(id=>!pointIds.includes(id)&&pointDetails(l,id)?.selected),right:all.filter(id=>!pointIds.includes(id)&&pointDetails(r,id)?.selected)},caveat:'A deterministic comparison is not a repair attribution. Status, original-problem recurrence, new findings and AI comparability are separate. Unselected points have no current verdict; historical evidence keeps its source run and collection identity.'};return{...body,contentSha256:canonicalHash(body)};
 }
-const label=(d:ReturnType<typeof pointDetails>)=>!d?'范围中不存在':!d.selected?'本轮未选中':d.status===null?'缺少评估':({verified:'已验证',violation:'发现违反',inconclusive:'无法判断',not_tested:'未测试'})[d.status];
+const label=(d:ReturnType<typeof pointDetails>)=>!d?'范围中不存在':!d.selected?'本轮未选中':d.status===null?'缺少评估':({verified:'已验证',violation:'发现违反',blocked:'阻塞',inconclusive:'无法判断',not_tested:'未测试'})[d.status];
 const esc=(s:unknown)=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export async function writeComparison({outputDir,comparison}:{outputDir:unknown;comparison:RegressionComparison}) {
  const {contentSha256,...body}=comparison;if(canonicalHash(body)!==contentSha256)fail('Comparison fingerprint mismatch.');

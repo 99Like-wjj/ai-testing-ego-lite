@@ -1,5 +1,23 @@
 /* Generated from schemas; run npm run contracts:write. Runtime validation is still required. */
 
+export type CommittedAssessment = {
+  goalId: string;
+  status: 'verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested';
+  rationale: string;
+  observationIds: string[];
+  gaps: string[];
+  diagnosis?: Diagnosis;
+  operationId: string;
+  revision: number;
+  recordedAt: string;
+  summary?: string;
+  phenomena?: Phenomenon[];
+  gapDetails?: GapDetail[];
+  revisionReason?: string;
+  previousOperationId?: string;
+  reproduction?: ReproductionPreparation;
+  blockage?: ProductPrerequisiteBlockage;
+};
 /**
  * Either a retained original reference, or an explicit missing/unknown original. The runtime validates action/observation/case ownership.
  */
@@ -113,7 +131,7 @@ export interface RetainedReportHistoryV1 {
       title: string;
       expected: string;
       selected: boolean;
-      status: ('verified' | 'violation' | 'inconclusive' | 'not_tested') | null;
+      status: ('verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested') | null;
       rationale: string | null;
       gaps: string[];
       definitionSha256: string | null;
@@ -157,23 +175,6 @@ export interface Run {
   resultsRevision: number;
   resultsSha256: string;
 }
-export interface CommittedAssessment {
-  goalId: string;
-  status: 'verified' | 'violation' | 'inconclusive' | 'not_tested';
-  rationale: string;
-  observationIds: string[];
-  gaps: string[];
-  diagnosis?: Diagnosis;
-  operationId: string;
-  revision: number;
-  recordedAt: string;
-  summary?: string;
-  phenomena?: Phenomenon[];
-  gapDetails?: GapDetail[];
-  revisionReason?: string;
-  previousOperationId?: string;
-  reproduction?: ReproductionPreparation;
-}
 export interface Diagnosis {
   state: 'unknown' | 'hypothesis' | 'confirmed';
   category: 'product' | 'agent' | 'environment' | 'spec' | 'unknown';
@@ -193,12 +194,28 @@ export interface GapDetail {
   missing: string;
   impact: string;
   nextStep?: string;
+  groupKey?: string;
 }
 export interface ReproductionPreparation {
   preparation: string[];
   limitations: string[];
   objectState: string;
   repeatability: string;
+}
+export interface ProductPrerequisiteBlockage {
+  requiredDependency: string;
+  unreachableAction: string;
+  recoveryCondition: string;
+  /**
+   * @minItems 1
+   */
+  sources: UpstreamDefectReference[];
+}
+export interface UpstreamDefectReference {
+  caseId: string;
+  operationId: string;
+  kind: 'violation' | 'finding';
+  id: string;
 }
 export interface Observation {
   id: string;

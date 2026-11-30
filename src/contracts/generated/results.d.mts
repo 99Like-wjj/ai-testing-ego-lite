@@ -11,6 +11,30 @@ export type ActualTestFileUse = {
   name?: string;
   unavailableReason?: string;
 };
+export type Assessment = {
+  goalId: string;
+  status: 'verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested';
+  rationale: string;
+  observationIds: string[];
+  gaps: string[];
+  defectArea?: DefectArea;
+  diagnosis?: Diagnosis;
+  summary?: string;
+  phenomena?: Phenomenon[];
+  gapDetails?: GapDetail[];
+  revisionReason?: string;
+  previousOperationId?: string;
+  reproduction?: ReproductionPreparation;
+  problemChecks?: {
+    source: OriginalProblemReference;
+    state: 'reproduced' | 'not_observed' | 'unclear' | 'not_checked';
+    rationale: string;
+    observationIds: string[];
+    gaps: string[];
+  }[];
+  display?: ReadingPresentation;
+  blockage?: ProductPrerequisiteBlockage;
+};
 export type DefectArea = 'frontend' | 'backend' | 'both' | 'undetermined';
 export type OriginalProblemReference = {
   [k: string]: unknown;
@@ -151,29 +175,6 @@ export interface ObservationPhase {
   observed: 'before' | 'during' | 'after' | 'static' | 'unknown';
   basis: string;
 }
-export interface Assessment {
-  goalId: string;
-  status: 'verified' | 'violation' | 'inconclusive' | 'not_tested';
-  rationale: string;
-  observationIds: string[];
-  gaps: string[];
-  defectArea?: DefectArea;
-  diagnosis?: Diagnosis;
-  summary?: string;
-  phenomena?: Phenomenon[];
-  gapDetails?: GapDetail[];
-  revisionReason?: string;
-  previousOperationId?: string;
-  reproduction?: ReproductionPreparation;
-  problemChecks?: {
-    source: OriginalProblemReference;
-    state: 'reproduced' | 'not_observed' | 'unclear' | 'not_checked';
-    rationale: string;
-    observationIds: string[];
-    gaps: string[];
-  }[];
-  display?: ReadingPresentation;
-}
 export interface Diagnosis {
   state: 'unknown' | 'hypothesis' | 'confirmed';
   category: 'product' | 'agent' | 'environment' | 'spec' | 'unknown';
@@ -193,6 +194,7 @@ export interface GapDetail {
   missing: string;
   impact: string;
   nextStep?: string;
+  groupKey?: string;
 }
 export interface ReproductionPreparation {
   preparation: string[];
@@ -205,6 +207,21 @@ export interface ReadingPresentation {
   actual: string;
   impact: string;
   dimension: 'business' | 'interaction' | 'wording' | 'content' | 'presentation';
+}
+export interface ProductPrerequisiteBlockage {
+  requiredDependency: string;
+  unreachableAction: string;
+  recoveryCondition: string;
+  /**
+   * @minItems 1
+   */
+  sources: UpstreamDefectReference[];
+}
+export interface UpstreamDefectReference {
+  caseId: string;
+  operationId: string;
+  kind: 'violation' | 'finding';
+  id: string;
 }
 export interface ExecutionContext {
   id: string;

@@ -4,7 +4,11 @@
 
 The AI interprets goals and judges business outcomes, Ego operates the browser, and local tools retain evidence and deliver reports.
 
-![Newest first: stable 0.2.3, followed by 0.2.2 through 0.1.2; capability illustration only.](images/version-history.png)
+![Newest first: development 0.2.4 and stable 0.2.3, followed by 0.2.2 through 0.1.2; capability illustration only.](images/version-history.png)
+
+## v0.2.4 · Coverage and prerequisite defects (development)
+
+0.2.4-rc.1 adds blocked assessments, evidence links, outstanding goals and dependency review.
 
 ## v0.2.3 · Case and report reading (Stable release)
 

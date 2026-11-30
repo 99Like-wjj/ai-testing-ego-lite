@@ -26,7 +26,9 @@ export interface CLIRecordResponseV1 {
         | 'defect_title_repeats_goal'
         | 'phase_mismatch'
         | 'missing_input_summary'
-        | 'missing_reply_summary';
+        | 'missing_reply_summary'
+        | 'unstructured_gap'
+        | 'action_without_evidence';
       observationId: string | null;
       actionId: string | null;
     }[];

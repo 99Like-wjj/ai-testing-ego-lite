@@ -42,7 +42,7 @@ export type ReportContext = RetrospectiveReportContextV9NoBusinessExecution;
 export type ReaderNote = NonNullable<ReportContext['readerNotes']>[number];
 export type CommittedAssessment = Assessment & Pick<ResultEntry, 'operationId' | 'revision' | 'recordedAt'>;
 export type CheckedCase = Case & { assessments: CommittedAssessment[]; observations: Observation[]; contexts: ExecutionContext[]; findings: Finding[]; actionEvents: ActionEvent[]; entries: ResultEntry[]; missingGoalIds: string[] };
-export interface Counts { verified: number; violation: number; inconclusive: number; not_tested: number; unassessed: number }
+export interface Counts { verified: number; violation: number; blocked: number; inconclusive: number; not_tested: number; unassessed: number }
 export type ReportHistory=RetainedReportHistoryV1;
 export type HistoryRunRef=ReportHistory['roots'][number];
 export type HistoryPoint=ReportHistory['nodes'][number]['points'][number];

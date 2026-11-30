@@ -86,7 +86,7 @@ export async function main(argv: readonly string[]): Promise<unknown> {
        node ABS_TOOL_ROOT/scripts/ego.mjs start --project-dir ABS --cases ABS --output-dir ABS [--execution-config ABS_JSON] [--max-parallel-cases N] --binding ABS_JSON
        node ABS_TOOL_ROOT/scripts/ego.mjs evidence-add --run-dir ABS --request ABS_JSON
        node ABS_TOOL_ROOT/scripts/ego.mjs record --run-dir ABS --request ABS_JSON [--feedback summary|none]
-       node ABS_TOOL_ROOT/scripts/ego.mjs progress --run-dir ABS [--view summary|goals|point] [--case-id ID] [--point-id ID] [--offset N] [--limit N] [--max-bytes N] [--expected-results-revision N] [--output-file ABS_NEW_JSON]
+       node ABS_TOOL_ROOT/scripts/ego.mjs progress --run-dir ABS [--view summary|goals|remaining|point] [--case-id ID] [--point-id ID] [--offset N] [--limit N] [--max-bytes N] [--expected-results-revision N] [--output-file ABS_NEW_JSON]
        node ABS_TOOL_ROOT/scripts/ego.mjs usage summarize --request ABS_JSON [--output-file ABS_NEW_JSON]
        node ABS_TOOL_ROOT/scripts/ego.mjs check --run-dir ABS
        node ABS_TOOL_ROOT/scripts/ego.mjs report --run-dir ABS [--output-dir ABS_EXISTING_DIR] [--context ABS_JSON] [--presentation ABS_JSON] [--history-locations ABS_MAP_JSON] [--delivery auto|inline|bundle] [--allow-missing-screenshots true|false]
@@ -99,7 +99,7 @@ export async function main(argv: readonly string[]): Promise<unknown> {
        node ABS_TOOL_ROOT/scripts/ego.mjs network query --run-dir ABS --request ABS_JSON [--output-file ABS_NEW_JSON]
        node ABS_TOOL_ROOT/scripts/ego.mjs network export --run-dir ABS --request ABS_JSON --output-file ABS_NEW_JSON
        node ABS_TOOL_ROOT/scripts/ego.mjs network stop --run-dir ABS [--capture-id ID]
-       node ABS_TOOL_ROOT/scripts/ego.mjs regression context --run-dir ABS [--results-revision N] [--view summary|goals|point|full] [--case-id ID] [--point-id ID] [--offset N] [--limit N] [--max-bytes N] [--expected-results-revision N] [--output-file ABS_NEW_JSON]
+       node ABS_TOOL_ROOT/scripts/ego.mjs regression context --run-dir ABS [--results-revision N] [--view summary|goals|remaining|point|full] [--case-id ID] [--point-id ID] [--offset N] [--limit N] [--max-bytes N] [--expected-results-revision N] [--output-file ABS_NEW_JSON]
        node ABS_TOOL_ROOT/scripts/ego.mjs regression select --request ABS_JSON [--output-file ABS_NEW_JSON]
        node ABS_TOOL_ROOT/scripts/ego.mjs regression compare --request ABS_JSON [--output-dir ABS_NEW_DIRECTORY]
 Regression contracts use regressionVersion 2. Cases retain stable goal pointIds in whole-file versions. start requires a frozen selection, actual case review and current declarations. History never becomes current evidence or authorization.

@@ -7,6 +7,8 @@
 
 **An AI Testing Skill built on Ego Lite.** For first launches, new features and regression, using existing cases or cases generated from requirements.
 
+The development build identifies as **0.2.4-rc.1 / coverage-1**. It adds evidenced prerequisite blockers, a remaining-goals view and case dependency hints. The published release below is v0.2.3.
+
 ## Companion tool: project knowledge maintenance
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) creates and updates project knowledge. Ego reads, queries and uses that independent asset during testing through shared **knowledge format v3**; the maintenance Skill is not a runtime query proxy. The maintenance repository is now public and can be accessed directly. Real project materials and generated knowledge must still remain in private directories outside source repositories.
@@ -33,18 +35,19 @@ The current stable version is **0.2.3 / test-writing-4**. Download the full inst
 
 ## Version evolution
 
-![Stable 0.2.3, followed by 0.2.2, 0.2.1 and 0.1.9; illustration only.](docs/images/readme-version-history.png)
+![Development 0.2.4, followed by stable 0.2.3, 0.2.2 and 0.2.1; illustration only.](docs/images/readme-version-history.png)
 
 The README shows the latest version and three earlier versions. See the [full version history](docs/version-history.en.md).
 
-## What changed in 0.2.3
+## What changed in 0.2.4
 
-- **Find cases faster.** Single-module requirements use scene → case; multiple independent modules may add a module level. Overview, review, and reports follow the saved grouping without changing case IDs or acceptance goals.
-- **Compare evidence with requirements.** Source-located excerpts can appear beneath the expectation; the tool verifies excerpt locations and document fingerprints. Results describe the actual input, action, observation, and basis for the verdict.
-- **Investigate results in context.** Actual steps sit beside selected evidence. Conversation entry points group retained tasks and link to associated messages. Retained requests, responses, and stream events can be read together. Issue ownership is a filter, not a verdict.
-- **Preserve past reports.** Storage remains v9, knowledge v3, regression v2 and deliveryVersion 2. Existing HTML is not rewritten automatically. Inline and bundle delivery retain the four verdicts and evidence links. Reports use the user’s language and preserve sourced model and reasoning effort for generation and execution without guessing. See [language and model provenance](skills/ai-testing-ego-lite/references/report-language-model.md).
+The development candidate helps the AI choose valuable tests while preserving necessary business dependencies and evidence.
 
-[Release notes (Chinese)](docs/v0.2.3-release-notes.md) · [Report reader illustration](docs/images/result-specimen.png) · [Design and scope](docs/v0.2.3-report-reading-design.md) · [Validation scope](docs/testing.en.md)
+- Blocked goals link an unreachable action and its required dependency to an evidenced prerequisite violation or reviewed finding in the same run. Reports identify affected goals and retest conditions.
+- Case review exposes source coverage and direct and transitive prerequisites. Shared whole plans prompt a review without prescribing a business route.
+- Use `progress --view remaining` for deferred and unresolved goals. Steps retain linked screenshots, network observations, dialogue and original files. Reports retain the user's language and [model and reasoning effort provenance](skills/ai-testing-ego-lite/references/report-language-model.md).
+
+Storage v9, knowledge v3, regression v2 and deliveryVersion 2 remain in use. New assessment fields require the updated reader and writer. The previous stable [release notes](docs/v0.2.3-release-notes.md), [reader illustration](docs/images/result-specimen.png), [design](docs/v0.2.3-report-reading-design.md) and [validation scope](docs/testing.en.md) remain available.
 
 ## Cases, evidence and delivery
 
@@ -103,7 +106,7 @@ Identities, URLs, paths and related identifiers are redacted. Original full-reso
 
 ## Quick start on Windows
 
-This source example targets the 0.2.3 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
+This source example targets the 0.2.4-rc.1 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
 
 Download the full installation package, SHA-256 checksums and release notes from [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3). GitHub-generated Source code archives are not full installation packages.
 
@@ -115,7 +118,7 @@ From the confirmed source root:
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.3 --expect-revision test-writing-4
+node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-1
 $LocalRoot = Join-Path $env:LOCALAPPDATA 'EgoLiteTest'
 New-Item -ItemType Directory -Force -Path $LocalRoot | Out-Null
 $Project = Join-Path $LocalRoot ('project-' + [guid]::NewGuid().ToString('N'))

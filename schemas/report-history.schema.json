@@ -84,6 +84,7 @@
                       "enum": [
                         "verified",
                         "violation",
+                        "blocked",
                         "inconclusive",
                         "not_tested"
                       ]

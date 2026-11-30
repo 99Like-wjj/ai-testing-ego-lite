@@ -8,7 +8,7 @@ import type { ExecutionLedger, ExecutionRequest, ImportState, Receipt, Operation
 import { assignmentId } from '../contracts/ids.mjs';
 import { canonicalHash, fail, hash, inside, now, readJSON, safePath } from '../core/common.mjs';
 import { parseCatalog, parseResults } from '../core/validation.mjs';
-import { assertAssessmentScope, checkUnlocked, registerEvidenceUnlocked, recordResultUnlocked, evidenceOperationReceipt } from '../core/records.mjs';
+import { validateBlockageSources, assertAssessmentScope, checkUnlocked, registerEvidenceUnlocked, recordResultUnlocked, evidenceOperationReceipt } from '../core/records.mjs';
 import type { RegressionBinding } from '../regression/binding.mjs';
 import { assignment, checkpoint } from './ledger.mjs';
 import { referencePath } from '../core/file-integrity.mjs';
@@ -30,6 +30,11 @@ export async function importPacket(root: string, ledger: ExecutionLedger, cases:
   assertAssessmentScope(c, request.review.record ?? packet.record, checked.regressionBinding as RegressionBinding);
   await verifyPacketFiles(root, a, packet);
   const mode = request.review.mode ?? packet.mode, record = request.review.record ?? packet.record;
+  const prefix = 'imp-' + canonicalHash({ runId: ledger.runId, operationId: request.operationId }).slice(0, 32);
+  if (record.assessments.some(goal => goal.blockage)) {
+    const entries = checked.cases.flatMap(item => item.entries);
+    validateBlockageSources({ caseId: c.id, operationId: prefix + '-result', mode, record }, new Map(entries.map(e => [e.operationId, e])));
+  }
   if (mode === 'final' && ledger.assignments.slice(ledger.assignments.indexOf(a) + 1).some(later => later.caseId === a.caseId)) fail('A stale assignment cannot replace a newer case final. Preserve it or explicitly review it as an attempt.');
   if (journal) {
     if (journal.packetSha256 !== packetSha256 || journal.packetFile !== relative || journal.packetId !== packet.packetId || journal.phase === 'superseded') fail('Immutable import input changed or was superseded.');
@@ -57,7 +62,6 @@ export async function importPacket(root: string, ledger: ExecutionLedger, cases:
     await checkpoint(root, ledger, { operationId: request.operationId, kind: 'import-prepared', reason: request.reason, assignmentId: a.id });
     if (hooks.afterPreparation) await hooks.afterPreparation();
   }
-  const prefix = 'imp-' + canonicalHash({ runId: ledger.runId, operationId: request.operationId }).slice(0, 32);
   const evidenceId = (key: string): string => { const receipt = journal.evidenceJobs.find(job => job.key === key)?.receipt; if (!receipt) fail('Evidence has not committed: ' + key); return receipt.evidenceId; };
   for (const item of orderedEvidence(packet.evidence)) {
     const i=packet.evidence.indexOf(item);

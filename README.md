@@ -6,6 +6,8 @@
 
 **面向 Web 应用的 AI Testing Skill。** AI 自主分析需求、设计用例、通过 Ego Lite 执行并依据真实证据判断结果，支持新功能与已有功能回归。
 
+开发分支运行身份为 **0.2.4-rc.1 / coverage-1**，新增前置产品缺陷阻塞、续测查询及目标依赖提示。下文正式发行记录仍对应 v0.2.3。
+
 ## 配套工具：项目知识库维护 Skill
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) 负责创建、维护和更新项目知识库。本仓库负责在测试时按需读取、查询和使用知识，二者通过独立的**项目知识格式 v3**协作，而不是相互代理调用。维护仓库现已公开，可直接访问。真实项目资料与生成的知识库仍须保存在源码仓库外的私有目录。
@@ -32,18 +34,19 @@
 
 ## 版本演变
 
-![0.2.3 正式版，其后为 0.2.2、0.2.1、0.1.9；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
+![0.2.4 开发版，其后为 0.2.3、0.2.2、0.2.1；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
 
 图中保留最新版本与前三个历史版本；完整记录见[版本演变](docs/version-history.md)。
 
-## 0.2.3 做了什么
+## 0.2.4 做了什么
 
-- **用例更好找。** 单模块用「场景 → 用例」；涉及多个独立模块时可增加模块层。用例总览、评审与报告按登记的目录归组，不改变原用例编号或验收目标。
-- **需求与结论便于对照。** 预期下方可展示带来源位置的需求原文；工具验证引文位置和文档指纹。结果说明围绕实际输入、动作、现象和判定依据。
-- **报告更容易排查。** 实际步骤与所选证据相邻；对话入口按真实任务分组，可定位到步骤关联的消息；留存的请求、响应和流事件可合并阅读。缺陷归属仅用于筛选，不替代结论。
-- **旧报告保留。** 主存储 v9、知识 v3、回归 v2、交付清单 deliveryVersion 2 不变；旧 HTML 不自动重写。报告仍支持 inline 单文件和 bundle 原件附件，并保留四态、证据关联；报告跟随用户语言，两阶段的模型与思考等级保留来源，未知不补造。详见[语言与模型来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
+当前开发候选版按原目标的必要前提、阶段和真实证据选择测试范围，允许交付可信的未完成目标。
 
-[发版说明](docs/v0.2.3-release-notes.md) · [报告示意图（非实测截图）](docs/images/result-specimen.zh-CN.png) · [设计与范围](docs/v0.2.3-report-reading-design.md) · [验证范围](docs/testing.md)
+- 新增目标状态「阻塞」。入账时须说明业务必经关系、不可达动作及恢复条件，指向当前运行已登记的前置违反或有证据的已评审缺陷。报告可查看受影响的目标和首次证据。
+- 在用例审阅页查看来源覆盖及直接、间接的必要步骤。多个目标依赖整套计划时提示复核，AI 决定业务上是否需要拆分。
+- 使用 `progress --view remaining` 查看暂缓、条件与缺口。动作、截图、接口、对话及下载原件按实际关联显示。报告继续使用用户的语言，保留[模型与思考等级来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
+
+主存储 v9、知识 v3、回归 v2、deliveryVersion 2。新增评估字段须由新版读写。上一正式版的[发布说明](docs/v0.2.3-release-notes.md)、[阅读器示意](docs/images/result-specimen.zh-CN.png)、[设计](docs/v0.2.3-report-reading-design.md)和[验证范围](docs/testing.md)留在仓库。
 
 ## 用例与证据
 
@@ -102,7 +105,7 @@
 
 ## Windows 快速开始
 
-本节源码示例针对 v0.2.3 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
+本节源码示例针对 v0.2.4-rc.1 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
 
 完整安装包、SHA-256 校验值与发布说明见 [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
 
@@ -114,7 +117,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.3 --expect-revision test-writing-4
+node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-1
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：

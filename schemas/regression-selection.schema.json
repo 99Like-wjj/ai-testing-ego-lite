@@ -74,6 +74,7 @@
         "enum": [
           "verified",
           "violation",
+          "blocked",
           "inconclusive",
           "not_tested"
         ]
@@ -169,6 +170,7 @@
             "enum": [
               "verified",
               "violation",
+              "blocked",
               "inconclusive",
               "not_tested"
             ]
@@ -232,6 +234,7 @@
                     "enum": [
                       "verified",
                       "violation",
+                      "blocked",
                       "inconclusive",
                       "not_tested"
                     ]

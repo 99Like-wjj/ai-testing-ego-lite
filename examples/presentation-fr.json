@@ -1060,6 +1060,21 @@
     "；限制": "; limites",
     "；限制：": "; limites : ",
     "；需要准备：": "; préparation nécessaire : ",
-    "；默认 Space": "; Space par défaut"
+    "；默认 Space": "; Space par défaut",
+    "前置功能缺陷": "Défaut du prérequis",
+    "前置缺陷与受影响的目标": "Défauts préalables et objectifs concernés",
+    "前置缺陷证据": "Preuves du défaut préalable",
+    "复测条件": "Condition de reprise",
+    "尚未关联目标": "Aucun objectif associé",
+    "必经关系": "Dépendance métier indispensable",
+    "无法执行的动作": "Action inaccessible",
+    "未填写结构化缺口，可按需要补充缺失事实、影响及复测条件。": "Aucune lacune structurée enregistrée. Précisez au besoin le fait manquant, son impact et la condition de reprise.",
+    "本用例的多个目标共用整套必要步骤。请核对各目标是否确需相同前提。": "Plusieurs objectifs exigent toute la procédure. Vérifiez que chacun a bien les mêmes prérequis.",
+    "续测清单": "Objectifs à reprendre",
+    "该动作未关联已标识的接口证据。": "Aucune preuve réseau identifiée pour cette action.",
+    "这个动作没有独立关联证据，请核对其观察范围。": "Cette action ne comporte aucune preuve directement associée. Vérifiez les observations.",
+    "阻塞": "Bloqué",
+    "阻塞原因": "Motif du blocage",
+    "受影响的目标": "Objectifs concernés"
   }
 }

@@ -81,7 +81,7 @@ export interface Selection {
   notSelectedPointIds: string[];
   sourceStates: {
     pointId: string;
-    status: ('verified' | 'violation' | 'inconclusive' | 'not_tested') | null;
+    status: ('verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested') | null;
     inSourceScope: boolean;
   }[];
   candidatePlans: {
@@ -112,7 +112,7 @@ export interface Request {
     resultsRevision: number;
     resultsSha256: string;
   } | null;
-  statuses: ('verified' | 'violation' | 'inconclusive' | 'not_tested')[];
+  statuses: ('verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested')[];
   includeUnassessedCases: boolean;
 }
 export interface CasesReference {

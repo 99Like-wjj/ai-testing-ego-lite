@@ -12,7 +12,7 @@
 
 串行 record 与并行 import 使用同形 record:{observations,assessments}，结果统一进入 entries。业务判断属于冻结 goals；前提、步骤和路径是必要语义，由观察的 coveredRefs 说明已观察哪些部分。计划步骤不是证据，不能由工具成功或父用例概况自动推导目标通过。
 
-每条 assessment 明示 goalId、四态、rationale、observationIds、gaps；可选 diagnosis 单独表达根因确认程度。一个观察可支撑多个有关目标；不足以支撑另一个目标时不要扩大引用。AI 对原目标逐项判断，额外发现另外建立有来源目标，不能用探索填补原目标未测项。
+每条 assessment 明示 goalId、五态、rationale、observationIds、gaps；可选 diagnosis 单独表达根因确认程度。一个观察可支撑多个有关目标；不足以支撑另一个目标时不要扩大引用。AI 对原目标逐项判断，额外发现另外建立有来源目标，不能用探索填补原目标未测项。
 
 final 按 goal 增量更新当前评估，attempt 仅留历史。entries 保留所有原始观察与评估，后续成功不抹掉首次异常。目标 clarificationQuestions 非空时禁止 verified/violation，后续澄清通过新基线 goal.followUpOf 关联，旧记录仍保留原口径。
 
@@ -32,7 +32,7 @@ evidence-add 保存普通文件副本并校验 hash/字节数；source、descrip
 
 观察可引用contextId，并用actions保存真正做过的关键操作、输入、读回和可选occurredAt；planRefs仅说明与计划的关系。一个动作不等于一个业务目标，也不要求逐鼠标事件录像。evidenceLinks说明每份证据支持什么事实、对应哪一步及其局限。首次异常先保留；后续补证、复测、整理另记来源，不覆盖首次现场。
 
-对多个不同现象使用assessment.phenomena分别列实际事实和观察/证据引用；reproduction保存准备条件、对象现状、重复验证情况及限制。未知重复次数就写未知，不能从final条数推算复测次数。gapDetails说明缺什么、影响什么、后续需要什么；工具不据缺口类型自动更换四态。revisionReason/previousOperationId可说明同目标的评估修订。
+对多个不同现象使用assessment.phenomena分别列实际事实和观察/证据引用；reproduction保存准备条件、对象现状、重复验证情况及限制。未知重复次数就写未知，不能从final条数推算复测次数。gapDetails说明缺什么、影响什么、后续需要什么；工具不据缺口类型自动更换五态。revisionReason/previousOperationId可说明同目标的评估修订。
 
 finding只是带理由的观察主题关系，scope区分原范围与额外发现，reviewState说明是否审核。不能按标题相似自动归并为同根因，不能把违反目标数当独立bug数。额外发现不掩盖原目标未完成。
 
@@ -42,11 +42,11 @@ finding只是带理由的观察主题关系，scope区分原范围与额外发�
 
 正文用metadata.contentState区分full、selected_fields、summary、truncated、excluded、failed、unknown，并记录redaction/omissionReason。源文件确实存在但未放入HTML，与现场根本没记录，是两种缺口。来源只有脱敏检查摘要就如实标summary；不能称完整HTTP响应。登记前完成获准的脱敏，工具不自动获得读取凭证或扩大采集范围的授权。
 
-## 四态与记录完整性
+## 五态与记录完整性
 
 方案B阅读将问题描述/验证结果及原预期置顶，实际动作列表与单一证据区域并排。可通过 `report --run-dir ABS_RUN --context ABS_CONTEXT_JSON` 读取整理上下文 JSON；其中可选 `readerNotes` 字段用当前目标已有的`observationId/actionId`标记问题或核验位置，用`actions[].evidenceIds`整理逐步展示；须给出来源标签及局限，不允许独立状态、计划动作或其他目标/历史材料冒充当前步骤。没有单独整理时沿用原实际关联并标明共同引用；没有逐步记录时只展示目标级材料。空证据数组不是补拍授权。
 
-报告默认按业务目标统计已验证、发现违反、无法判断、未测试。父场景展示分布，不把每个步骤、条件和路径算作业务目标。缺少 assessment 单列“缺少目标评估记录”，unassessed 属于记录完整性计数；不能从缺记录推出无法判断、未测试或已验证。
+报告默认按业务目标统计已验证、发现违反、阻塞、无法判断、未测试。父场景展示分布，不把每个步骤、条件和路径算作业务目标。缺少 assessment 单列“缺少目标评估记录”，unassessed 属于记录完整性计数；不能从缺记录推出无法判断、未测试或已验证。
 
 「需求原文」使用冻结目标关联的逐字引文。整理已执行的历史运行时，可在 `report --context` 的 `requirementExcerpts` 提供 `caseId`、`goalId`、`sourceLabel`、`locator`、`verbatim` 和 `excerpt`。来源标签指向同一上下文 `sources` 中带 SHA-256 的文件。定位从 1 开始，列按 Unicode 码点计数。引文逐字核对后显示在预期下方。实际结果和复核建议继续通过原有字段呈现。
 
@@ -60,7 +60,7 @@ followUpOf 说明新目标延续哪个 run/case/goal 及原因。它帮助读者
 
 提交评估前，由当前AI核对读者是否能回答：哪个实际身份、哪个对象及初态；做了什么关键检查/操作；读回了什么；哪份原始图或正文支持哪项事实；还缺什么。已有动作事件通过 observation.actionEventIds 关联，不能仅因同属一个case就把全部事件和图片挂给每个目标。静态检查可用一条真实检查描述，不要求逐鼠标事件或逐步截图。
 
-建议为 UI 违反目标填写实际动作/检查、证据用途与局限、复核准备和对象状态；缺少时如实声明。文件存在、有截图或字段完整都不能由工具自动推断业务充分性，原四态仍由AI依据目标判断。报告会把复核资料缺口单独显示，不把它伪装成第五种业务状态。
+建议为 UI 违反目标填写实际动作/检查、证据用途与局限、复核准备和对象状态；缺少时如实声明。文件存在、有截图或字段完整都不能由工具自动推断业务充分性，原五态仍由AI依据目标判断。报告单列复核资料缺口。第五态阻塞只用于有证据的必经前置产品缺陷。
 
 历史报告可在独立输出目录使用 retrospective context.goalNotes：每条按caseId/goalId定位，给出summary、preparation、reviewSteps、limitations、sourceLabels、primaryEvidenceIds、evidenceUses。reviewSteps只表示建议复核路线，不表示曾经执行；primaryEvidenceIds只是人工/AI整理后的展示重点，须有既有证据ID、用途、支持事实和局限。来源文件须真实存在并匹配SHA；该附注不增加目标、不改变原状态、不写回原账本，也不代表获准重跑业务。
 
@@ -76,7 +76,7 @@ followUpOf 说明新目标延续哪个 run/case/goal 及原因。它帮助读者
 
 观察与 gaps 保存事实依据，不能替代实际提问或证明提问及时。首次/恢复测试前的资源判断和之后新增依赖分别留存；收尾才补问时保留这一事实，不倒写成执行前已澄清。派生摘要引用同一依据或固定截至时点，问题回执只证明实际提交，不能证明答复已经解决目标所需条件。
 
-未开展目标检查时记 not_tested 并解释原因；已有观察但不足以判断时记 inconclusive。资源缺口不直接判产品违反，也不隐藏已成立的违反。未集成的辅助笔记不属于 verify-report 核验范围；必要依据登记进证据链，派生摘要回读同一来源。
+未开展目标检查时根据原因判断。有证据的前置产品缺陷使必经下游动作不可达时记 blocked，其他未测原因记 not_tested。已有观察但不足以判断时记 inconclusive。资源缺口不直接判产品违反，也不隐藏已成立的违反。未集成的辅助笔记不属于 verify-report 核验范围；必要依据登记进证据链，派生摘要回读同一来源。
 
 ## 生成、核对与交付
 
@@ -105,4 +105,4 @@ report 对冻结记录、引用及留存证据 hash/字节数核验后生成三�
 
 另外生成 `report-delivery.json` 机器交付清单供核验使用，不替代三种阅读产物；完整交付应保留该清单。
 
-测试原件登记与动作/消息关联见[下载与文件指南](download-files.md#执行中留存复测附件)。新交付清单为deliveryVersion 2；报告“测试附件”可按文件名、场景和输入/输出筛选，并返回实际步骤。移动交付物须保留`attachments/`、清单及生成的`test-attachments.zip`；相对路径用于整包移动，不是自动发布的互联网地址。合集清单保留原名、hash、用途与缺口，ZIP内路径可能为适配文件系统而净化；不改原件字节。复测附件完整性独立于业务四态，verify-report同时核对单文件与合集指纹。新工具不改写旧HTML；既有报告需要追加材料时另存新交付。
+测试原件登记与动作/消息关联见[下载与文件指南](download-files.md#执行中留存复测附件)。新交付清单为deliveryVersion 2；报告“测试附件”可按文件名、场景和输入/输出筛选，并返回实际步骤。移动交付物须保留`attachments/`、清单及生成的`test-attachments.zip`；相对路径用于整包移动，不是自动发布的互联网地址。合集清单保留原名、hash、用途与缺口，ZIP内路径可能为适配文件系统而净化；不改原件字节。复测附件完整性独立于业务五态，verify-report同时核对单文件与合集指纹。新工具不改写旧HTML；既有报告需要追加材料时另存新交付。

@@ -179,9 +179,10 @@ export async function generateImages(outputDir: string) {
     p.push(text(50, 542, t("Configurable concurrency · Illustration only", "可配置并发；能力示意，非实测证据"), 16, "muted"));
     await save(outputDir, ("parallel" + suffix), p, png);
 
-    p = start(t('Version history — newest first', '版本演变 — 最新版本在前'), 1590, 840);
+    p = start(t('Version history — newest first', '版本演变 — 最新版本在前'), 1720, 840);
     p.push(text(48, 65, t('Developed versions, newest first', '已开发版本，最新在前'), 34, 'text', 700));
     const historyVersions = [
+      { version: 'v0.2.4', state: t('PENDING REVIEW', '待审核'), title: t('Coverage and prerequisite defects', '测试覆盖与前置缺陷阻塞') },
       { version: 'v0.2.3', state: t('STABLE RELEASE', '正式发布'), title: t('Case directory and report reading', '用例目录与报告阅读') },
       { version: 'v0.2.2', state: t('STABLE RELEASE', '正式发布'), title: t('Responsive HTML reports', 'HTML 报告性能优化') },
       { version: 'v0.2.1', state: t('STABLE RELEASE', '正式发布'), title: t('Efficiency, test files + review navigation', '执行效率、测试附件与评审导航') },
@@ -200,7 +201,7 @@ export async function generateImages(outputDir: string) {
       p.push(text(72, y + 35, v.version, 26, color, 700), text(430, y + 34, v.state, 20, 'muted'));
       p.push(text(72, y + 80, v.title, zh ? 25 : 18, 'text', 700));
     }
-    p.push(text(48, 1554, t('Capability illustration only. See documents for scope and limits.', '仅为能力示意；验证范围与升级影响见对应版本说明。'), 19, 'muted'));
+    p.push(text(48, 1684, t('Capability illustration only. See documents for scope and limits.', '仅为能力示意；验证范围与升级影响见对应版本说明。'), 19, 'muted'));
     await save(outputDir, ('version-history' + suffix), p, png);
 
     // Chronological source; append future versions here, never trim the full history.
@@ -215,7 +216,8 @@ export async function generateImages(outputDir: string) {
       { version: 'v0.1.9', state: t('RELEASED', '正式发布'), title: t('Project knowledge, testing experience & offline review export', '项目知识库、测试经验与离线审阅导出') },
       { version: 'v0.2.1', state: t('STABLE RELEASE', '正式发布'), title: t('Efficiency, test files + review navigation', '执行效率、测试附件与评审导航') },
       { version: 'v0.2.2', state: t('STABLE RELEASE', '正式发布'), title: t('Responsive HTML reports', 'HTML 报告性能优化') },
-      { version: 'v0.2.3', state: t('STABLE RELEASE', '正式发布'), title: t('Case directory and report reading', '用例目录与报告阅读') }
+      { version: 'v0.2.3', state: t('STABLE RELEASE', '正式发布'), title: t('Case directory and report reading', '用例目录与报告阅读') },
+      { version: 'v0.2.4', state: t('PENDING REVIEW', '待审核'), title: t('Coverage and prerequisite defects', '测试覆盖与前置缺陷阻塞') }
     ]).reverse();
     p = start(t('Latest four versions — README overview', '最近四个版本 — README 概览'), 650, 840);
     p.push(text(48, 65, t('Latest version + three previous versions', '最新版本与前三个历史版本'), 32, 'text', 700));

@@ -13,7 +13,7 @@ export interface RegressionSelectionRequestV2 {
     resultsRevision: number;
     resultsSha256: string;
   } | null;
-  statuses: ('verified' | 'violation' | 'inconclusive' | 'not_tested')[];
+  statuses: ('verified' | 'violation' | 'blocked' | 'inconclusive' | 'not_tested')[];
   includeUnassessedCases: boolean;
 }
 export interface CasesReference {

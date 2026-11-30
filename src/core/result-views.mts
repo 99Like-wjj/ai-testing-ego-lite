@@ -4,18 +4,20 @@ import path from 'node:path';
 import { assertClosed, canonicalHash, fail, hash, inside, json, readJSON, safeIdentifier, safePath, withRunLock, writeNew } from './common.mjs';
 import { checkUnlocked, countsFor, recoverEvidence } from './records.mjs';
 import { projectActionAttempts,recordEvidenceIds } from './action-events.mjs';
+import { actionCoverage, blockageIndex } from '../contracts/coverage.mjs';
 import { goalRequiredRefs } from '../contracts/targets.mjs';
 import { parseResults, parseManifest } from './validation.mjs';
 import { readSourceRun, sourceContext } from '../regression/sources.mjs';
+import type { RegressionBinding } from '../regression/binding.mjs';
 import type { Report } from '../contracts/model.mjs';
 export interface ContextOptions {view?:string|undefined;caseId?:string|undefined;pointId?:string|undefined;offset?:number|undefined;limit?:number|undefined;maxBytes?:number|undefined;expectedResultsRevision?:number|undefined;outputFile?:string|undefined}
 function number(value:unknown,fallback:number,min:number,max:number){if(value===undefined)return fallback;if(typeof value!=='number'||!Number.isSafeInteger(value)||value<min||value>max)fail('INVALID_CONTEXT_LIMIT');return value;}
 export function contextOptions(input:ContextOptions,history=false){
   const raw:unknown=input;assertClosed(raw,['view','caseId','pointId','offset','limit','maxBytes','expectedResultsRevision','outputFile'],'context options');
-  const view=input.view??'summary';if(!(history?['summary','goals','point','full']:['summary','goals','point']).includes(view))fail('INVALID_CONTEXT_VIEW');
-  if((view==='point')!==(input.pointId!==undefined)||input.caseId!==undefined&&view!=='goals')fail('INVALID_CONTEXT_FILTER');
+  const view=input.view??'summary';if(!(history?['summary','goals','remaining','point','full']:['summary','goals','remaining','point']).includes(view))fail('INVALID_CONTEXT_VIEW');
+  if((view==='point')!==(input.pointId!==undefined)||input.caseId!==undefined&&!['goals','remaining'].includes(view))fail('INVALID_CONTEXT_FILTER');
   if(input.pointId!==undefined)safeIdentifier(input.pointId);if(input.caseId!==undefined)safeIdentifier(input.caseId);
-  if(view!=='goals'&&view!=='summary'&&(input.offset!==undefined||input.limit!==undefined))fail('INVALID_CONTEXT_PAGINATION');
+  if(!['goals','remaining','summary'].includes(view)&&(input.offset!==undefined||input.limit!==undefined))fail('INVALID_CONTEXT_PAGINATION');
   if(view==='full'&&!input.outputFile)fail('FULL_CONTEXT_REQUIRES_OUTPUT_FILE');
   return{...input,view,offset:number(input.offset,0,0,Number.MAX_SAFE_INTEGER),limit:number(input.limit,20,1,100),maxBytes:number(input.maxBytes,24000,2048,200000),expectedResultsRevision:input.expectedResultsRevision===undefined?undefined:number(input.expectedResultsRevision,0,0,Number.MAX_SAFE_INTEGER)};
 }
@@ -26,6 +28,12 @@ export function projectContext(report:Report,identity:{baselineSha256:string;res
   if(options.expectedResultsRevision!==undefined&&options.expectedResultsRevision!==report.revision)fail('SNAPSHOT_CHANGED');
   if(options.caseId&&!report.cases.some(c=>c.id===options.caseId))fail('CASE_NOT_SELECTED');
   const candidates=report.cases.filter(c=>!options.caseId||c.id===options.caseId).flatMap(c=>c.goals.map(g=>({c,g})));
+  const indexed = options.view === 'remaining' ? candidates.filter(({c,g}) => {
+    const status = c.assessments.find(a => a.goalId === g.id)?.status;
+    return status !== 'verified' && status !== 'violation';
+  }) : candidates;
+  const binding = report.regressionBinding as RegressionBinding | undefined;
+  const deferred = new Map(binding?.deferred.map(d => [d.pointId, d.reason]));
   const selected=options.pointId?candidates.find(x=>x.g.pointId===options.pointId):undefined;
   if(options.pointId&&!selected)fail('POINT_NOT_SELECTED_OR_NOT_FOUND');
   const attempts=report.cases.flatMap(c=>projectActionAttempts(c.actionEvents).filter(a=>a.unresolved).map(a=>({caseId:c.id,actionId:a.actionId,eventIds:a.eventIds,reasons:a.reasons.map(preview)})));
@@ -34,10 +42,10 @@ export function projectContext(report:Report,identity:{baselineSha256:string;res
     scope:{...identity,runId:report.runId,resultsRevision:report.revision,evidenceRevision:report.evidenceRevision,view:options.view,caseId:options.caseId??null,pointId:options.pointId??null},
     integrity:{results:'checked',evidence:'hash_verified',evidenceScope:identity.evidenceScope,execution:identity.kind==='current'?'checked':'not_checked_as_current'},
     counts:report.counts,filteredCounts:countsFor(report.cases.filter(c=>!options.caseId||c.id===options.caseId)),
-    items:[] as {pointId:string;caseId:string;goalId:string;title:ReturnType<typeof preview>;assessed:boolean;status:string|null;observationIds:string[];gapCount:number}[],
+    items:[] as {pointId:string;caseId:string;goalId:string;title:ReturnType<typeof preview>;assessed:boolean;status:string|null;observationIds:string[];gapCount:number;remaining?:unknown}[],
     point:null as null|unknown,
     unresolved:[] as typeof attempts,
-    pagination:{offset:options.offset,limit:options.limit,total:options.view==='goals'?candidates.length:0,returned:0,nextOffset:null as number|null,truncated:false},
+    pagination:{offset:options.offset,limit:options.limit,total:['goals','remaining'].includes(options.view)?indexed.length:0,returned:0,nextOffset:null as number|null,truncated:false},
     unresolvedPagination:{offset:options.offset,limit:options.limit,total:attempts.length,returned:0,nextOffset:null as number|null,truncated:false},
     omissions:[] as string[],
     limitations:['Recorded assessments and source hashes do not authenticate business facts. Unassessed is a recording gap, not a business status. Historical facts are not current authorization. Expand omitted unresolved actions before dependent writes.'],
@@ -55,15 +63,18 @@ export function projectContext(report:Report,identity:{baselineSha256:string;res
     const contexts=c.contexts.filter(v=>contextIds.has(v.id));
     const evidenceIds=new Set(recordEvidenceIds({observations,assessments:assessment?[assessment]:[],contexts,actionEvents:actions,findings}));
     const queue=[...evidenceIds];for(let i=0;i<queue.length;i++)for(const id of report.evidenceCatalog.items.find(e=>e.id===queue[i])?.metadata?.contextEvidenceIds??[])if(!evidenceIds.has(id)){evidenceIds.add(id);queue.push(id);}
-    result.point={definition:g,requiredRefs:[...refs],plan:{conditions:c.criticalConditions.filter(x=>refs.has('condition:'+x.id)),steps:c.steps.filter(s=>refs.has('step:'+s.id)),order:c.stepOrder,path:c.requiredPath,parameters:c.parameters},assessment,observations,actions,contexts,findings,evidence:report.evidenceCatalog.items.filter(e=>evidenceIds.has(e.id))};
+    result.point={actionCoverage:actionCoverage(observations,new Map(report.evidenceCatalog.items.map(e=>[e.id,e]))),blockageLinks:[...blockageIndex(report.cases).values()].filter(l=>l.affected.some(p=>p.pointId===g.pointId)||l.source.caseId===c.id&&l.source.kind==='violation'&&l.source.id===g.id),definition:g,requiredRefs:[...refs],plan:{conditions:c.criticalConditions.filter(x=>refs.has('condition:'+x.id)),steps:c.steps.filter(s=>refs.has('step:'+s.id)),order:c.stepOrder,path:c.requiredPath,parameters:c.parameters},assessment,observations,actions,contexts,findings,evidence:report.evidenceCatalog.items.filter(e=>evidenceIds.has(e.id))};
     if(!input.outputFile&&Buffer.byteLength(json(result))>options.maxBytes)fail('POINT_EXCEEDS_OUTPUT_BUDGET: export this point with --output-file.');
   }
   const fits=()=>Boolean(input.outputFile)||Buffer.byteLength(json(result))<=options.maxBytes;
   // Explicitly paginate unknown actions as well as goals. Never silently drop the run-wide total.
   for(const a of attempts.slice(options.offset,options.offset+options.limit)){result.unresolved.push(a);if(!fits()){result.unresolved.pop();break;}}
-  if(options.view==='goals')for(const {c,g} of candidates.slice(options.offset,options.offset+options.limit)){
+  if(['goals','remaining'].includes(options.view))for(const {c,g} of indexed.slice(options.offset,options.offset+options.limit)){
     const a=c.assessments.find(a=>a.goalId===g.id);
-    result.items.push({pointId:g.pointId,caseId:c.id,goalId:g.id,title:preview(g.title),assessed:Boolean(a),status:a?.status??null,observationIds:a?.observationIds??[],gapCount:a?.gaps.length??0});
+    result.items.push({pointId:g.pointId,caseId:c.id,goalId:g.id,title:preview(g.title),assessed:Boolean(a),status:a?.status??null,observationIds:a?.observationIds??[],gapCount:a?.gaps.length??0,
+      ...(options.view === 'remaining' ? {remaining:{ planState:g.planState, deferred:deferred.has(g.pointId) ? preview(deferred.get(g.pointId)!) : null,
+        missing:a?.gaps.map(preview) ?? [], details:a?.gapDetails ?? [], blockage:a?.blockage ?? null,
+        conditions:binding?.currentConditions.items.filter(item=>item.caseIds.includes(c.id)).map(item=>({id:item.id,aspect:item.aspect,state:item.state,statement:preview(item.statement)})) ?? [] }} : {})});
     if(!fits()){result.items.pop();break;}
   }
   const finish=(page:typeof result.pagination,returned:number)=>{page.returned=returned;page.truncated=page.offset+returned<page.total;page.nextOffset=page.truncated?page.offset+returned:null;};

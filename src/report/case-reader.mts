@@ -8,6 +8,7 @@ import { uiText as u, uiHtml, presentationLanguage } from './ui-text.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type { Baseline, CasesRef, FileIdentity } from '../contracts/model.mjs';
+import { sharesWholePlan } from '../contracts/coverage.mjs';
 import { goalRequiredRefs, targetText } from '../contracts/targets.mjs';
 import { referenceLabel } from '../contracts/case-view.mjs';
 import { parseReviewFeedback, type ReviewFeedback } from '../contracts/review-feedback.mjs';
@@ -45,6 +46,7 @@ function caseMarkdownBody(model: CaseDocumentModel): string {
   if (b.grouping) lines.push('## ' + u('用例目录'), '', ...directoryMarkdown(b.cases.flatMap(c => c.goals.map(g => ({ c, g }))), b.grouping, md, u('待补目标')));
   for (const c of b.cases) {
     lines.push('## ' + md(c.id) + ' · ' + md(c.title), '');
+    if (sharesWholePlan(c)) lines.push(u('本用例的多个目标共用整套必要步骤。请核对各目标是否确需相同前提。'), '');
     for (const g of c.goals) {
       lines.push('### ' + md(g.pointId) + ' · ' + md(g.title), '', u('业务预期：') + md(g.expected), '', u('依据：') + basis[g.basis.kind] + ' · ' + md(g.basis.source), '', md(g.basis.text), '', u('计划状态：') + (g.planState === 'prepared' ? u('已准备') : u('待补充')), '');
       lines.push(...requirementExcerptsMarkdown(caseRequirementExcerpts(g, b.sources), md));
@@ -55,7 +57,7 @@ function caseMarkdownBody(model: CaseDocumentModel): string {
     }
     if (c.parameters.length) lines.push(u('参数要求：'), ...c.parameters.map(p => '- ' + md(p.id) + u('（类型：') + md(p.type) + '）：' + md(p.purpose) + '；' + md(p.constraints.join('；'))), '');
   }
-  lines.push(u('## 来源覆盖'), '', ...b.coverage.map(c => '- ' + md(c.id) + ' · ' + md(c.state) + ' · ' + md(c.statement) + '；' + md(c.reason)), '', u('## 来源'), '', ...b.sources.map(s => '- ' + md(s.id) + '：' + md(s.locator) + '；' + md(s.excerpt) + (s.limitations.length ? u('；局限：') + md(s.limitations.join('；')) : '')), '');
+  lines.push(u('## 来源覆盖'), '', ...b.coverage.map(c => '- ' + md(c.id) + ' · ' + md(c.state) + ' · ' + md(c.statement) + ' · ' + md(c.pointIds.join('、') || u('尚未关联目标')) + '；' + md(c.reason)), '', u('## 来源'), '', ...b.sources.map(s => '- ' + md(s.id) + '：' + md(s.locator) + '；' + md(s.excerpt) + (s.limitations.length ? u('；局限：') + md(s.limitations.join('；')) : '')), '');
   if (model.initialFeedback) lines.push(u('## 已载入意见副本（未登记正式确认）'), '', ...model.initialFeedback.comments.map(c => '- ' + md(c.pointId ?? u('总体意见')) + '：' + md(c.text)), '', u('来源：') + md(model.initialFeedback.source.locator), md(model.initialFeedback.source.excerpt), ...model.initialFeedback.source.limitations.map(t => '- ' + md(t)), '');
   return lines.join('\n');
 }

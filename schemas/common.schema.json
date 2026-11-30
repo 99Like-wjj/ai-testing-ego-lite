@@ -508,6 +508,7 @@
           "enum": [
             "verified",
             "violation",
+            "blocked",
             "inconclusive",
             "not_tested"
           ]
@@ -602,9 +603,35 @@
         },
         "display": {
           "$ref": "#/$defs/readingPresentation"
+        },
+        "blockage": {
+          "$ref": "#/$defs/blockage"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "blocked"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "blockage"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "blockage"
+              ]
+            }
+          }
+        }
+      ]
     },
     "recordPayload": {
       "title": "Record payload",
@@ -718,6 +745,7 @@
           "enum": [
             "verified",
             "violation",
+            "blocked",
             "inconclusive",
             "not_tested"
           ]
@@ -774,9 +802,35 @@
         },
         "reproduction": {
           "$ref": "#/$defs/reproduction"
+        },
+        "blockage": {
+          "$ref": "#/$defs/blockage"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "blocked"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "blockage"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "blockage"
+              ]
+            }
+          }
+        }
+      ]
     },
     "checkedCase": {
       "title": "Checked case",
@@ -1004,6 +1058,7 @@
       "required": [
         "verified",
         "violation",
+        "blocked",
         "inconclusive",
         "not_tested",
         "unassessed"
@@ -1026,6 +1081,10 @@
           "minimum": 0
         },
         "unassessed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked": {
           "type": "integer",
           "minimum": 0
         }
@@ -1283,6 +1342,9 @@
         },
         "nextStep": {
           "$ref": "#/$defs/nonempty"
+        },
+        "groupKey": {
+          "$ref": "#/$defs/safeId"
         }
       },
       "required": [
@@ -2156,10 +2218,19 @@
       "description": "One-based line and Unicode code point column in the UTF-8 source.",
       "type": "object",
       "properties": {
-        "line": { "type": "integer", "minimum": 1 },
-        "column": { "type": "integer", "minimum": 1 }
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        }
       },
-      "required": ["line", "column"],
+      "required": [
+        "line",
+        "column"
+      ],
       "additionalProperties": false
     },
     "sourceRef": {
@@ -2213,11 +2284,19 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "if": { "required": ["verbatim"] },
+          "if": {
+            "required": [
+              "verbatim"
+            ]
+          },
           "then": {
             "properties": {
-              "file": { "$ref": "#/$defs/nonempty" },
-              "excerpt": { "$ref": "#/$defs/nonempty" }
+              "file": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "excerpt": {
+                "$ref": "#/$defs/nonempty"
+              }
             }
           }
         },
@@ -3139,6 +3218,61 @@
         }
       ],
       "description": "Either a retained original reference, or an explicit missing/unknown original. The runtime validates action/observation/case ownership."
+    },
+    "blockage": {
+      "title": "Product prerequisite blockage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requiredDependency",
+        "unreachableAction",
+        "recoveryCondition",
+        "sources"
+      ],
+      "properties": {
+        "requiredDependency": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "unreachableAction": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "recoveryCondition": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "title": "Upstream defect reference",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "caseId",
+              "operationId",
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "caseId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "operationId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "kind": {
+                "enum": [
+                  "violation",
+                  "finding"
+                ]
+              },
+              "id": {
+                "$ref": "#/$defs/safeId"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

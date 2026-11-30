@@ -42,7 +42,7 @@ worker 接收冻结 case、run/基线 hash、assignment ID、权限与专属目�
 
 单用例默认一个 Space；出错或在已有授权内恢复时保留精确 ID、原始错误和前后关联，未知写入先只读对账。用户接管或权限未知时停止后续动作，不强行 claim；更换 Space 不自动证明产品缺陷，身份、数据、必要语义和证据影响由 AI 复核。
 
-草稿中的 record 与串行完全同形，仅 evidenceIds 使用本包 evidence 声明的 local key；import 会映射为已登记 catalog ID。没有单独 goalAssessments，也不把步骤/条件赋予四态。
+草稿中的 record 与串行完全同形，仅 evidenceIds 使用本包 evidence 声明的 local key；import 会映射为已登记 catalog ID。没有单独 goalAssessments，也不把步骤/条件赋予五态。
 
 `packetId` 必须在**整个 run** 内唯一，不能仅在 worker 目录内唯一。协调者可把 assignment ID 作为命名空间交给 worker，例如 `<assignmentId>-observation-1`；具体命名由 AI 选择，但不同交付不得重名。封包是局部事务，其他 worker 重名可能直到导入才被发现。冲突时保留两份原包，从已有观察另存唯一 ID 的新草稿和包，说明关联；不覆盖已封存文件，也不为改包名重跑业务。
 
@@ -82,7 +82,7 @@ worker 发现资源缺口时只暂停依赖动作，交回 observations/assessme
 
 ## 报告和清理
 
-串并行均从同一 results 读取目标四态，执行台账另呈现分派、容量、Space 偏差、导入状态与 Skill 问题。文件校验不是业务验证。关键 UI 结论需真实截图，缺失按[证据指南](evidence-and-report.md)复核。
+串并行均从同一 results 读取目标五态，执行台账另呈现分派、容量、Space 偏差、导入状态与 Skill 问题。文件校验不是业务验证。关键 UI 结论需真实截图，缺失按[证据指南](evidence-and-report.md)复核。
 
 保存证据与可交付报告后，仅在所有权仍匹配时关闭本次精确 Space ID，等待 finish 回执并独立读回。cleanup note 保存 inactive 分派、精确 spaceIds、remainingSpaceIds 和证据，工具不执行关闭。用户/其他任务 Space、Cookie 和安装不擅自处理。若用户要求先讨论修复，不在真实测试中改代码或切换工具版本。
 

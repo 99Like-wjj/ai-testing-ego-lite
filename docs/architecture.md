@@ -18,7 +18,7 @@ flowchart LR
   R[当前需求与授权] --> A
 ```
 
-AI 理解需求、设计目标、探索页面、选择方法并判断业务四态；Ego 提供浏览器原语。固定代码负责准确的文件事务、引用、证据保管、确定性读取和同源呈现，不调用模型或替 AI 选择业务路径。默认并发 1，上限不是必须跑满。
+AI 理解需求、设计目标、探索页面、选择方法并判断业务五态；Ego 提供浏览器原语。固定代码负责准确的文件事务、引用、证据保管、确定性读取和同源呈现，不调用模型或替 AI 选择业务路径。默认并发 1，上限不是必须跑满。
 
 ```mermaid
 flowchart LR
@@ -42,9 +42,9 @@ knowledge/commands 提供只读检查、摘要检索与精确读取，contract/s
 
 core/case-versions 负责整份版本、编号和不可变发布；core/case-review 保存相邻实际意见/确认及内容指纹。资料只有用例、审阅、运行，不抽象通用 AssetStore。定义不变直接复用，规则/任务内嵌语义，问题保留原记录。
 
-regression/selection 计算 points/status/full 与已声明依赖闭包，binding 冻结引用、审阅、当前条件、参数和历史；sources 只读验证精确结果前缀，compare 展示事实差异。baseline.json 是完整原件，run-binding.json 不另造用例定义。未选点不产生本轮四态。
+regression/selection 计算 points/status/full 与已声明依赖闭包，binding 冻结引用、审阅、当前条件、参数和历史；sources 只读验证精确结果前缀，compare 展示事实差异。baseline.json 是完整原件，run-binding.json 不另造用例定义。未选点不产生本轮五态。
 
-core/records 和 action-events 统一管理实际上下文、动作、观察、原问题检查、额外发现和四态。操作成功不等于业务成功，attempt/首次异常不被后续 final 覆盖。串行与并行使用同一验证器；宿主负责真实执行者和生命周期，不声称工具提供权限沙箱或账号隔离。
+core/records 和 action-events 统一管理实际上下文、动作、观察、原问题检查、额外发现和五态。操作成功不等于业务成功，attempt/首次异常不被后续 final 覆盖。串行与并行使用同一验证器；宿主负责真实执行者和生命周期，不声称工具提供权限沙箱或账号隔离。
 
 ego-helpers/download 由 AI 显式组合官方监听与保存，在同轮取回原件；下载管理页适配是显式补证。execution note 保存一个本轮在途标记，不做自动业务重试或超时释放。files/inspect 在受限子进程只读解析，读取结果不判业务通过。
 
@@ -70,4 +70,4 @@ report/ui-text只处理显式标记的模板静态片段，业务插值、原文
 
 ## 用例目录与来源原文
 
-用例归属由 AI 按业务目标明确，随用例版本冻结；用例总览、评审与报告消费同一目录。需求原文经源文件指纹和引文位置校验，单独呈现于预期下方，不改写原始行动、证据或四态。 [详细设计 / Detailed design](v0.2.3-report-reading-design.md)
+用例归属由 AI 按业务目标明确，随用例版本冻结；用例总览、评审与报告消费同一目录。需求原文经源文件指纹和引文位置校验，单独呈现于预期下方，不改写原始行动、证据或五态。 [详细设计 / Detailed design](v0.2.3-report-reading-design.md)
