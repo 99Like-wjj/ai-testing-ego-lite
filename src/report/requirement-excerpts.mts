@@ -29,10 +29,14 @@ function caption(excerpt: RequirementExcerpt): string {
   return excerpt.locator + ' · ' + formatUi('第 {line} 行', { line: excerpt.verbatim.line });
 }
 
-export function requirementExcerptsHtml(excerpts: readonly RequirementExcerpt[]): string {
+function requirementExcerptsHtml(excerpts: readonly RequirementExcerpt[]): string {
   if (!excerpts.length) return '';
   const passages = excerpts.map(entry => `<figure><blockquote>${escapeHtml(entry.excerpt)}</blockquote><figcaption>${escapeHtml(caption(entry))}</figcaption></figure>`).join('');
   return uiHtml`<section class="requirement-excerpts" aria-label="需求原文"><h3>需求原文</h3><div class="requirement-excerpt-body">${passages}</div></section>`;
+}
+
+export function goalExpectationHtml(expected: string, excerpts: readonly RequirementExcerpt[], renderExpected = escapeHtml): string {
+  return uiHtml`<div class="goal-expected"><strong>预期结果</strong><p class="text">${renderExpected(expected)}</p></div>${requirementExcerptsHtml(excerpts)}`;
 }
 
 export function requirementExcerptsMarkdown(excerpts: readonly RequirementExcerpt[], escapeCaption: (text: string) => string): string[] {
@@ -45,14 +49,14 @@ export function requirementExcerptsMarkdown(excerpts: readonly RequirementExcerp
   return lines;
 }
 
-export const requirementExcerptsCss = `
-.requirement-excerpts{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
-.requirement-excerpts h3{margin:0;line-height:1.55;font-size:11px;font-weight:680;color:var(--accent)}
+export const goalExpectationCss = `
+.goal-expected,.requirement-excerpts{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px;font-size:12px;line-height:1.55}
+.goal-expected{margin-top:12px}
+.goal-expected>strong,.requirement-excerpts>h3{margin:0;font-size:11px;line-height:inherit;font-weight:680;color:var(--accent)}
+.goal-expected>p,.requirement-excerpts blockquote{margin:0;padding:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .requirement-excerpts figure{margin:0}
 .requirement-excerpts figure+figure{margin-top:7px}
-.requirement-excerpts blockquote{margin:0;padding:0;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .requirement-excerpts figcaption{font-size:10px;line-height:1.45;margin-top:2px;color:var(--muted);overflow-wrap:anywhere}
-.point-overview .requirement-excerpts{padding-bottom:4px;margin-bottom:8px}
-@media(max-width:1150px){.requirement-excerpts{grid-template-columns:60px minmax(0,1fr);gap:8px}}
-@media(max-width:600px){.requirement-excerpts{display:block}.requirement-excerpts h3{margin-bottom:5px}}
+@media(max-width:1150px){.goal-expected,.requirement-excerpts{grid-template-columns:60px minmax(0,1fr);gap:8px}}
+@media(max-width:700px){.goal-expected,.requirement-excerpts{grid-template-columns:minmax(0,1fr);gap:5px}}
 `;

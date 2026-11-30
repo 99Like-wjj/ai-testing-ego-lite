@@ -85,8 +85,6 @@ h3{font-size:14px}
 .review-confirm-text{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:12px}
 .pager-position{font-size:10px;color:var(--muted);align-self:center}
 .target-number{font:11px/1.6 Consolas,monospace;color:var(--muted)}
-.expected{font-size:14px;line-height:1.95;margin-top:13px;padding:13px 16px;background:var(--surface);border-radius:8px;border-left:3px solid var(--accent)}
-.expected-label{display:block;font-size:10px;color:var(--accent);font-weight:700;letter-spacing:.8px;margin-bottom:3px}
 .point-controls{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px;font-size:11px}
 .point-controls label{display:flex;gap:5px;align-items:center;color:var(--muted)}
 .pager{display:flex;gap:6px}

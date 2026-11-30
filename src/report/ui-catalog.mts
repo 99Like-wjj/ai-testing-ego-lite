@@ -123,7 +123,6 @@ export const uiMessageKeys: readonly string[] = [
   "业务目标",
   "业务目标总数：",
   "业务结果",
-  "业务预期",
   "业务预期 · 冻结原文",
   "业务预期：",
   "个原件",

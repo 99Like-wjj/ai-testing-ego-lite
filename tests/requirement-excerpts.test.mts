@@ -30,6 +30,7 @@ test('a frozen verbatim passage stays exact and appears immediately after the go
   const original = await readCasesFile(run.casesFile);
   const file = path.join(run.root, 'requirement.txt');
   const excerpt = '<b>购物车</b> & 小计\r\n  保留第二行。';
+  const expected = '显示 <b>购物车</b> & 合计。\n刷新后结果一致。';
   const doc = '\ufeff合成规则\r\n🛒 ' + excerpt + '\r\n其他内容';
   await fs.writeFile(file, doc, 'utf8');
   const reference = {
@@ -37,7 +38,7 @@ test('a frozen verbatim passage stays exact and appears immediately after the go
     limitations: [], verbatim: { line: 2, column: 3 },
   };
   const cases = original.baseline.cases.map(c => ({ ...c, goals: c.goals.map(g =>
-    g.id === 'saved' ? { ...g, basis: { ...g.basis, sourceRefIds: [reference.id] } } : g) }));
+    g.id === 'saved' ? { ...g, expected, basis: { ...g.basis, sourceRefIds: [reference.id] } } : g) }));
   const request = {
     schemaVersion: 9, expectedVersion: 1, previousSha256: original.ref.sha256,
     project: original.baseline.project, pointPrefix: original.baseline.pointPrefix,
@@ -53,7 +54,11 @@ test('a frozen verbatim passage stays exact and appears immediately after the go
   const pointId = saved.pointIds.find(p => p.goalId === 'saved')!.pointId;
   const caseDocument = await openReader(t, rendered.html, '#point=' + pointId);
   const section = caseDocument.querySelector('.requirement-excerpts');
-  assert.equal(section?.previousElementSibling?.className, 'expected');
+  const caseExpectation = section?.previousElementSibling;
+  assert.equal(caseExpectation?.className, 'goal-expected');
+  assert.equal(caseExpectation?.querySelector('strong')?.textContent, '预期结果');
+  assert.equal(caseExpectation?.querySelector('p')?.textContent, expected);
+  assert.equal(caseExpectation?.querySelector('b'), null);
   assert.equal(section?.querySelector('h3')?.textContent, '需求原文');
   assert.equal(section?.querySelector('blockquote')?.textContent, excerpt);
   assert.equal(section?.querySelector('blockquote b'), null);
@@ -66,7 +71,7 @@ test('a frozen verbatim passage stays exact and appears immediately after the go
   assert.equal((await verifyReport(runDir, reportDir)).filesVerified, true);
   const reportDocument = await openReader(t, generated.reportHtml, '#view=scene&case=one&goal=saved');
   const renderedQuote = reportDocument.querySelector('.goal-workbench .requirement-excerpts');
-  assert.equal(renderedQuote?.previousElementSibling?.className, 'goal-expected');
+  assert.equal(renderedQuote?.previousElementSibling?.outerHTML, caseExpectation?.outerHTML);
   assert.equal(renderedQuote?.querySelector('blockquote')?.textContent, excerpt);
   const otherGoal = reportDocument.querySelector<import('happy-dom').HTMLButtonElement>('.goal-switcher [data-goal-id="capacity"]');
   assert.ok(otherGoal);
