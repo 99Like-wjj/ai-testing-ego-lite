@@ -21,13 +21,13 @@ requiredRefs 使用 condition:id、step:id、requiredPath。points 投影保留�
 
 case-review 保存精确 casesRef、reviewNumber、pointIds、工具计算的目标指纹、意见、实际 source/sourceKind、委托来源及记录指纹。离线反馈字段不是人类身份认证。较新的修改要求不能挑旧确认绕过；未改目标可按指纹复用旧确认。
 
-start 必须接收 binding。baseline.json 保存所用用例的完整字节；run-binding.json 保存选择、执行计划引用、暂缓、审阅、参数、当前条件及父运行。manifest 的 regressionBindingFile 指向 run-binding.json，并保存其字节指纹。未选点没有本轮状态；所选但暂缓点仍须 AI 显式记录有据五态或保留缺评估。
+start 必须接收 binding。baseline.json 保存所用用例的完整字节；run-binding.json 保存选择、执行计划引用、暂缓、审阅、参数、当前条件及父运行。manifest 的 regressionBindingFile 指向 run-binding.json，并保存其字节指纹。未选点没有本轮状态；所选且有明确暂缓理由的点由收尾回执单列，工具保留其理由。
 
 parameters 的类型为 string/integer/decimal/date/object_ref/account_ref；decimal 使用十进制字符串，integer 必须安全整数。定义不解释模板，绑定不放宽业务标准。本轮条件声明有来源，工具只核对结构及可验证文件，不认证真实授权或就绪。
 
 ## 事实与五态
 
-results.entries 统一保存 contexts、actionEvents、observations、assessments、findings。final 增量更新所提交目标，attempt 仅留历史。五态为 verified、violation、inconclusive、not_tested；unassessed 是缺评估计数，不是业务状态。关键必要语义与观察/证据必须对应，动作成功不证明业务成功。
+results.entries 统一保存 contexts、actionEvents、observations、assessments、findings。final 增量更新所提交目标，attempt 仅留历史。counts 只统计 verified、violation、inconclusive、blocked、not_tested。closureReview 独立记录收尾进度、已说明的暂缓与待补结论的编号；未选目标不进入这份清单。关键必要语义与观察/证据必须对应，动作成功不证明业务成功。
 
 observations.actions 与 evidenceLinks 保留实际输入、步骤、读回、证据用途及局限；不从计划补造现场。problemChecks 精确引用旧 finding，或原目标评估/现象，记录 reproduced/not_observed/unclear/not_checked。当前五态、原问题复现、新发现、可比性和修复归因分别表达。
 

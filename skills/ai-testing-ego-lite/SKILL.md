@@ -3,7 +3,7 @@ name: ai-testing-ego-lite
 description: AI 自主 Web 自动化测试：由当前 AI 会话理解需求、设计可独立判断的业务目标，通过已安装的 Ego Lite / Ego Browser 执行并用真实证据验证；接收外部用例或生成用例，区分业务违反、必经前置缺陷阻塞、证据不足与未测试。适用于新需求、新功能、权限及业务流程测试；不是固定流程自动化器或 Agent 能力评测框架。
 metadata:
   version: "0.2.4-rc.1"
-  tool-revision: "coverage-5"
+  tool-revision: "coverage-6"
 ---
 
 # AI 自动化测试 · Ego Lite
@@ -32,7 +32,7 @@ metadata:
 
 记录前读[本地工具箱指南](references/local-toolbox.md)。完整安装包的 ToolRoot 是实际加载的 SKILL.md 所在绝对目录，包含 scripts、schemas、docs 和清单。源码先在明确仓库构建，使用该仓库的 .build/runtime；不要把源码 Skill 子目录当作工具根，不猜旧安装路径或自动更新用户安装。
 
-执行 tool-info，核对 0.2.4-rc.1、coverage-5、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
+执行 tool-info，核对 0.2.4-rc.1、coverage-6、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
 
 ## 项目通用知识
 
@@ -84,9 +84,11 @@ maxParallelCases 默认 1。用户未要求并发且没有明确配置时逐条�
 
 整理已执行目标时，参考[结果整理与证据展示](references/experience-result-reporting.md)。通过用例逐项对齐必要预期和实际结果。发现违反时，优先展示能看出偏差的截图、同次接口错误或原文片段，必要时配上独立对照。按目标选择阅读重点，完整记录保留原件和来源。
 
-记录和交付前读[证据与报告](references/evidence-and-report.md)。执行测试后默认交付独立 HTML、JSON、Markdown 三份文件，聊天摘要不能替代。只设计用例时交付同源 HTML/Markdown、前提和待确认说明，不为凑报告创建 run 或执行业务。报告按业务目标统计五态，单独显示缺少目标评估、证据缺口、历史观察及后续复核关联；步骤、前提与路径不充当新增业务用例。
+记录和交付前读[证据与报告](references/evidence-and-report.md)。执行测试后默认交付独立 HTML、JSON、Markdown 三份文件，聊天摘要不能替代。只设计用例时交付同源 HTML/Markdown、前提和待确认说明，不为凑报告创建 run 或执行业务。报告按业务目标统计五态，另列收尾进度、证据缺口、历史观察及后续复核关联；步骤、前提与路径不充当新增业务用例。
 
 逐个原目标给出有依据的状态；资源受阻需注明实际问答、答复覆盖范围与用户暂缓事项。缺评估时如实交付未完整入账的报告，不能声称目标已全部评估。可用 progress --view remaining 查看未完成目标、暂缓及共用缺口，结合本轮价值和可用时间决定续测或交付。允许保留有依据的未测试、阻塞、无法判断，不以清空清单或全部通过作为验收门槛。额外探索不覆盖原目标，followUpOf 只关联后续复核，不改旧记录。
+
+生成报告时用 report 回执的 closureReview 核对本轮。pending 中列出仍待交代的编号与标题；逐条读回已有观察。证据能判定时登记已验证或发现违反，证据不足时可登记无法判断并写明缺的依据；阻塞或未测试按事实记录原因。若用户要求中途查看，直接交付当前报告并说明还剩几项。补充判断后用新的输出目录再生成报告，原有运行事实可继续使用。
 
 生成后用 verify-report 核对三种文件与当前运行及证据；浏览器实际打开另行验证，文件校验回执不能冒充已打开。交付绝对路径、结论限制和未覆盖范围。清理数据前保存关键证据和可交付报告；真实项目资料与运行留在仓库外私有目录，不自动上传。
 

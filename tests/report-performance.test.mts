@@ -269,3 +269,47 @@ test('blocked has a distinct color and all status controls share the selected fi
   reset.click();
   selected('all');
 });
+
+test('five business states stay distinct from pending targets, documented deferrals and recorded attempts',async t=>{
+  const f=await fixture(t,1);
+  const data=structuredClone(f.report);
+  const c=data.cases[0]!,original=c.goals[0]!,first=c.observations[0]!,assessment=c.assessments[0]!;
+  const pending={...original,id:'awaiting',pointId:'TP-PENDING',title:'Awaiting independent readback'};
+  const held={...original,id:'later',pointId:'TP-LATER',title:'Requires a second account'};
+  c.goals.push(pending,held);c.missingGoalIds.push(pending.id,held.id);
+  data.goalCount=3;data.assessmentComplete=false;
+  const binding=data.regressionBinding as {selection:{selectedPointIds:string[]};deferred:{pointId:string;reason:string}[]};
+  binding.selection.selectedPointIds=[original.pointId,pending.pointId,held.pointId];
+  binding.deferred=[{pointId:held.pointId,reason:'Waiting for the approved account'}];
+  const attempt={...first,id:'attempt-only',actions:[{id:'observe-response',description:'Read the synthetic response',planRefs:[],evidenceIds:[f.evidenceIds[1]!]}],evidenceIds:[f.evidenceIds[1]!]};
+  c.observations.push(attempt);
+  c.entries.push({...c.entries[0]!,mode:'attempt',operationId:'try-awaiting',record:{
+    assessments:[{...assessment,goalId:pending.id,observationIds:[attempt.id]}],observations:[attempt]
+  }});
+  const payload=await htmlReportPayload(f.runDir,data);
+  const page=await reader(t,payload,'#view=scene&case=perf&goal=awaiting&status=obsolete-filter');
+  const d=page.document,filter=d.querySelector<import('happy-dom').HTMLSelectElement>('#status-filter')!;
+  const states=['violation','blocked','inconclusive','not_tested','verified'];
+  assert.deepEqual(Array.from(filter.options).map(s=>s.value),['all',...states]);
+  assert.deepEqual(Array.from(d.querySelectorAll<import('happy-dom').HTMLElement>('#summary [data-stat]')).map(e=>e.dataset.stat),states);
+  assert.equal(filter.value,'all');
+  const warning=d.querySelector('#recording-warning')!;
+  assert.equal(warning.hasAttribute('hidden'),false);
+  assert.match(warning.textContent,/本轮 3 项，已交代 2 项/);
+  assert.deepEqual(Array.from(warning.querySelectorAll('li')).map(e=>e.textContent),[pending.pointId+' · '+pending.title]);
+  assert.equal(d.querySelector('.goal-heading .badge'),null);
+  assert.match(d.querySelector('.goal-description')!.textContent,/本轮进度.*待补结论/);
+  assert.deepEqual(Array.from(d.querySelectorAll('.actual-step')).map(e=>e.getAttribute('data-step-key')),['attempt-only/observe-response']);
+  assert.equal(d.querySelector('.proof-stage [data-image]')?.getAttribute('data-image'),f.evidenceIds[1]);
+  assert.ok(d.querySelector('#case-list [data-goal-id="awaiting"]'));
+  filter.value='inconclusive';filter.dispatchEvent(new page.window.Event('change',{bubbles:true}));
+  assert.equal(d.querySelector('#case-list [data-goal-id="awaiting"]'),null);
+  assert.equal(d.querySelector('#case-list [data-goal-id="later"]'),null);
+  assert.ok(d.querySelector('#case-list [data-goal-id="read"]'));
+  d.querySelector<import('happy-dom').HTMLButtonElement>('#reset')!.click();
+  assert.equal(d.querySelectorAll('.scene-overview-table thead th').length,7);
+  const deferred=await reader(t,payload,'#view=scene&case=perf&goal=later');
+  assert.match(deferred.document.querySelector('.goal-description')!.textContent,/本轮暂缓.*Waiting for the approved account/);
+  assert.equal(deferred.document.querySelector('.goal-heading .badge'),null);
+  assert.equal(deferred.document.querySelector('.goal-workbench [data-image]'),null);
+});

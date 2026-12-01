@@ -1,3 +1,4 @@
+import { closureReview, closureCounts } from '../contracts/coverage.mjs';
 /** Bounded result projections. No routing, verdict inference or business execution. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -37,11 +38,13 @@ export function projectContext(report:Report,identity:{baselineSha256:string;res
   const selected=options.pointId?candidates.find(x=>x.g.pointId===options.pointId):undefined;
   if(options.pointId&&!selected)fail('POINT_NOT_SELECTED_OR_NOT_FOUND');
   const attempts=report.cases.flatMap(c=>projectActionAttempts(c.actionEvents).filter(a=>a.unresolved).map(a=>({caseId:c.id,actionId:a.actionId,eventIds:a.eventIds,reasons:a.reasons.map(preview)})));
+  const matchingCases=report.cases.filter(c=>!options.caseId||c.id===options.caseId);
   const result={
     contextReadVersion:1 as const,
     scope:{...identity,runId:report.runId,resultsRevision:report.revision,evidenceRevision:report.evidenceRevision,view:options.view,caseId:options.caseId??null,pointId:options.pointId??null},
     integrity:{results:'checked',evidence:'hash_verified',evidenceScope:identity.evidenceScope,execution:identity.kind==='current'?'checked':'not_checked_as_current'},
-    counts:report.counts,filteredCounts:countsFor(report.cases.filter(c=>!options.caseId||c.id===options.caseId)),
+    counts:report.counts,filteredCounts:countsFor(matchingCases),
+    closureCounts:closureCounts(report.closureReview),filteredClosureCounts:closureCounts(closureReview({cases:matchingCases,regressionBinding:binding})),
     items:[] as {pointId:string;caseId:string;goalId:string;title:ReturnType<typeof preview>;assessed:boolean;status:string|null;observationIds:string[];gapCount:number;remaining?:unknown}[],
     point:null as null|unknown,
     unresolved:[] as typeof attempts,
@@ -53,7 +56,9 @@ export function projectContext(report:Report,identity:{baselineSha256:string;res
   };
   if(selected){
     const {c,g}=selected,refs=new Set(goalRequiredRefs(c,g)),assessment=c.assessments.find(a=>a.goalId===g.id)??null;
-    result.filteredCounts=countsFor([{...c,goals:[g],assessments:assessment?[assessment]:[],missingGoalIds:assessment?[]:[g.id]}]);
+    const pointCases=[{...c,goals:[g],assessments:assessment?[assessment]:[],missingGoalIds:assessment?[]:[g.id]}];
+    result.filteredCounts=countsFor(pointCases);
+    result.filteredClosureCounts=closureCounts(closureReview({cases:pointCases,regressionBinding:binding}));
     const findings=c.findings.filter(f=>f.goalIds.includes(g.id));
     const observations=c.observations.filter(o=>assessment?.observationIds.includes(o.id)||findings.some(f=>f.observationIds.includes(o.id)));
     const eventIds=new Set(observations.flatMap(o=>o.actionEventIds??[]));

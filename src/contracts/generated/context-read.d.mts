@@ -91,6 +91,8 @@ export type BoundedContextProjectionV1 =
       omissions: string[];
       limitations: string[];
       readEffects: string;
+      closureCounts: ClosureCounts;
+      filteredClosureCounts: ClosureCounts;
     }
   | {
       contextReadVersion: 1;
@@ -199,7 +201,6 @@ export interface GoalCounts {
   violation: number;
   inconclusive: number;
   not_tested: number;
-  unassessed: number;
   blocked: number;
 }
 export interface GapDetail {
@@ -410,4 +411,11 @@ export interface TestFileDescription {
   name: string;
   origin: 'generated' | 'user_provided' | 'system_download' | 'ai_output' | 'other';
   note?: string;
+}
+export interface ClosureCounts {
+  selectedCount: number;
+  assessedCount: number;
+  deferredCount: number;
+  accountedCount: number;
+  pendingCount: number;
 }

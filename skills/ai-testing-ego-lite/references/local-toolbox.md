@@ -1,6 +1,6 @@
 # 本地确定性工具箱（0.2.4-rc.1）
 
-ToolRoot 为实际加载的 Skill 根目录；源码先构建，再使用 .build/runtime。tool-info 核对 0.2.4-rc.1 / coverage-5、主契约 v9、regressionVersion 2、networkVersion 1 和 installationIntegrity。本地工具不调用模型，不选择业务路线或自动重试。
+ToolRoot 为实际加载的 Skill 根目录；源码先构建，再使用 .build/runtime。tool-info 核对 0.2.4-rc.1 / coverage-6、主契约 v9、regressionVersion 2、networkVersion 1 和 installationIntegrity。本地工具不调用模型，不选择业务路线或自动重试。
 
 ## 用例与范围
 
@@ -60,6 +60,8 @@ ego-helpers/download.mjs 由 AI 的同轮 Ego 脚本导入，await armNativeDown
 files inspect 从独立 Node CLI 调用；Ego 脚本的 process.execPath 是 ego.exe，不能当成解析器 Node 子进程。files inspect --request <FILE_REQUEST> --output-file <NEW_JSON> 输出读取范围、类型、大小/指纹、局限或失败，不输出业务通过。CSV 保留前导零和重复表头；XLSX 仅值与缓存，不重算公式；JSON 数值使用原文，不支持时明确精度局限。停止解析不取消浏览器下载。
 
 ## 交付
+
+生成报告时用 report 回执的 closureReview 核对本轮。pending 中列出仍待交代的编号与标题；逐条读回已有观察。证据能判定时登记已验证或发现违反，证据不足时可登记无法判断并写明缺的依据；阻塞或未测试按事实记录原因。若用户要求中途查看，直接交付当前报告并说明还剩几项。补充判断后用新的输出目录再生成报告，原有运行事实可继续使用。 只有绑定时已明确暂缓且写有原因的具体目标才计入 deferred；暂缓理由不生成业务判定。
 
 report --run-dir <RUN> --output-dir <EXISTING_EMPTY_REPORT_DIR> --delivery auto 输出 HTML/Markdown/JSON 与清单。先显式创建新的空输出目录；report要求目录已存在，且拒绝覆盖已有目标文件。auto 需要下载原件、对话原件或历史附件时使用 bundle，移动时保留 attachments。显式 inline 未携带必需原件时交付不完整。
 

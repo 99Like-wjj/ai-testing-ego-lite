@@ -190,7 +190,7 @@ test('three report formats share four-state goals, preserve first attempts and d
     const f = await fixture(t), out = await report(f.run), data = await check(f.run);
     assert.deepEqual(await read(out.reportJson), data);
     assert.equal(data.schemaVersion, 9);
-    assert.deepEqual(data.counts, { verified: 0, violation: 1, blocked: 0, inconclusive: 0, not_tested: 1, unassessed: 2 });
+    assert.deepEqual(data.counts, { verified: 0, violation: 1, blocked: 0, inconclusive: 0, not_tested: 1 });
     assert.equal(data.assessmentComplete, false);
     assert.equal(data.goalCount, 4);
     assert.equal(Object.hasOwn(at(data.cases, 0), 'status'), false);
@@ -200,7 +200,8 @@ test('three report formats share four-state goals, preserve first attempts and d
     const html = await fs.readFile(out.reportHtml, 'utf8'), md = await fs.readFile(out.reportMarkdown, 'utf8'), payload = payloadOf(html);
     assert.deepEqual(payload.report, data);
     assert.match(md, /发现违反：1/);
-    assert.match(md, /未登记目标评估：2/);
+    assert.match(md, /本轮 4 项，已交代 2 项。以下目标待补结论。/);
+    assert.ok(data.closureReview?.pending.every(point=>md.includes(point.title)));
     assert.match(md, /Initial uncertainty preserved/);
     assert.match(JSON.stringify(payload.report), /Initial uncertainty preserved/);
     assert.match(md, /冻结前提与必要业务步骤/);
@@ -313,6 +314,6 @@ test('follow-up references show later conclusion without replacing the original 
     const html = htmlReport(await htmlReportPayload(f.run, data)), payload = payloadOf(html);
     assert.deepEqual(payload.report, data);
     assert.match(JSON.stringify(payload.report), /followUpOf/);
-    assert.match(markdown(data), /后续复核：extra\/visible；未登记目标评估/);
+    assert.match(markdown(data), /后续复核：extra\/visible；待补结论/);
     assert.equal(original.assessments.find(a => a.goalId === 'visible')?.status, 'violation');
 });

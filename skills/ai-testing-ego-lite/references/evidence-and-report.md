@@ -48,7 +48,7 @@ finding只是带理由的观察主题关系，scope区分原范围与额外发�
 
 方案B阅读将问题描述/验证结果及原预期置顶，实际动作列表与单一证据区域并排。可通过 `report --run-dir ABS_RUN --context ABS_CONTEXT_JSON` 读取整理上下文 JSON；其中可选 `readerNotes` 字段用当前目标已有的`observationId/actionId`标记问题或核验位置，用`actions[].evidenceIds`整理逐步展示；须给出来源标签及局限，不允许独立状态、计划动作或其他目标/历史材料冒充当前步骤。没有单独整理时沿用原实际关联并标明共同引用；没有逐步记录时只展示目标级材料。空证据数组不是补拍授权。
 
-报告默认按业务目标统计已验证、发现违反、阻塞、无法判断、未测试。父场景展示分布，不把每个步骤、条件和路径算作业务目标。缺少 assessment 单列“缺少目标评估记录”，unassessed 属于记录完整性计数；不能从缺记录推出无法判断、未测试或已验证。
+报告列出三种已执行结论（已验证、发现违反、无法判断）和两种执行情况（阻塞、未测试）。按本轮选中目标统计，每项目标有独立编号。report 和 verify-report 回执的 closureReview 列出已交代数量，以及仍需 AI 处理的 pointId、caseId、goalId 和标题。HTML 状态筛选只包含已经实际登记的这五个值，待补结论另用进度文字列明。
 
 「需求原文」使用冻结目标关联的逐字引文。整理已执行的历史运行时，可在 `report --context` 的 `requirementExcerpts` 提供 `caseId`、`goalId`、`sourceLabel`、`locator`、`verbatim` 和 `excerpt`。来源标签指向同一上下文 `sources` 中带 SHA-256 的文件。定位从 1 开始，列按 Unicode 码点计数。引文逐字核对后显示在预期下方。实际结果和复核建议继续通过原有字段呈现。
 

@@ -1,5 +1,5 @@
 /** Read-only projections shared by the CLI and offline readers. */
-import type { Assessment, Case, CheckedCase, EvidenceItem, Observation } from './model.mjs';
+import type { Assessment, Case, CheckedCase, EvidenceItem, Observation, Report } from './model.mjs';
 import { goalRequiredRefs, requiredRefs } from './targets.mjs';
 
 export function sharesWholePlan(c: Case): boolean {
@@ -47,4 +47,37 @@ export function actionCoverage(observations: readonly Observation[], catalog: Re
         contentState: e.metadata?.contentState ?? null
       })), conversations: a.conversations ?? [], files: a.fileUses ?? [] };
   }));
+}
+
+
+export interface ClosurePoint {pointId:string;caseId:string;goalId:string;title:string}
+export interface ClosureReview {
+  selectedCount:number;assessedCount:number;deferredCount:number;accountedCount:number;
+  pending:ClosurePoint[];deferred:(ClosurePoint & {reason:string})[];
+}
+
+/** Only this frozen scope, its final assessments and explicit per-point deferrals account for selected work. */
+export function closureReview(report:Pick<Report,'cases'|'regressionBinding'>):ClosureReview {
+  const binding=report.regressionBinding as {selection?:{selectedPointIds?:string[]};deferred?:{pointId:string;reason:string}[]}|undefined;
+  const selected=Array.isArray(binding?.selection?.selectedPointIds)?new Set(binding.selection.selectedPointIds):undefined;
+  const reasons=new Map((binding?.deferred??[]).filter(d=>typeof d.reason==='string'&&d.reason.trim()).map(d=>[d.pointId,d.reason]));
+  const pending:ClosurePoint[]=[], deferred:ClosureReview['deferred']=[];
+  let selectedCount=0,assessedCount=0;
+  for (const c of report.cases) {
+    const final=new Set(c.assessments.map(a=>a.goalId));
+    for(const g of c.goals) {
+      if(selected && !selected.has(g.pointId))continue;
+      selectedCount++;
+      if(final.has(g.id)){assessedCount++;continue;}
+      const point={pointId:g.pointId,caseId:c.id,goalId:g.id,title:g.title},reason=reasons.get(g.pointId);
+      if(reason)deferred.push({...point,reason});
+      else pending.push(point);
+    }
+  }
+  return {selectedCount,assessedCount,deferredCount:deferred.length,accountedCount:assessedCount+deferred.length,pending,deferred};
+}
+
+export function closureCounts(review:ClosureReview) {
+  const {selectedCount,assessedCount,deferredCount,accountedCount}=review;
+  return {selectedCount,assessedCount,deferredCount,accountedCount,pendingCount:review.pending.length};
 }

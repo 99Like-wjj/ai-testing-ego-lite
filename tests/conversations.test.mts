@@ -54,7 +54,7 @@ test('provider-neutral conversation sources reject fabricated originals, invalid
 test('registration preserves normalized bytes and original sources; action bindings and display survive serial delivery',async t=>{
   const f=await fixture(t),ids=await registered(f),record=payload(ids.conversationId);await recordResult({runDir:f.run,request:{schemaVersion:9,operationId:'result',expectedRevision:0,caseId:'c',mode:'final',record}});
   const checked=await check(f.run),before=JSON.stringify(checked),p=await htmlReportPayload(f.run,checked);
-  assert.equal(checked.counts.verified,1);assert.equal(checked.counts.unassessed,1);assert.equal(checked.conversationEvidence?.[ids.conversationId]?.messages.length,2);
+  assert.equal(checked.counts.verified,1);assert.equal(checked.closureReview.pending.length,1);assert.equal(checked.conversationEvidence?.[ids.conversationId]?.messages.length,2);
   assert.equal(p.conversations?.[ids.conversationId]?.sources[0]?.evidenceId,ids.sourceId);assert.deepEqual(checked.evidenceCatalog.items[1]?.metadata?.contextEvidenceIds,[ids.sourceId]);
   assert.ok(htmlReport(p).includes('conversation-dialog'));assert.ok(markdown(checked,p).includes('要求列出两个检查项'));
   const folder=path.join(f.root,'delivery');await fs.mkdir(folder);await deliver(f.run,{outputDir:folder,deliveryMode:'bundle'});assert.equal((await verifyReport(f.run,folder)).filesVerified,true);assert.equal(JSON.stringify(await check(f.run)),before);

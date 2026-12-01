@@ -1,5 +1,5 @@
 import { uiText as u, uiMarkup, uiHtml, uiTemplate, presentationLanguage, formatUi, readEmbeddedData } from '../report/ui-text.mjs';
-import { actionCoverage, blockageIndex, defectKey } from '../contracts/coverage.mjs';
+import { closureReview, actionCoverage, blockageIndex, defectKey } from '../contracts/coverage.mjs';
 import { caseDirectory } from '../contracts/case-directory.mjs';
 import { modelHeader } from '../report/model-display.mjs';
 import { scopeLabel } from '../report/scope-label.mjs';
@@ -32,13 +32,20 @@ const reportViewModel = (() => {
     const evidenceIds=[...actionEvents.flatMap(e=>e.evidenceIds),...observations.flatMap(observationIds),...contexts.flatMap(contextIds),...(assessment?.diagnosis?.evidenceIds??[]),...(assessment?.phenomena??[]).flatMap(p=>p.evidenceIds)];
     return {assessment,observations,contexts,actionEvents,evidenceIds};
   }
+  function attemptObservations(c:CaseData,goalId:string):string[] {
+    return c.entries.filter(entry=>entry.mode==='attempt')
+      .flatMap(entry=>entry.record.assessments.filter(a=>a.goalId===goalId).flatMap(a=>a.observationIds));
+  }
   function current(c:CaseData,evidence:readonly Evidence[]):string[]{
-    const observedIds=new Set(c.assessments.flatMap(a=>a.observationIds));
+    const observedIds=new Set([...c.assessments.flatMap(a=>a.observationIds),
+      ...(c.missingGoalIds??[]).flatMap(id=>attemptObservations(c,id))]);
     const observations=c.observations.filter(o=>observedIds.has(o.id)),events=(c.actionEvents??[]).filter(e=>observations.some(o=>o.actionEventIds?.includes(e.id))),contexts=c.contexts.filter(ctx=>observations.some(o=>o.contextId===ctx.id)||events.some(e=>e.contextId===ctx.id));
     return closure([...events.flatMap(e=>e.evidenceIds),...observations.flatMap(observationIds),...contexts.flatMap(contextIds),...c.assessments.flatMap(a=>[...(a.diagnosis?.evidenceIds??[]),...(a.phenomena??[]).flatMap(p=>p.evidenceIds)])],evidence);
   }
   function goal(c:CaseData,goalId:string,evidence:readonly Evidence[]){
-    const assessment=c.assessments.find(a=>a.goalId===goalId),observations=c.observations.filter(o=>assessment?.observationIds.includes(o.id));
+    const assessment=c.assessments.find(a=>a.goalId===goalId);
+    const ids=new Set(assessment?.observationIds ?? attemptObservations(c,goalId));
+    const observations=c.observations.filter(o=>ids.has(o.id));
     const actionEvents=c.actionEvents.filter(e=>observations.some(o=>o.actionEventIds?.includes(e.id)));
     const contexts=c.contexts.filter(ctx=>observations.some(o=>o.contextId===ctx.id)||actionEvents.some(e=>e.contextId===ctx.id));
     const evidenceIds=closure([...observations.flatMap(observationIds),...actionEvents.flatMap(e=>e.evidenceIds),...contexts.flatMap(contextIds),...(assessment?.diagnosis?.evidenceIds??[]),...(assessment?.phenomena??[]).flatMap(p=>p.evidenceIds)],evidence);
@@ -187,9 +194,9 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   type Evidence = import('../contracts/model.mjs').EvidenceItem;
   type Context = import('../contracts/model.mjs').ExecutionContext;
   type ContextFact = import('../contracts/model.mjs').ContextFact;
-  type Status = import('../contracts/model.mjs').Status | 'unassessed';
-  const labels: Record<Status,string> = { verified:u('已验证'), violation:u('发现违反'), blocked:u('阻塞'), inconclusive:u('无法判断'), not_tested:u('未测试'), unassessed:u('未登记目标评估') };
-  const order: Status[] = ['violation','blocked','inconclusive','not_tested','verified','unassessed'];
+  type Status = import('../contracts/model.mjs').Status;
+  const labels: Record<Status,string> = { verified:u('已验证'), violation:u('发现违反'), blocked:u('阻塞'), inconclusive:u('无法判断'), not_tested:u('未测试') };
+  const order: Status[] = ['violation','blocked','inconclusive','not_tested','verified'];
   const bodyLabels: Record<string,string> = {full:u('来源声明完整留存'),selected_fields:u('按字段筛选的正文'),summary:u('检查摘要'),truncated:u('来源正文截断'),excluded:u('采集策略排除'),failed:u('采集失败'),unknown:u('来源完整程度未知'),missing:u('文件缺失'),unsupported:u('格式不支持预览')};
   const kindLabels: Record<string,string> = {screenshot:u('截图'),tool_receipt:u('接口 / 工具回执'),log:u('日志'),dom:u('DOM文本'),conversation:u('对话记录'),other:u('资料')};
   const $ = <T extends HTMLElement = HTMLElement>(s:string):T => { const e=document.querySelector(s);if(!e)throw new Error('Missing report element: '+s);return e as T; };
@@ -206,7 +213,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     for(const c of v.report.cases){
       if(!object(c)||typeof c.id!=='string'||typeof c.title!=='string'||!Array.isArray(c.goals)||!Array.isArray(c.assessments)||!Array.isArray(c.observations)||!Array.isArray(c.contexts)||!Array.isArray(c.findings)||!Array.isArray(c.entries))throw new Error(u('报告场景结构无效。'));
       for(const g of c.goals)if(!object(g)||typeof g.id!=='string'||typeof g.title!=='string'||typeof g.expected!=='string')throw new Error(u('报告目标结构无效。'));
-      for(const a of c.assessments)if(!object(a)||typeof a.status!=='string'||!Object.hasOwn(labels,a.status)||a.status==='unassessed')throw new Error(u('报告目标状态无效。'));
+      for(const a of c.assessments)if(!object(a)||typeof a.status!=='string'||!Object.hasOwn(labels,a.status))throw new Error(u('报告目标状态无效。'));
       for(const e of c.entries)if(!object(e)||!number(e.revision))throw new Error(u('报告历史结构无效。'));
     }
     for(const e of v.report.evidenceCatalog.items)if(!object(e)||!number(e.bytes)||typeof e.id!=='string'||typeof e.description!=='string')throw new Error(u('报告证据结构无效。'));
@@ -217,6 +224,9 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   try {const v:unknown=readEmbeddedData('report-data');assertPayload(v);payload=v;}
   catch(e){$('#detail').innerHTML=`<section class="panel error">${esc(e instanceof Error?e.message:u('无法读取报告。'))}</section>`;return;}
   const report=payload.report;
+  const closure = closureReview(report);
+  const deferrals = new Map(closure.deferred.map(item => [item.pointId,item.reason]));
+
   const defects = blockageIndex(report.cases);
   const evidenceMap=new Map(report.evidenceCatalog.items.map(e=>[e.id,e]));
   for(const e of report.history?.evidence??[])evidenceMap.set(e.key,{...e.item,id:e.key,description:u('历史 ')+e.sourceRun.runId+' · '+e.item.description,metadata:{...e.item.metadata,...(e.item.metadata?.contextEvidenceIds?{contextEvidenceIds:e.item.metadata.contextEvidenceIds.map(id=>report.history?.evidence.find(x=>x.sourceRun.runId===e.sourceRun.runId&&x.sourceRun.resultsSha256===e.sourceRun.resultsSha256&&x.sourceRun.baselineSha256===e.sourceRun.baselineSha256&&x.item.id===id)?.key??'history-missing:'+e.sourceRun.runId+':'+id)}:{}),limitations:[...(e.item.metadata?.limitations??[]),u('原证据ID：')+e.item.id+u('；来源结果版本：')+e.sourceRun.resultsRevision+u('。仅支持原运行观察。')]}});
@@ -224,11 +234,18 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   type GoalNote=NonNullable<NonNullable<Payload['report']['context']>['goalNotes']>[number];
   const goalNote=(caseId:string,goalId:string)=>report.context?.goalNotes?.find(n=>n.caseId===caseId&&n.goalId===goalId);
   const readerNote=(caseId:string,goalId:string)=>report.context?.readerNotes?.find(n=>n.caseId===caseId&&n.goalId===goalId);
-  interface Row {c:CaseData;g:Goal;a:Assessment|undefined;observations:Observation[];contexts:Context[];actionEvents:CaseData['actionEvents'];evidenceIds:string[];status:Status;search:[string,string][]}
+  interface Row {c:CaseData;g:Goal;a:Assessment|undefined;observations:Observation[];contexts:Context[];actionEvents:CaseData['actionEvents'];evidenceIds:string[];status:Status|undefined;search:[string,string][]}
+  function pendingText(row:Row):string {
+    const reason = deferrals.get(row.g.pointId);
+    return reason === undefined ? u('待补结论') : formatUi('本轮暂缓：{reason}',{reason});
+  }
+  function rowMark(row:Row):string {
+    return row.status === undefined ? `<span class="meta">${deferrals.has(row.g.pointId)?u('本轮暂缓'):u('待补结论')} </span>` : badge(row.status);
+  }
   const rows:Row[]=report.cases.flatMap(c=>c.goals.map(g=>{
     const view=reportViewModel.goal(c,g.id,report.evidenceCatalog.items),{assessment:a,observations,contexts,actionEvents,evidenceIds}=view;
     const history=c.entries.filter(e=>e.record.assessments.some(a=>a.goalId===g.id)).map(e=>{const view=reportViewModel.history(c,e,g.id);return JSON.stringify(view, (key, value) => key === 'defectArea' ? undefined : value)+'\n'+reportViewModel.closure(view.evidenceIds,report.evidenceCatalog.items).map(evidenceText).join('\n');}).join('\n');
-    return {c,g,a,observations,contexts,actionEvents,evidenceIds,status:a?.status??'unassessed',search:[[u('目标'),[g.pointId,c.id,c.title,g.id,g.title,g.expected].join('\n')],[u('当前观察'),[a?.summary,a?.rationale,JSON.stringify(a?.phenomena??[]),...observations.map(o=>[o.actual,o.summary,JSON.stringify(o.actions??[])].join('\n'))].join('\n')],[u('缺口与复核准备'),JSON.stringify({gaps:a?.gaps,gapDetails:a?.gapDetails,blockage:a?.blockage,reproduction:a?.reproduction})],[u('事后复核说明'),JSON.stringify({review:goalNote(c.id,g.id)??{},reader:readerNote(c.id,g.id)??{}})],[u('关联现象'),JSON.stringify(c.findings.filter(f=>f.goalIds.includes(g.id)))],[u('上下文'),JSON.stringify(contexts)],[u('证据正文'),evidenceIds.map(evidenceText).join('\n')],[u('历史记录'),history],[u('共享规则'),[g.basis.source,g.basis.text].join('\n')]] as [string,string][]};
+    return {c,g,a,observations,contexts,actionEvents,evidenceIds,status:a?.status,search:[[u('目标'),[g.pointId,c.id,c.title,g.id,g.title,g.expected].join('\n')],[u('当前观察'),[a?.summary,a?.rationale,JSON.stringify(a?.phenomena??[]),...observations.map(o=>[o.actual,o.summary,JSON.stringify(o.actions??[])].join('\n'))].join('\n')],[u('缺口与复核准备'),JSON.stringify({gaps:a?.gaps,gapDetails:a?.gapDetails,blockage:a?.blockage,reproduction:a?.reproduction})],[u('事后复核说明'),JSON.stringify({review:goalNote(c.id,g.id)??{},reader:readerNote(c.id,g.id)??{}})],[u('关联现象'),JSON.stringify(c.findings.filter(f=>f.goalIds.includes(g.id)))],[u('上下文'),JSON.stringify(contexts)],[u('证据正文'),evidenceIds.map(evidenceText).join('\n')],[u('历史记录'),history],[u('共享规则'),[g.basis.source,g.basis.text].join('\n')]] as [string,string][]};
   }));
   const directory = caseDirectory(rows, report.grouping ?? report.context?.grouping);
   const sceneCount = directory.sections.filter(section => !section.pending).reduce((total, section) => total + section.scenes.length, 0);
@@ -332,8 +349,8 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
       return !state.query || match(row).length > 0;
     });
   }
-  function counts(rs:Row[]):Record<Status,number>{const c={verified:0,violation:0,blocked:0,inconclusive:0,not_tested:0,unassessed:0};for(const r of rs)c[r.status]++;return c;}
-  function chips(rs:Row[],compact=false):string{const c=counts(rs);return order.filter(s=>compact?c[s]>0:s!=='unassessed'||c[s]).map(s=>`<span class="badge status-${s}">${labels[s]} ${c[s]}</span>`).join('');}
+  function counts(rs:Row[]):Record<Status,number>{const c={verified:0,violation:0,blocked:0,inconclusive:0,not_tested:0};for(const r of rs)if(r.status!==undefined)c[r.status]++;return c;}
+  function chips(rs:Row[],compact=false):string{const c=counts(rs);return order.filter(s=>!compact||c[s]>0).map(s=>`<span class="badge status-${s}">${labels[s]} ${c[s]}</span>`).join('');}
   function snapshotPosition(route:string){
     return {reader:true,scope:readerScope,route,entryKey,pageY:scrollY,listY:$('#case-list').scrollTop,
       scenes:[...sceneOpen],modules:[...moduleOpen],goals:[...goalOpen],reading:[...readingOpen]};
@@ -373,10 +390,10 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
         if (!matched.length) return '';
         if (!section.pending) scenes++;
         const open = sceneOpen.has(id);
-        const items = state.defectArea === 'all' ? all : matched;
+        const items = state.defectArea === 'all' ? all.filter(row=>state.status==='all'||row.status!==undefined) : matched;
         const children = items.map(row => {
           const active = state.selectedCase === row.c.id && state.goalId === row.g.id;
-          return `<button class="goal-row ${hits.has(row) ? '' : 'not-matched'}" data-case-id="${esc(row.c.id)}" data-goal-id="${esc(row.g.id)}" aria-current="${active}"><span class="goal-line">${badge(row.status)} <span class="inline-id">${esc(row.g.pointId)}</span></span><strong>${hi(readerNote(row.c.id,row.g.id)?.title??row.g.title)}</strong>${!hits.has(row)?uiMarkup('<span class="meta">未命中当前筛选，保留完整场景</span>'):''}</button>`;
+          return `<button class="goal-row ${hits.has(row) ? '' : 'not-matched'}" data-case-id="${esc(row.c.id)}" data-goal-id="${esc(row.g.id)}" aria-current="${active}"><span class="goal-line">${rowMark(row)} <span class="inline-id">${esc(row.g.pointId)}</span></span><strong>${hi(row.a?(readerNote(row.c.id,row.g.id)?.title??row.g.title):row.g.title)}</strong>${!hits.has(row)?uiMarkup('<span class="meta">未命中当前筛选，保留完整场景</span>'):''}</button>`;
         }).join('');
         return uiHtml`<details class="scene ${currentScene === id ? 'selected-scene' : ''}" data-case="${esc(id)}" ${open?'open':''}><summary><button class="scene-toggle" data-toggle-scene="${esc(id)}" aria-label="${esc(open?u('收起'):u('展开'))}${esc(id)}" aria-expanded="${open}">${open?'▾':'▸'}</button><button class="scene-title-button" data-toggle-scene="${esc(id)}" aria-current="${currentScene === id}">${hi(title)} <span class="inline-id">${esc(id)}</span></button><div class="meta">${all.length} 个目标${matched.length<all.length?' · '+matched.length+u(' 项命中'):''}</div><div class="scene-counts">${chips(all,true)}</div></summary><div class="scene-goals" role="group" aria-label="${esc(id)}的目标">${children}</div></details>`;
       }).join('');
@@ -391,7 +408,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     $('#case-list').scrollTop = scroll;
   }
   function sceneOverview(): string {
-    const statuses = order.filter(s => s !== 'unassessed' || report.counts.unassessed > 0);
+    const statuses = order;
     const hits = new Set(filtered());
     let matched = 0;
     const columnCount = statuses.length + 2;
@@ -412,7 +429,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   function plan(c:CaseData):string{return uiHtml`<details><summary>冻结前提与必要业务路径（计划，不等于执行证明）</summary><h4>关键前提</h4>${c.criticalConditions.length?list(c.criticalConditions.map(x=>x.text)):uiMarkup('<p class="hint">未列出显式前提。</p>')}<h4>必要路径</h4><p class="text">${esc(c.requiredPath??u('未指定'))}</p><p class="hint">步骤顺序：${c.stepOrder==='strict'?u('必须按冻结顺序'):u('方法可调整，必要语义保持不变')}</p><ol>${c.steps.map(s=>`<li><span class="inline-id">${esc(s.id)}</span> ${esc(s.action)}</li>`).join('')}</ol></details>`;}
   function sceneFindingSection(c:CaseData):string{
     const findings=reportViewModel.sceneFindings(c);if(!findings.items.length)return '';
-    return uiHtml`<section class="panel" id="scene-findings"><h3>场景关联现象与额外发现</h3><p class="hint">${findings.items.length} 条关联记录，其中 ${findings.additional.length} 条额外发现、${findings.unbound.length} 条未绑定目标。这些记录不计入原目标四态统计，也不自动作为独立缺陷数量。</p>${findings.items.map(f=>uiHtml`<article class="fact"><h4>${hi(f.title)}</h4><p>${f.scope==='additional'?u('额外发现，与原目标分开'):u('原范围内关联')} · ${f.reviewState==='reviewed'?u('关系已审核'):u('关系待审核')}</p><p class="text">${hi(f.relationReason)}</p>${f.goalIds.length?f.goalIds.map(id=>`<button class="link-button" data-related-case="${esc(c.id)}" data-related-goal="${esc(id)}">${esc(c.goals.find(g=>g.id===id)?.title??id)}</button>`).join(''):uiMarkup('<p class="note">没有绑定原业务目标；不能因此隐藏这条发现或改写原目标状态。</p>')}${evidenceButtons(reportViewModel.closure(f.evidenceIds,report.evidenceCatalog.items),f.scope==='additional'?u('额外发现引用'):u('关联现象引用'))}<details><summary>该现象的实际观察与来源</summary>${c.observations.filter(o=>f.observationIds.includes(o.id)).map(o=>renderObservation(o,c,f.scope==='additional'?u('额外发现引用'):u('关联现象引用'))).join('')||uiMarkup('<p class="hint">没有单独引用观察。</p>')}<pre class="body-text">${esc(JSON.stringify(f,null,2))}</pre></details></article>`).join('')}</section>`;
+    return uiHtml`<section class="panel" id="scene-findings"><h3>场景关联现象与额外发现</h3><p class="hint">${findings.items.length} 条关联记录，其中 ${findings.additional.length} 条额外发现、${findings.unbound.length} 条未绑定目标。这些记录不计入原目标结果统计，也不自动作为独立缺陷数量。</p>${findings.items.map(f=>uiHtml`<article class="fact"><h4>${hi(f.title)}</h4><p>${f.scope==='additional'?u('额外发现，与原目标分开'):u('原范围内关联')} · ${f.reviewState==='reviewed'?u('关系已审核'):u('关系待审核')}</p><p class="text">${hi(f.relationReason)}</p>${f.goalIds.length?f.goalIds.map(id=>`<button class="link-button" data-related-case="${esc(c.id)}" data-related-goal="${esc(id)}">${esc(c.goals.find(g=>g.id===id)?.title??id)}</button>`).join(''):uiMarkup('<p class="note">没有绑定原业务目标；不能因此隐藏这条发现或改写原目标状态。</p>')}${evidenceButtons(reportViewModel.closure(f.evidenceIds,report.evidenceCatalog.items),f.scope==='additional'?u('额外发现引用'):u('关联现象引用'))}<details><summary>该现象的实际观察与来源</summary>${c.observations.filter(o=>f.observationIds.includes(o.id)).map(o=>renderObservation(o,c,f.scope==='additional'?u('额外发现引用'):u('关联现象引用'))).join('')||uiMarkup('<p class="hint">没有单独引用观察。</p>')}<pre class="body-text">${esc(JSON.stringify(f,null,2))}</pre></details></article>`).join('')}</section>`;
   }
   function sceneDetail(): string {
     const selected = currentRow();
@@ -425,7 +442,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     const matched = rs.filter(row => hits.has(row)).length;
     const filteredView = state.query || state.status !== 'all' || state.defectArea !== 'all';
     const heading = [location?.section.module?.title, group?.title ?? c.title].filter(Boolean).join(' / ');
-    return uiHtml`<section class="panel scene-heading"><div class="scene-heading-line"><h2>${esc(heading)}</h2><div><span class="meta">全部 ${rs.length} 个目标${filteredView?' · '+matched+u(' 项命中筛选'):''}</span><span class="chips">${chips(rs)}</span></div></div><div class="goal-switcher" aria-label="本场景全部目标">${rs.map(row=>`<button data-case-id="${esc(row.c.id)}" data-goal-id="${esc(row.g.id)}" aria-current="${row===selected}">${badge(row.status)}${esc(row.g.title)}</button>`).join('')}</div></section>${goalWorkbench(selected)}${historySection(selected)}${sceneFindingSection(c)}<section class="panel">${plan(c)}</section>`;
+    return uiHtml`<section class="panel scene-heading"><div class="scene-heading-line"><h2>${esc(heading)}</h2><div><span class="meta">全部 ${rs.length} 个目标${filteredView?' · '+matched+u(' 项命中筛选'):''}</span><span class="chips">${chips(rs)}</span></div></div><div class="goal-switcher" aria-label="本场景全部目标">${rs.map(row=>`<button data-case-id="${esc(row.c.id)}" data-goal-id="${esc(row.g.id)}" aria-current="${row===selected}">${rowMark(row)}${esc(row.g.title)}</button>`).join('')}</div></section>${goalWorkbench(selected)}${historySection(selected)}${sceneFindingSection(c)}<section class="panel">${plan(c)}</section>`;
   }
   function historySection(row:Row):string {
     const h=report.history;if(!h)return '';
@@ -434,12 +451,12 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     const previous=h.nodes.flatMap(n=>n.points.filter(p=>p.forPointIds.includes(row.g.pointId)).map(p=>({n,p})));
     const checkLabels={reproduced:u('原问题再次出现'),not_observed:u('本次未观察到原问题'),unclear:u('原问题尚无法判断'),not_checked:u('本次未检查原问题')};
     return '<section class="panel run-history" data-owner-case="'+esc(row.c.id)+'" data-owner-goal="'+esc(row.g.id)+uiMarkup('"><h3>历次运行对照 · ')+esc(row.g.pointId)+uiMarkup('</h3><p class="hint">历史事实保留原运行来源；状态变化不自动证明代码修复。未选中点没有本轮结论。</p>')+
-      uiMarkup('<article class="fact"><h4>本次 ')+esc(report.runId)+'</h4><p>'+badge(row.status)+'</p><p class="text">'+esc(row.a?.rationale??u('缺少正式评估'))+uiMarkup('</p><p class="meta">用例版本 v')+esc(report.caseVersion??u('未知'))+'</p></article>'+
+      uiMarkup('<article class="fact"><h4>本次 ')+esc(report.runId)+'</h4><p>'+rowMark(row)+'</p><p class="text">'+esc(row.a?.rationale??'')+uiMarkup('</p><p class="meta">用例版本 v')+esc(report.caseVersion??u('未知'))+'</p></article>'+
       previous.map(({n,p})=>'<article class="fact"><h4>'+esc(n.ref.runId)+(h.primaryBaseline?.runId===n.ref.runId&&h.primaryBaseline.resultsSha256===n.ref.resultsSha256?u(' · 主要比较基准'):'')+'</h4><p>'+(p.selected?p.status?badge(p.status):u('缺少评估'):u('该运行未选中此点'))+'</p><p class="text">'+esc(p.rationale??u('无正式判断'))+uiMarkup('</p><p><strong>当时预期：</strong>')+esc(p.expected)+uiMarkup('</p><p class="meta">用例 v')+n.caseVersion+u(' · 原编号 ')+esc(p.pointId)+u(' · 结果 revision ')+n.ref.resultsRevision+'</p>'+
         '<p class="hint">'+(definition&&p.definitionSha256?(definition===p.definitionSha256?u('目标与必要计划指纹一致；环境、对象及数据仍须分别核对。'):u('目标或必要计划发生变化，不能直接把状态变化认定为代码修复。')):u('定义可比性尚需核对。'))+'</p>'+
         (p.gaps.length?'<p class="note">'+esc(p.gaps.join('；'))+'</p>':'')+
         lazyDetails(uiMarkup('查看原始现场与证据 · ')+p.evidenceKeys.length+u(' 项'),()=>evidenceGrid(p.evidenceKeys,u('历史运行 ')+n.ref.runId)+'<pre class="body-text">'+esc(JSON.stringify({assessment:p.assessment,observations:p.observations,actions:p.actions,contexts:p.contexts,findings:p.findings,definition:p.definition,plan:p.plan,sourceDefinitions:p.sourceDefinitions,declaredConditions:p.declaredConditions,parameterBindings:p.parameterBindings,source:n.ref,definitionSha256:p.definitionSha256},null,2))+'</pre>')+ '</article>').join('')+
-      (checks.length?uiMarkup('<h4>原问题检查（独立于目标四态）</h4>')+checks.map(c=>'<article class="fact"><strong>'+esc(checkLabels[c.state])+'</strong><p class="text">'+esc(c.rationale)+uiMarkup('</p><p class="meta">来源 ')+esc(c.source.run.runId+' / '+c.source.caseId+' / '+(c.source.findingId??c.source.goalId??''))+'</p>'+(c.gaps.length?'<p class="note">'+esc(c.gaps.join('；'))+'</p>':'')+'</article>').join(''):uiMarkup('<p class="hint">尚未登记原问题检查，不能仅凭本轮通过认定每条原问题已修复。</p>'))+
+      (checks.length?uiMarkup('<h4>原问题检查（独立于目标结果）</h4>')+checks.map(c=>'<article class="fact"><strong>'+esc(checkLabels[c.state])+'</strong><p class="text">'+esc(c.rationale)+uiMarkup('</p><p class="meta">来源 ')+esc(c.source.run.runId+' / '+c.source.caseId+' / '+(c.source.findingId??c.source.goalId??''))+'</p>'+(c.gaps.length?'<p class="note">'+esc(c.gaps.join('；'))+'</p>':'')+'</article>').join(''):uiMarkup('<p class="hint">尚未登记原问题检查，不能仅凭本轮通过认定每条原问题已修复。</p>'))+
       (h.gaps.length?uiMarkup('<details open><summary>历史资料不完整 · ')+h.gaps.length+uiMarkup(' 项</summary>')+h.gaps.map(g=>'<p class="note">'+esc(g.run.runId+'：'+g.reason)+'</p>').join('')+'</details>':'')+'</section>';
   }
   function goalWorkbench(row:Row):string{
@@ -452,14 +469,14 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     const focusIndex=items.findIndex(s=>s.focus),ids=selected?.evidenceIds??view.unassignedEvidenceIds;
     if(!ids.includes(state.proofId))state.proofId=ids[0]??'';
     const displayActual=note?.description??a?.display?.actual;
-    const actual=displayActual??(row.status==='not_tested'||row.status==='blocked'?a?.rationale:undefined)??(row.observations.map(o=>o.actual??o.summary).join('；')||u('尚未登记实际现象；不能从计划或判断补造。'));
-    const descriptionLabel=row.status==='blocked'?u('阻塞原因'):!displayActual&&row.status!=='not_tested'?u('原始观察（未独立整理）'):row.status==='violation'?u('问题描述'):row.status==='verified'?u('验证结果'):row.status==='not_tested'?u('未测试说明'):row.status==='inconclusive'?u('无法判断说明'):u('记录说明');
-    const title=note?.title??a?.display?.title??a?.summary??g.title;
-    const impact=note?.impact??a?.display?.impact,dimension=note?.dimension??a?.display?.dimension;
+    const actual=!a ? pendingText(row) : displayActual??(row.status==='not_tested'||row.status==='blocked'?a?.rationale:undefined)??(row.observations.map(o=>o.actual??o.summary).join('；')||u('尚未登记实际现象；不能从计划或判断补造。'));
+    const descriptionLabel=!a?u('本轮进度'):row.status==='blocked'?u('阻塞原因'):!displayActual&&row.status!=='not_tested'?u('原始观察（未独立整理）'):row.status==='violation'?u('问题描述'):row.status==='verified'?u('验证结果'):row.status==='not_tested'?u('未测试说明'):row.status==='inconclusive'?u('无法判断说明'):u('记录说明');
+    const title=a?(note?.title??a.display?.title??a.summary??g.title):g.title;
+    const impact=a?(note?.impact??a.display?.impact):undefined,dimension=note?.dimension??a?.display?.dimension;
     const dimensionLabel=dimension?({business:u('业务结果'),interaction:u('交互行为'),wording:u('文案'),content:u('回复内容'),presentation:u('展示')}[dimension]):undefined;
     const warnings=prompts.filter(p=>p.caseId===c.id&&p.goalId===g.id);
-    const stepTitle=row.status==='not_tested'||row.status==='blocked'?u('已记录的准备与观察'):u('实际操作步骤');
-    return uiHtml`<section class="panel goal-workbench" id="goal-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"><header class="goal-overview"><div class="goal-heading"><span class="inline-id">${esc(g.pointId+' · '+c.id+'/'+g.id)}</span><span class="original-title">${esc(g.title)}</span>${badge(row.status)}</div><h2>${hi(title)}</h2><p class="goal-description"><strong>${descriptionLabel}：</strong>${hi(actual)}</p>${impact?`<p class="goal-description"><strong>${dimensionLabel??u('影响')}：</strong>${hi(impact)}</p>`:''}${warnings.length?uiHtml`<details class="reading-quality"><summary>记录可读性与取证提示 · ${warnings.length}项</summary>${warnings.map(p=>`<p class="hint">${esc(p.detail)}</p>`).join('')}<p class="meta">仅提示记录缺口，不改变目标状态。</p></details>`:''}${goalExpectationHtml(g.expected, reportRequirementExcerpts(report, c.id, g), hi)}${blockageDetails(row)}${a?.gaps.length?`<div class="note">${row.status==='not_tested'?u('未测试原因与剩余条件'):u('尚存事实缺口')}：${hi(a.gaps.join('；'))}</div>`:''}${linkedNotice?`<p class="step-warning">${esc(linkedNotice)}</p>`:''}<div class="goal-focus"><span class="${row.status==='violation'&&focusIndex>=0?'problem-location':''}">${focusIndex>=0?(row.status==='violation'?u('问题位于'):u('核验位置'))+u('第 ')+(focusIndex+1)+u(' 步'):row.status==='violation'?u('原记录未明确定位问题步骤'):items.length+u(' 个已记录操作片段')}</span><button data-section="original-records-${esc(c.id)}-${esc(g.id)}">前提、原始判断与来源 ↓</button></div></header><div class="workbench-body"><nav class="actual-step-list" aria-label="实际操作步骤"><h3>${stepTitle}<span>${items.length} 步</span></h3>${items.map((s,i)=>`<button class="actual-step ${s.focus&&row.status==='violation'?'problem':''}" data-step-key="${esc(s.key)}" aria-current="${s===selected?'step':'false'}"><span class="number">${i+1}</span><span><strong>${hi(s.title)}</strong><span class="step-label">${s.focus?(row.status==='violation'?u('● 问题步骤'):u('核验位置')):s.evidenceIds.length?u('已记录 · ')+s.evidenceIds.length+u(' 份引用'):u('未关联独立证据')}${s.sharedEvidenceIds.length?u(' · 含共享引用'):''}${s.part?' · '+u('按原记录事后分步'):''}</span></span></button>`).join('')||uiMarkup('<p class="step-list-note">没有留存逐步动作；不会把冻结计划补成已执行步骤。</p>')}<p class="step-list-note">步骤不是新增测试目标。切换一步，右侧只展示该步引用的证据。</p></nav><section class="step-proof-panel">${stepProof(row,view,selected)}</section></div>${renderConversationTasks(payload,c.id,g.id,items)}</section>${lazyDetails(u('执行前提、原始判断与完整记录'),()=>uiHtml`${note?uiHtml`<section class="fact"><h3>阅读整理来源</h3><p class="text">${hi(note.limitations.join('；'))}</p><p class="meta">来源：${esc(note.sourceLabels.join('、'))}</p><pre class="body-text">${esc(JSON.stringify(note,null,2))}</pre></section>`:''}${goalContent(row)}`, `class="panel goal-records" id="original-records-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"`)}`;
+    const stepTitle=!a&&row.observations.length?u('已记录的尝试'):row.status==='not_tested'||row.status==='blocked'?u('已记录的准备与观察'):u('实际操作步骤');
+    return uiHtml`<section class="panel goal-workbench" id="goal-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"><header class="goal-overview"><div class="goal-heading"><span class="inline-id">${esc(g.pointId+' · '+c.id+'/'+g.id)}</span><span class="original-title">${esc(g.title)}</span>${row.status===undefined?'':badge(row.status)}</div><h2>${hi(title)}</h2><p class="goal-description"><strong>${descriptionLabel}：</strong>${hi(actual)}</p>${impact?`<p class="goal-description"><strong>${dimensionLabel??u('影响')}：</strong>${hi(impact)}</p>`:''}${warnings.length?uiHtml`<details class="reading-quality"><summary>记录可读性与取证提示 · ${warnings.length}项</summary>${warnings.map(p=>`<p class="hint">${esc(p.detail)}</p>`).join('')}<p class="meta">仅提示记录缺口，不改变目标状态。</p></details>`:''}${goalExpectationHtml(g.expected, reportRequirementExcerpts(report, c.id, g), hi)}${blockageDetails(row)}${a?.gaps.length?`<div class="note">${row.status==='not_tested'?u('未测试原因与剩余条件'):u('尚存事实缺口')}：${hi(a.gaps.join('；'))}</div>`:''}${linkedNotice?`<p class="step-warning">${esc(linkedNotice)}</p>`:''}<div class="goal-focus"><span class="${row.status==='violation'&&focusIndex>=0?'problem-location':''}">${focusIndex>=0?(row.status==='violation'?u('问题位于'):u('核验位置'))+u('第 ')+(focusIndex+1)+u(' 步'):row.status==='violation'?u('原记录未明确定位问题步骤'):items.length+u(' 个已记录操作片段')}</span><button data-section="original-records-${esc(c.id)}-${esc(g.id)}">前提、原始判断与来源 ↓</button></div></header><div class="workbench-body"><nav class="actual-step-list" aria-label="实际操作步骤"><h3>${stepTitle}<span>${items.length} 步</span></h3>${items.map((s,i)=>`<button class="actual-step ${s.focus&&row.status==='violation'?'problem':''}" data-step-key="${esc(s.key)}" aria-current="${s===selected?'step':'false'}"><span class="number">${i+1}</span><span><strong>${hi(s.title)}</strong><span class="step-label">${s.focus?(row.status==='violation'?u('● 问题步骤'):u('核验位置')):s.evidenceIds.length?u('已记录 · ')+s.evidenceIds.length+u(' 份引用'):u('未关联独立证据')}${s.sharedEvidenceIds.length?u(' · 含共享引用'):''}${s.part?' · '+u('按原记录事后分步'):''}</span></span></button>`).join('')||uiMarkup('<p class="step-list-note">没有留存逐步动作；不会把冻结计划补成已执行步骤。</p>')}<p class="step-list-note">步骤不是新增测试目标。切换一步，右侧只展示该步引用的证据。</p></nav><section class="step-proof-panel">${stepProof(row,view,selected)}</section></div>${renderConversationTasks(payload,c.id,g.id,items)}</section>${lazyDetails(u('执行前提、原始判断与完整记录'),()=>uiHtml`${note?uiHtml`<section class="fact"><h3>阅读整理来源</h3><p class="text">${hi(note.limitations.join('；'))}</p><p class="meta">来源：${esc(note.sourceLabels.join('、'))}</p><pre class="body-text">${esc(JSON.stringify(note,null,2))}</pre></section>`:''}${goalContent(row)}`, `class="panel goal-records" id="original-records-${esc(c.id)}-${esc(g.id)}" data-owner-case="${esc(c.id)}" data-owner-goal="${esc(g.id)}"`)}`;
   }
   function blockageDetails(row: Row): string {
     const blocked = row.a?.blockage;
@@ -486,7 +503,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
       groups.get(gap.groupKey)!.add(row);
     }
     const button = (caseId: string, goalId: string, text: string) => `<button class="link-button" data-related-case="${esc(caseId)}" data-related-goal="${esc(goalId)}">${esc(text)}</button>`;
-    return lazyDetails(u('续测清单') + ' · ' + unresolved.length, () => uiHtml`${[...defects.values()].map(link => `<p><strong>${esc(link.title)}</strong> · ${esc(link.source.operationId)} · ${link.affected.map(p => button(p.caseId,p.goalId,p.pointId)).join(' ')}</p>`).join('')}${[...groups].map(([key,items]) => `<p>${esc(key)} · ${[...items].map(r => button(r.c.id,r.g.id,r.g.pointId)).join(' ')}</p>`).join('')}${unresolved.map(r => `<p>${button(r.c.id,r.g.id,r.g.pointId+' · '+r.g.title)} ${badge(r.status)} ${esc(r.a?.blockage?.recoveryCondition ?? r.a?.gapDetails?.find(g=>g.nextStep)?.nextStep ?? r.a?.gaps[0] ?? '')}</p>`).join('')}`, 'class="panel"');
+    return lazyDetails(u('续测清单') + ' · ' + unresolved.length, () => uiHtml`${[...defects.values()].map(link => `<p><strong>${esc(link.title)}</strong> · ${esc(link.source.operationId)} · ${link.affected.map(p => button(p.caseId,p.goalId,p.pointId)).join(' ')}</p>`).join('')}${[...groups].map(([key,items]) => `<p>${esc(key)} · ${[...items].map(r => button(r.c.id,r.g.id,r.g.pointId)).join(' ')}</p>`).join('')}${unresolved.map(r => `<p>${button(r.c.id,r.g.id,r.g.pointId+' · '+r.g.title)} ${rowMark(r)} ${esc(r.a?.blockage?.recoveryCondition ?? r.a?.gapDetails?.find(g=>g.nextStep)?.nextStep ?? r.a?.gaps[0] ?? '')}</p>`).join('')}`, 'class="panel"');
   }
   function stepProof(row:Row,view:StepView,selected:StepView['items'][number]|undefined):string {
     const {c,g}=row,items=view.items,index=selected?items.indexOf(selected):-1,ids=selected?.evidenceIds??view.unassignedEvidenceIds;
@@ -499,7 +516,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   }
   function goalCard(row:Row):string{
     const key=row.c.id+'/'+row.g.id,active=state.goalId===row.g.id&&state.selectedCase===row.c.id,matched=filtered().includes(row);
-    return `<details class="panel goal-card ${active?'active-goal':''} ${matched?'':'not-matched-goal'}" id="goal-${esc(row.c.id)}-${esc(row.g.id)}" data-goal-card="${esc(key)}" data-owner-case="${esc(row.c.id)}" data-owner-goal="${esc(row.g.id)}" ${goalOpen.has(key)?'open':''}><summary><span class="goal-card-heading"><span class="inline-id">${esc(key)}</span><strong>${hi(row.g.title)}</strong>${badge(row.status)}</span>${row.a?`<span class="goal-preview">${hi(row.a.summary??row.a.rationale)}</span>`:uiMarkup('<span class="goal-preview">未登记评估，不能推断业务状态。</span>')}${!matched?uiMarkup('<span class="meta">未命中目录筛选，仍保留在场景正文。</span>'):''}</summary><div class="goal-content">${goalContent(row)}</div></details>`;
+    return `<details class="panel goal-card ${active?'active-goal':''} ${matched?'':'not-matched-goal'}" id="goal-${esc(row.c.id)}-${esc(row.g.id)}" data-goal-card="${esc(key)}" data-owner-case="${esc(row.c.id)}" data-owner-goal="${esc(row.g.id)}" ${goalOpen.has(key)?'open':''}><summary><span class="goal-card-heading"><span class="inline-id">${esc(key)}</span><strong>${hi(row.g.title)}</strong>${rowMark(row)}</span>${row.a?`<span class="goal-preview">${hi(row.a.summary??row.a.rationale)}</span>`:''}${!matched?uiMarkup('<span class="meta">未命中目录筛选，仍保留在场景正文。</span>'):''}</summary><div class="goal-content">${goalContent(row)}</div></details>`;
   }
   function metadata(e:Evidence):string{const p=payload.previews[e.id],m=e.metadata;return uiHtml`<details><summary>来源与文件完整性</summary><div class="meta text">证据 ${esc(e.id)}\n来源：${esc(e.source)}\n登记时间：${time(e.collectedAt)}\n来源采集时间：${time(e.capturedAt)}\nSHA-256：${esc(e.sha256)}\n留存字节：${e.bytes}${p?.width?uiTemplate`\n实际图片尺寸：${p.width} × ${p.height}`:''}${m?.page?u('\n页面：')+esc(m.page):''}${m?.object?u('\n对象：')+esc(m.object):''}${m?.scope?u('\n采集范围：')+esc({page:u('页面'),viewport:u('视口'),element:u('局部元素'),document:u('文档'),unknown:u('未知')}[m.scope]):''}${m?.redaction?u('\n脱敏：')+esc(m.redaction):''}${m?.omissionReason?u('\n省略：')+esc(m.omissionReason):''}</div><p class="hint">hash一致只证明留存字节一致，不证明事实真实或业务正确。</p></details>`;}
   const imageSources=new Map<string,string|undefined>();
@@ -594,7 +611,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   function sameRun(id:string):boolean{return id==='self'||id===report.runId;}
   function relations(row:Row):string{
     const f=row.g.followUpOf;let html='';if(f)html+=uiHtml`<div class="note"><strong>本目标复核的来源</strong><p class="text">${esc(f.reason)}</p><p class="meta">${esc(f.runId)} / ${esc(f.caseId)} / ${esc(f.goalId)}</p>${sameRun(f.runId)&&rows.some(r=>r.c.id===f.caseId&&r.g.id===f.goalId)?uiHtml`<button data-related-case="${esc(f.caseId)}" data-related-goal="${esc(f.goalId)}">查看原目标</button>`:uiMarkup('<p class="hint">源运行未包含在本报告，只保留追踪引用；不据此宣布已解决。</p>')}</div>`;
-    for(const r of rows.filter(r=>r.g.followUpOf&&sameRun(r.g.followUpOf.runId)&&r.g.followUpOf.caseId===row.c.id&&r.g.followUpOf.goalId===row.g.id))html+=uiHtml`<p><button data-related-case="${esc(r.c.id)}" data-related-goal="${esc(r.g.id)}">后续复核：${esc(r.g.title)}</button> ${badge(r.status)} <span class="hint">原评估保留，不自动替换。</span></p>`;
+    for(const r of rows.filter(r=>r.g.followUpOf&&sameRun(r.g.followUpOf.runId)&&r.g.followUpOf.caseId===row.c.id&&r.g.followUpOf.goalId===row.g.id))html+=uiHtml`<p><button data-related-case="${esc(r.c.id)}" data-related-goal="${esc(r.g.id)}">后续复核：${esc(r.g.title)}</button> ${rowMark(r)} <span class="hint">原评估保留，不自动替换。</span></p>`;
     return html;
   }
   const referenceCache=new Map(report.cases.map(c=>[c.id,{current:new Set(reportViewModel.current(c,report.evidenceCatalog.items)),history:new Set(reportViewModel.historical(c,report.evidenceCatalog.items)),findings:new Set(reportViewModel.findingRefs(c,report.evidenceCatalog.items))}]));
@@ -606,7 +623,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   function goalContent(row:Row):string{
     const {c,g,a,observations,contexts,actionEvents}=row,note=goalNote(c.id,g.id);
     const actuals=unique(observations.map(o=>o.actual??o.summary));
-    let html=uiHtml`${a?.summary?`<p class="lead text">${hi(a.summary)}</p>`:''}${linkedNotice&&state.goalId===g.id?`<p class="note">${esc(linkedNotice)}</p>`:''}<section class="goal-judgment"><div class="compare"><div><div class="kicker">业务预期 · 冻结原文</div><p class="text">${hi(g.expected)}</p></div><div><div class="kicker">实际留存观察</div>${actuals.length?actuals.map(s=>`<p class="text">${hi(s)}</p>`).join(''):uiMarkup('<p class="hint">没有关联的实际观察；不能根据原计划补写已经执行。</p>')}</div></div>${a?uiHtml`<p class="judgment-reason"><strong>判断理由：</strong>${hi(a.rationale)}</p>`:uiMarkup('<p class="note">未登记评估是记录缺口，不是第五种业务状态。</p>')}${g.clarificationQuestions?.length?uiHtml`<div class="note"><strong>冻结待澄清</strong>${list(g.clarificationQuestions)}</div>`:''}`;
+    let html=uiHtml`${a?.summary?`<p class="lead text">${hi(a.summary)}</p>`:''}${linkedNotice&&state.goalId===g.id?`<p class="note">${esc(linkedNotice)}</p>`:''}<section class="goal-judgment"><div class="compare"><div><div class="kicker">业务预期 · 冻结原文</div><p class="text">${hi(g.expected)}</p></div><div><div class="kicker">实际留存观察</div>${actuals.length?actuals.map(s=>`<p class="text">${hi(s)}</p>`).join(''):uiMarkup('<p class="hint">没有关联的实际观察；不能根据原计划补写已经执行。</p>')}</div></div>${a?uiHtml`<p class="judgment-reason"><strong>判断理由：</strong>${hi(a.rationale)}</p>`:`<p class="hint">${esc(pendingText(row))}</p>`}${g.clarificationQuestions?.length?uiHtml`<div class="note"><strong>冻结待澄清</strong>${list(g.clarificationQuestions)}</div>`:''}`;
     if(a){
       html+=(a.phenomena??[]).map(p=>uiHtml`<section class="fact"><h4>${hi(p.title)}</h4><p class="text">${hi(p.actual)}</p>${p.limitations.length?`<p class="note">${esc(p.limitations.join('；'))}</p>`:''}${evidenceGrid(p.evidenceIds)}<p class="meta">现象 ${esc(p.id)}；拆分现象不增加目标数。</p></section>`).join('');
       if(a.gaps.length)html+=`<div class="note"><strong>${row.status==='not_tested'?u('未测试原因与剩余条件'):u('尚存事实缺口')}</strong>${list(unique(a.gaps))}</div>`;
@@ -614,7 +631,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
       if(a.diagnosis)html+=uiHtml`<p class="hint">根因${{unknown:u('未确认'),hypothesis:u('仅为假设'),confirmed:u('已确认')}[a.diagnosis.state]}：${esc(a.diagnosis.summary)}。根因与业务状态分别保留。</p>${evidenceButtons(a.diagnosis.evidenceIds,u('诊断引用'))}`;
     }
     html+=uiHtml`</section>${evidenceForGoal(row,note)}<section class="goal-process"><h3>实际经过与复核准备</h3>`;
-    if(row.status!=='not_tested'){
+    if(a && row.status!=='not_tested'){
       const gaps=[!contexts.length?u('原观察未关联独立身份、对象及初态。'):'',!observations.some(o=>o.actions?.length)&&!actionEvents.length?u('原观察没有关联结构化实际操作序列或动作事件。'):'',!a?.reproduction?u('原评估未填写独立复核准备和重复观察说明。'):''].filter(Boolean);
       if(gaps.length)html+=uiHtml`<div class="recording-gap"><strong>复核资料有缺口</strong>${list(gaps)}<p class="hint">这描述资料完整性，不更改原业务状态；原计划和事后建议不作为已经执行的证明。</p></div>`;
     }
@@ -627,7 +644,8 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     for(const e of c.entries.filter(e=>e.record.assessments.some(a=>a.goalId===g.id))){const view=reportViewModel.history(c,e,g.id),old=view.assessment;if(!old)continue;html+=uiHtml`<details class="history-entry" data-history-operation="${esc(e.operationId)}"><summary>${badge(old.status)}${e.operationId===a?.operationId?u('当前采用'):u('历史记录')} · ${e.mode==='attempt'?u('尝试'):u('评估登记')} · revision ${e.revision}</summary><p class="meta">登记时间 ${time(e.recordedAt)} · ${esc(e.operationId)}</p>${old.revisionReason?uiHtml`<p>修订原因：${hi(old.revisionReason)}</p>`:''}<p class="text">${hi(old.rationale)}</p>${old.gaps.length?list(old.gaps):''}${evidenceButtons(reportViewModel.closure(view.evidenceIds,report.evidenceCatalog.items),u('历史引用'))}${historyFacts(view,c)}</details>`;}
     const unused=report.evidenceCatalog.items.filter(e=>e.caseId===c.id&&referenceLabel(e)===u('已登记未引用'));
     if(unused.length)html+=uiHtml`<details><summary>同场景已登记未引用证据 · ${unused.length} 项</summary><p class="note">文件存在不意味着支持当前结论。</p>${evidenceButtons(unused.map(e=>e.id),u('已登记未引用'))}</details>`;
-    html+=uiHtml`<details><summary>当前评估原始字段与技术溯源</summary><p class="meta">Run ${esc(report.runId)} · 结果版本 ${report.revision} · 证据版本 ${report.evidenceRevision}</p><pre class="body-text">${esc(JSON.stringify(a??{recordingGap:u('未登记评估')}, (key, value) => key === 'defectArea' ? undefined : value, 2))}</pre></details></details>`;
+    if(a)html+=uiHtml`<details><summary>当前评估原始字段与技术溯源</summary><p class="meta">Run ${esc(report.runId)} · 结果版本 ${report.revision} · 证据版本 ${report.evidenceRevision}</p><pre class="body-text">${esc(JSON.stringify(a, (key, value) => key === 'defectArea' ? undefined : value, 2))}</pre></details>`;
+    html+='</details>';
     return html;
   }
 
@@ -655,9 +673,15 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   $('#execution-model-info').innerHTML=modelHeader(report.aiContext,'test_execution');
   $('#scope-summary').textContent=formatUi('{scenes} 个场景 · {goals} 个业务目标',{scenes:sceneCount,goals:report.goalCount});
   $('#retrospective-label').hidden=!report.context;
-  $('#summary').innerHTML=order.filter(s=>s!=='unassessed'||report.counts.unassessed>0).map(s=>`<button class="stat status-${s}" data-stat="${s}" aria-pressed="false"><strong>${report.counts[s]}</strong><span>${labels[s]}</span></button>`).join('');
-  if(!report.assessmentComplete||!payload.delivery.complete){$('#recording-warning').hidden=false;$('#recording-warning').textContent=[!report.assessmentComplete?uiTemplate`${report.counts.unassessed} 个目标未登记评估；这是记录缺口，不能算作通过或未测试。`:'',!payload.delivery.complete?u('证据交付不完整；请查看各证据的缺失、截断或附件说明。'):'',payload.testFiles&&!payload.testFiles.complete?u('复测附件存在缺口或未关联材料，请查看测试附件。'):''].filter(Boolean).join(' ');}
-  $('#integrity').innerHTML=uiHtml`<p class="hint">${report.evidenceIntegrity.hashVerifiedItems} 项文件hash匹配；${report.evidenceCoverage.registeredScreenshots} 项截图登记，全部证据按内容去重 ${report.evidenceCoverage.distinctRetainedContents} 份。记录${report.assessmentComplete?u('完整'):u('不完整')}不等于业务验收通过。</p><p class="meta">结果 revision ${report.revision} · 证据 revision ${report.evidenceRevision} · ${payload.delivery.mode==='bundle'?u('附件包交付，移动时须保留附件目录'):u('独立HTML交付')}。</p>`;
+  $('#summary').innerHTML=order.map(s=>`<button class="stat status-${s}" data-stat="${s}" aria-pressed="false"><strong>${report.counts[s]}</strong><span>${labels[s]}</span></button>`).join('');
+  if(closure.pending.length || !payload.delivery.complete){
+    const warning=$('#recording-warning');
+    warning.hidden=false;
+    const progress=closure.pending.length ? formatUi('本轮 {total} 项，已交代 {accounted} 项。以下目标待补结论。',{total:closure.selectedCount,accounted:closure.accountedCount}) : '';
+    warning.textContent=[progress,!payload.delivery.complete?u('证据交付不完整；请查看各证据的缺失、截断或附件说明。'):'',payload.testFiles&&!payload.testFiles.complete?u('复测附件存在缺口或未关联材料，请查看测试附件。'):''].filter(Boolean).join(' ');
+    if(closure.pending.length)warning.insertAdjacentHTML('beforeend',list(closure.pending.map(item=>item.pointId+' · '+item.title)));
+  }
+  $('#integrity').innerHTML=uiHtml`<p class="hint">${report.evidenceIntegrity.hashVerifiedItems} 项文件hash匹配；${report.evidenceCoverage.registeredScreenshots} 项截图登记，全部证据按内容去重 ${report.evidenceCoverage.distinctRetainedContents} 份。</p><p class="meta">结果 revision ${report.revision} · 证据 revision ${report.evidenceRevision} · ${payload.delivery.mode==='bundle'?u('附件包交付，移动时须保留附件目录'):u('独立HTML交付')}。</p>`;
   const extras:string[]=[];
   if(report.regressionBinding){const b=report.regressionBinding as {selection:{request:{mode:string;cases:{caseVersion:number}};notSelectedPointIds:string[]};coverage:{requestedCases:number;requestedGoals:number;selectedCases:number;selectedGoals:number;compiledCases:number;compiledGoals:number;gaps:{pointId:string|null;reason:string}[]}};const c=b.coverage;
     const notes=reportViewModel.summaryDisclosure(c.gaps.map(g=>(g.pointId??u('来源覆盖'))+'：'+g.reason)),note=(s:string)=>`<p class="note">${esc(s)}</p>`;

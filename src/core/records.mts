@@ -1,3 +1,4 @@
+import { closureReview, closureCounts } from '../contracts/coverage.mjs';
 import { mergeAiContexts, verifyAiContext } from './ai-context.mjs';
 import { readRunBinding } from '../regression/run-binding.mjs';
 import type { RegressionBinding } from '../regression/binding.mjs';
@@ -24,13 +25,13 @@ function validateFactOwnership(caseId: string, record: RecordPayload, owners: Ma
   for (const key of keys) { const prior = owners.get(key); if (prior && prior !== caseId) fail('Run fact ID belongs to a different case: ' + key); owners.set(key, caseId); }
 }
 export function countsFor(cases: readonly CheckedCase[]): Report['counts'] {
-  const counts: Report['counts'] = { verified: 0, violation: 0, blocked: 0, inconclusive: 0, not_tested: 0, unassessed: 0 };
-  for (const c of cases) { for (const a of c.assessments) counts[a.status]++; counts.unassessed += c.missingGoalIds.length; }
+  const counts: Report['counts'] = { verified: 0, violation: 0, blocked: 0, inconclusive: 0, not_tested: 0 };
+  for (const c of cases) { for (const a of c.assessments) counts[a.status]++; }
   return counts;
 }
-export function progressFor(cases: readonly CheckedCase[]) {
-  const counts = countsFor(cases);
-  return { caseCount: cases.length, goalCount: cases.reduce((sum, c) => sum + c.goals.length, 0), counts, assessmentComplete: counts.unassessed === 0,
+export function progressFor(cases: CheckedCase[], regressionBinding?:unknown) {
+  const counts = countsFor(cases), closure=closureReview({cases,regressionBinding});
+  return { caseCount: cases.length, goalCount: cases.reduce((sum, c) => sum + c.goals.length, 0), counts, closureCounts:closureCounts(closure), assessmentComplete: closure.assessedCount === closure.selectedCount,
     recordedEntries: cases.reduce((sum, c) => sum + c.entries.length, 0) };
 }
 function validateReportFactsAgainstCase(c: Case, payload: RecordPayload, availableObservations: readonly Observation[] = [], evidenceById?: ReadonlyMap<string, Pick<EvidenceItem, 'caseId' | 'metadata'>>, prior: { contexts?: readonly ExecutionContext[]; findings?: readonly Finding[]; entries?: readonly ResultEntry[] } = {}): void {
@@ -265,7 +266,7 @@ export async function checkUnlocked(root: string, options: {allowMissingScreensh
   const results = parseResults(await readJSON(path.join(root, 'results.json')));
   const conversationEvidence = await readConversationCatalog(root,evidenceCatalog);
   for (const entry of results.entries) validateConversationActions(entry.record,conversationEvidence);
-  const cases = validateResultEntries(baseline, results, evidenceById, operationIds,regressionBinding), counts = countsFor(cases);
+  const cases = validateResultEntries(baseline, results, evidenceById, operationIds,regressionBinding), counts = countsFor(cases), closure=closureReview({cases,regressionBinding});
   const execution = await readExecution(root, manifest, baseline); await verifyExecutionFiles(root, execution);
   for (const entry of results.entries) await verifyAiContext(entry.record.aiContext);
   const aiContext = mergeAiContexts(results.entries.map(entry => entry.record.aiContext));
@@ -275,7 +276,7 @@ export async function checkUnlocked(root: string, options: {allowMissingScreensh
     ...(aiContext ? {aiContext} : {}), schemaVersion: 9, runId: manifest.runId, project: baseline.project, projectId:baseline.projectId, caseVersion:baseline.caseVersion, structurallyValid: true,
     revision: results.revision, evidenceRevision: evidenceCatalog.revision, caseCount: cases.length,
     sourceCaseCount:baseline.cases.length,sourceGoalCount:baseline.cases.reduce((n,c)=>n+c.goals.length,0),
-    goalCount: cases.reduce((sum, c) => sum + c.goals.length, 0), counts, assessmentComplete: counts.unassessed === 0,
+    goalCount: cases.reduce((sum, c) => sum + c.goals.length, 0), counts, closureReview:closure, assessmentComplete: closure.assessedCount === closure.selectedCount,
     execution, executionSummary: summarize(execution, baseline), cases, evidenceCatalog,
     ...(requirementSources.length ? { requirementSources } : {}),
     ...(baseline.grouping ? { grouping: baseline.grouping } : {}),
@@ -485,6 +486,6 @@ export async function progress(runDir: unknown) {
   return withRunLock(runDir, async root => {
     await recoverEvidence(root);
     const result = await checkUnlocked(root);
-    return { schemaVersion: result.schemaVersion, runId: result.runId, revision: result.revision ?? null, progress: progressFor(result.cases), currentStatusCounts: result.counts, unresolvedActions: result.cases.flatMap(c => projectActionAttempts(c.actionEvents).filter(a => a.unresolved).map(a => ({ caseId: c.id, ...a }))) };
+    return { schemaVersion: result.schemaVersion, runId: result.runId, revision: result.revision ?? null, progress: progressFor(result.cases,result.regressionBinding), currentStatusCounts: result.counts, unresolvedActions: result.cases.flatMap(c => projectActionAttempts(c.actionEvents).filter(a => a.unresolved).map(a => ({ caseId: c.id, ...a }))) };
   });
 }

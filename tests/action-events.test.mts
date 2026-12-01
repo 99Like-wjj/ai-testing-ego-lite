@@ -39,7 +39,7 @@ test('action-only and context-only records remain valid without manufacturing go
   const f = await fixture(t), ev = await addEvidence(f);
   await record(f, { observations: [], assessments: [], contexts: [context(ev.evidenceId)] }, { mode: 'attempt' });
   await record(f, { observations: [], assessments: [], actionEvents: [event('intent')] }, { operationId: 'intent-only', expectedRevision: 1, mode: 'final' });
-  const report = await check(f.runDir); assert.equal(report.counts.unassessed, 4); assert.equal(report.cases[0]?.contexts.length, 1); assert.equal(report.cases[0]?.actionEvents.length, 1);
+  const report = await check(f.runDir); assert.equal(report.closureReview.pending.length, 4); assert.equal(report.cases[0]?.contexts.length, 1); assert.equal(report.cases[0]?.actionEvents.length, 1);
   assert.equal((await progress(f.runDir)).unresolvedActions[0]?.actionId, 'create-1');
 });
 test('intent cannot cover necessary plan refs or serve as verified or violation evidence', () => {
@@ -153,7 +153,7 @@ test('parallel sealing/import preserves the same action facts and cannot review 
   const sealed = await sealPacket({ runDir: f.runDir, assignment: assignment.assignmentId, draftFile }); const packet = parsePacket(await readJSON(sealed.packetFile));
   assert.throws(() => validateAssessment(packet, caseOf(), { decision: 'revise', reviewer: 'AI', rationale: 'Invalid omission', record: { observations: [], assessments: [], contexts: workerRecord.contexts! } }), /retain immutable worker actionEvents/);
   await exec('import', { packetFile: sealed.packetFile, review: { decision: 'accept', reviewer: 'Synthetic AI', rationale: 'Preserve supplied facts' } });
-  const report = await check(f.runDir), current = report.cases[0]!; assert.equal(current.actionEvents.length, 3); assert.equal(current.contexts.length, 1); assert.equal(report.counts.unassessed, 4);
+  const report = await check(f.runDir), current = report.cases[0]!; assert.equal(current.actionEvents.length, 3); assert.equal(current.contexts.length, 1); assert.equal(report.closureReview.pending.length, 4);
   const committed = current.entries[0]!.record; assert.ok(recordEvidenceIds(committed).every(id => id === report.evidenceCatalog.items[0]!.id)); assert.equal((await progress(f.runDir)).unresolvedActions.length, 1);
   await record(f, { observations: [], assessments: [], actionEvents: [disposition('read-back', ['intent', 'issued', 'unknown'], report.evidenceCatalog.items[0]!.id, 'confirmed_not_occurred')] }, { operationId: 'serial-reconcile', expectedRevision: report.revision });
   assert.equal((await progress(f.runDir)).unresolvedActions.length, 0);
@@ -193,7 +193,7 @@ test('successive worker packets explicitly reuse evidence and append to one acti
   const third = await sealPacket({ runDir: f.runDir, assignment: assignment.assignmentId, draftFile });
   await exec('import', { packetFile: third.packetFile, review: { decision: 'accept', reviewer: 'AI', rationale: 'Explicit disposition of the original attempt' } });
   const final = await check(f.runDir); assert.equal(final.evidenceRevision, 2); assert.equal(final.cases[0]!.actionEvents.length, 5); assert.equal((await progress(f.runDir)).unresolvedActions.length, 0);
-  assert.equal(final.counts.unassessed, 4);
+  assert.equal(final.closureReview.pending.length, 4);
   const workerState = await readExecutionView(f.runDir), reusedJob = workerState.imports.find(i => i.packetId === 'continuation-2')!.evidenceJobs.find(j => j.key === 'initial')!;
   assert.equal(reusedJob.request, undefined); assert.equal(reusedJob.receipt!.evidenceId, initialId); assert.equal(reusedJob.receipt!.collectedAt, firstReport.evidenceCatalog.items[0]!.collectedAt);
 });

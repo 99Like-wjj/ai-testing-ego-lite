@@ -1060,8 +1060,7 @@
         "violation",
         "blocked",
         "inconclusive",
-        "not_tested",
-        "unassessed"
+        "not_tested"
       ],
       "properties": {
         "verified": {
@@ -1077,10 +1076,6 @@
           "minimum": 0
         },
         "not_tested": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "unassessed": {
           "type": "integer",
           "minimum": 0
         },
@@ -3281,6 +3276,127 @@
           }
         }
       }
+    },
+    "closureCounts": {
+      "type": "object",
+      "properties": {
+        "selectedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assessedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deferredCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accountedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pendingCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "selectedCount",
+        "assessedCount",
+        "deferredCount",
+        "accountedCount",
+        "pendingCount"
+      ],
+      "additionalProperties": false
+    },
+    "closureReview": {
+      "type": "object",
+      "properties": {
+        "selectedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assessedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deferredCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accountedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pending": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pointId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "caseId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "goalId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "title": {
+                "$ref": "#/$defs/nonempty"
+              }
+            },
+            "required": [
+              "pointId",
+              "caseId",
+              "goalId",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "deferred": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pointId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "caseId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "goalId": {
+                "$ref": "#/$defs/safeId"
+              },
+              "title": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "reason": {
+                "$ref": "#/$defs/nonempty"
+              }
+            },
+            "required": [
+              "pointId",
+              "caseId",
+              "goalId",
+              "title",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "selectedCount",
+        "assessedCount",
+        "deferredCount",
+        "accountedCount",
+        "pending",
+        "deferred"
+      ],
+      "additionalProperties": false
     }
   }
 }

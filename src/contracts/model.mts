@@ -42,7 +42,7 @@ export type ReportContext = RetrospectiveReportContextV9NoBusinessExecution;
 export type ReaderNote = NonNullable<ReportContext['readerNotes']>[number];
 export type CommittedAssessment = Assessment & Pick<ResultEntry, 'operationId' | 'revision' | 'recordedAt'>;
 export type CheckedCase = Case & { assessments: CommittedAssessment[]; observations: Observation[]; contexts: ExecutionContext[]; findings: Finding[]; actionEvents: ActionEvent[]; entries: ResultEntry[]; missingGoalIds: string[] };
-export interface Counts { verified: number; violation: number; blocked: number; inconclusive: number; not_tested: number; unassessed: number }
+export interface Counts { verified: number; violation: number; blocked: number; inconclusive: number; not_tested: number }
 export type ReportHistory=RetainedReportHistoryV1;
 export type HistoryRunRef=ReportHistory['roots'][number];
 export type HistoryPoint=ReportHistory['nodes'][number]['points'][number];
@@ -51,7 +51,7 @@ export interface Report {
   aiContext?: AiContext; presentation?: import('../report/ui-text.mjs').Presentation;
   revision: number; evidenceRevision: number; caseCount: number; goalCount: number;
   sourceCaseCount?:number;sourceGoalCount?:number;projectId?:string;caseVersion?:number;history?:ReportHistory;
-  counts: Counts; assessmentComplete: boolean; cases: CheckedCase[]; evidenceCatalog: EvidenceCatalog;
+  counts: Counts; assessmentComplete: boolean; closureReview:import('./coverage.mjs').ClosureReview; cases: CheckedCase[]; evidenceCatalog: EvidenceCatalog;
   grouping?: CaseGrouping;
   requirementSources?: SourceRef[];
   conversationEvidence?: Record<string, ConversationArtifact>;

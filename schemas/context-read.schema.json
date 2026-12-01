@@ -18,7 +18,9 @@
         "unresolvedPagination",
         "omissions",
         "limitations",
-        "readEffects"
+        "readEffects",
+        "closureCounts",
+        "filteredClosureCounts"
       ],
       "properties": {
         "contextReadVersion": {
@@ -557,6 +559,12 @@
         },
         "readEffects": {
           "type": "string"
+        },
+        "closureCounts": {
+          "$ref": "common.schema.json#/$defs/closureCounts"
+        },
+        "filteredClosureCounts": {
+          "$ref": "common.schema.json#/$defs/closureCounts"
         }
       },
       "additionalProperties": false

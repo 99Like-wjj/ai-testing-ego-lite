@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { uiSegments } from '../src/report/ui-text.mjs';
 
 const root = path.resolve(process.cwd());
-const files = ['src/report/ui-text.mts', 'src/report/render.mts', 'src/report/shell.mts', 'src/report/case-reader.mts', 'src/report/case-reader-shell.mts', 'src/report/review-feedback-document.mts', 'src/review-ui/save-file.mts', 'src/report/reviewability.mts', 'src/report/assets.mts', 'src/report/conversations.mts', 'src/report/history.mts', 'src/contracts/case-view.mts', 'src/report-ui/main.ts', 'src/report-ui/conversations.ts', 'src/review-ui/app.ts', 'src/report/model-display.mts', 'src/report/scope-label.mts'];
+const files = ['src/report/delivery.mts', 'src/report/ui-text.mts', 'src/report/render.mts', 'src/report/shell.mts', 'src/report/case-reader.mts', 'src/report/case-reader-shell.mts', 'src/report/review-feedback-document.mts', 'src/review-ui/save-file.mts', 'src/report/reviewability.mts', 'src/report/assets.mts', 'src/report/conversations.mts', 'src/report/history.mts', 'src/contracts/case-view.mts', 'src/report-ui/main.ts', 'src/report-ui/conversations.ts', 'src/review-ui/app.ts', 'src/report/model-display.mts', 'src/report/scope-label.mts'];
 files.push('src/report/test-files.mts', 'src/report-ui/test-files.ts');
 files.push('src/report/requirement-excerpts.mts');
 const keys = new Set<string>();

@@ -7,7 +7,7 @@
 
 **An AI Testing Skill built on Ego Lite.** For first launches, new features and regression, using existing cases or cases generated from requirements.
 
-The development build identifies as **0.2.4-rc.1 / coverage-5**. It adds evidenced prerequisite blockers, a remaining-goals view and case dependency hints. The published release below is v0.2.3.
+The development build identifies as **0.2.4-rc.1 / coverage-6**. It adds evidenced prerequisite blockers, a remaining-goals view and case dependency hints. The published release below is v0.2.3.
 
 ## Companion tool: project knowledge maintenance
 
@@ -42,6 +42,8 @@ The README shows the latest version and three earlier versions. See the [full ve
 ## What changed in 0.2.4
 
 The development candidate helps the AI choose valuable tests while preserving necessary business dependencies and evidence.
+
+At report time the tool lists any selected goals that still need a conclusion, with their IDs and titles. An explicit inconclusive assessment counts as addressed. An interim report shows outstanding work separately from its outcome filters and statistics.
 
 - A muted purple marks blocked goals in the status filters and scene totals. Inconclusive goals retain their amber color. If an executed step lacks a screenshot, `record` identifies the observation and action. The AI can capture the current screen or explain the gap and continue with ordinary report export.
 - Blocked goals link an unreachable action and its required dependency to an evidenced prerequisite violation or reviewed finding in the same run. Reports identify affected goals and retest conditions.
@@ -119,7 +121,7 @@ From the confirmed source root:
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-5
+node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-6
 $LocalRoot = Join-Path $env:LOCALAPPDATA 'EgoLiteTest'
 New-Item -ItemType Directory -Force -Path $LocalRoot | Out-Null
 $Project = Join-Path $LocalRoot ('project-' + [guid]::NewGuid().ToString('N'))

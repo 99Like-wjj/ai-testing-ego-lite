@@ -1,12 +1,12 @@
 import { attachmentHref } from '../contracts/attachment-path.mjs';
 import { directoryMarkdown } from '../contracts/case-directory.mjs';
-import { uiText as u } from './ui-text.mjs';
+import { formatUi, uiText as u } from './ui-text.mjs';
 import { withPresentation } from './presentation.mjs';
 import { modelDisplay, modelHeader } from './model-display.mjs';
 import { scopeLabel } from './scope-label.mjs';
 import type { RegressionBinding } from '../regression/binding.mjs';
 import type { Report, HtmlPayload } from '../contracts/model.mjs';
-import { blockageIndex } from '../contracts/coverage.mjs';
+import { blockageIndex, closureReview } from '../contracts/coverage.mjs';
 import { caseGoals, goalDistribution, labels } from './execution-view.mjs';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -20,18 +20,24 @@ export function markdown(report: Report, payload?: HtmlPayload): string {return 
 function markdownBody(report: Report, payload?: HtmlPayload): string {
   if (report.schemaVersion !== 9) fail('Unsupported report format; v9 is required.');
   const producer=modelDisplay(report.aiContext,'test_execution');
+  const closure=closureReview(report);
+  const deferred=new Map(closure.deferred.map(point=>[point.pointId,point.reason]));
   const lines: string[] = [u('# 本地测试报告'), '', escape(report.project), '', escape(report.caveat), '',
     u('业务目标总数：') + report.goalCount + u('；用例／场景数：') + report.caseCount + '。', '',
     Object.entries(report.counts).map(([state, count]) => u(labels[state as keyof typeof labels]) + '：' + count).join('；') + '。', '',
-    u('记录完整：') + report.assessmentComplete + u('。未登记评估表示记录缺口，不是业务四态；记录完整不等于已完成验收。'), '',
     u('结果版本：') + report.revision + u('；证据版本：') + report.evidenceRevision + u('；校验匹配证据：') + report.evidenceIntegrity.hashVerifiedItems + '。', '',
     u('截图证据：已登记 ') + report.evidenceCoverage.registeredScreenshots + u('；全部证据去重后内容 ') + report.evidenceCoverage.distinctRetainedContents + '。', '',
     u('评估未关联截图的目标：') + (report.evidenceCoverage.goalsWithoutScreenshots.map(item => escape(item.caseId + '/' + item.goalId)).join(', ') || '(none)') + u('。关键 UI 结论需要真实页面截图，文件哈希不证明业务结论。'), ''];
+  if (closure.pending.length) {
+    lines.push(formatUi('本轮 {total} 项，已交代 {accounted} 项。以下目标待补结论。', {total:closure.selectedCount,accounted:closure.accountedCount}), '');
+    for (const point of closure.pending) lines.push('- ' + escape(point.pointId) + ' · ' + escape(point.title));
+    lines.push('');
+  }
   if (report.regressionBinding) {
     const b = report.regressionBinding as RegressionBinding, c = b.coverage;
     lines.push(u('## 本轮范围与用例版本'), '', u('模式：') + scopeLabel(b), '',
       u('原范围 ') + c.requestedCases + u(' 场景 / ') + c.requestedGoals + u(' 目标；选中 ') + c.selectedCases + u(' 场景 / ') + c.selectedGoals + u(' 目标；本次冻结 ') + c.compiledCases + u(' 场景 / ') + c.compiledGoals + u(' 目标；未选中 ') + c.notSelectedCases + u(' 场景。'), '',
-      u('本报告四态仅对应本次冻结范围；未选中不是未测试，不继承历史通过。全量选择不等于全量执行完成。'), '',
+      u('本报告的目标状态仅对应本次冻结范围；未选中不是未测试，不继承历史通过。全量选择不等于全量执行完成。'), '',
       u('用例版本：v') + b.selection.request.cases.caseVersion + u('；指纹：') + b.selection.request.cases.sha256 + u('；筛选状态：') + escape(b.selection.request.statuses.join(', ') || u('(不按状态筛选)')), '',
       u('来源运行：') + escape(b.selection.request.sourceRun?.runId ?? u('(未指定历史状态基准)')) + u('；源结果版本：') + (b.selection.request.sourceRun?.resultsRevision ?? u('无')) + '。', '');
     for (const g of c.gaps) lines.push(u('- 范围缺口 ') + escape((g.pointId ?? u('来源覆盖')) + '：' + g.reason));
@@ -60,24 +66,33 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
   const grouping = report.grouping ?? report.context?.grouping;
   if (grouping) lines.push('## ' + u('用例目录'), '', ...directoryMarkdown(report.cases.flatMap(c => c.goals.map(g => ({ c, g }))), grouping, escape, u('待补目标')));
   for (const c of report.cases) {
-    lines.push('## ' + escape(c.id) + '：' + escape(c.title), '', u('子目标分布：') + goalDistribution(report, c), '');
+    lines.push('## ' + escape(c.id) + '：' + escape(c.title), '');
+    if (c.assessments.length) lines.push(u('子目标分布：') + goalDistribution(c), '');
     for (const item of caseGoals(report, c)) {
       const g = item.goal, a = item.assessment;
-      lines.push('### ' + escape(g.title) + '（' + escape(g.id) + '）：' + labels[item.status], '', u('预期：') + escape(g.expected), '',
+      lines.push('### ' + escape(g.title) + '（' + escape(g.id) + '）' + (a ? '：'+u(labels[a.status]) : ''), '', u('预期：') + escape(g.expected), '',
         u('需求依据：') + g.basis.kind + '；' + escape(g.basis.source) + '；' + escape(g.basis.text), '',
         u('必要语义引用：') + escape(g.requiredRefs.join(', ') || '(none)'), '');
       lines.push(...requirementExcerptsMarkdown(reportRequirementExcerpts(report, c.id, g), escape));
       if (g.followUpOf) lines.push(u('本目标复核的来源：') + escape(g.followUpOf.runId + '/' + g.followUpOf.caseId + '/' + g.followUpOf.goalId + '：' + g.followUpOf.reason), '');
       for (const laterCase of report.cases) for (const later of laterCase.goals) {
         const f = later.followUpOf;
-        if ((f?.runId === report.runId || f?.runId === 'self') && f.caseId === c.id && f.goalId === g.id) lines.push(u('后续复核：') + escape(laterCase.id + '/' + later.id) + '；' + labels[laterCase.assessments.find(a => a.goalId === later.id)?.status ?? 'unassessed'] + '；' + escape(f.reason) + u('。原评估保留，不自动替换。'), '');
+        if ((f?.runId === report.runId || f?.runId === 'self') && f.caseId === c.id && f.goalId === g.id) {
+          const laterAssessment=laterCase.assessments.find(a=>a.goalId===later.id);
+          const progress=laterAssessment ? u(labels[laterAssessment.status]) : deferred.has(later.pointId) ? u('本轮暂缓') : u('待补结论');
+          lines.push(u('后续复核：') + escape(laterCase.id + '/' + later.id) + '；' + progress + '；' + escape(f.reason) + u('。原评估保留，不自动替换。'), '');
+        }
       }
       if (g.clarificationQuestions?.length) lines.push(u('冻结待澄清：') + g.clarificationQuestions.map(escape).join('；'), '');
-      if (!a) { lines.push(u('完整性缺口：未登记目标评估，不能据此推断未测试、无法判断或其他业务结论。'), ''); continue; }
+      if (!a) {
+        const reason=deferred.get(g.pointId);
+        lines.push(reason ? u('本轮暂缓')+'：'+escape(reason) : u('待补结论'), '');
+        continue;
+      }
       lines.push(u('判断理由：') + escape(a.rationale), '', u('剩余缺口：') + (a.gaps.map(escape).join('；') || '(none recorded)'), '',
         u('评估来源：') + escape(a.operationId) + '；revision ' + a.revision + '；' + escape(a.recordedAt), '');
       for(const p of a.problemChecks??[])lines.push(u('原问题检查：')+escape(p.state+'；'+p.rationale)+u('；原来源 ')+escape(p.source.run.runId+'/'+p.source.caseId+'/'+(p.source.findingId??p.source.goalId??''))+u('；本轮观察 ')+escape(p.observationIds.join(', '))+u('；缺口 ')+escape(p.gaps.join('；')),'');
-      if (a.diagnosis) lines.push(u('归因：') + a.diagnosis.state + ' / ' + a.diagnosis.category + '；' + escape(a.diagnosis.summary) + u('。根因状态与业务四态独立。'), '');
+      if (a.diagnosis) lines.push(u('归因：') + a.diagnosis.state + ' / ' + a.diagnosis.category + '；' + escape(a.diagnosis.summary) + u('。根因状态与业务判定独立。'), '');
       if (a.summary) lines.push(u('阅读摘要：') + escape(a.summary), '');
       if(a.display)lines.push(u('可读标题：')+escape(a.display.title),'',u('实际现象：')+escape(a.display.actual),'',u('影响范围：')+escape(a.display.impact),'');
       for (const context of item.contexts) {
@@ -184,7 +199,7 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
       }
     }
   }
-  if(report.history){const h=report.history;lines.push(u('## 历次运行对照'),'',u('历史仅说明原运行，不计入本轮四态；状态变化不自动证明代码修复。'),'');
+  if(report.history){const h=report.history;lines.push(u('## 历次运行对照'),'',u('历史仅说明原运行，不计入本轮结果统计；状态变化不自动证明代码修复。'),'');
     for(const n of h.nodes){lines.push('### '+escape(n.ref.runId)+(h.primaryBaseline?.runId===n.ref.runId&&h.primaryBaseline.resultsSha256===n.ref.resultsSha256?u('（主要比较基准）'):''),'',u('用例版本 v')+n.caseVersion+u('；结果 revision ')+n.ref.resultsRevision+u('；原结果指纹 ')+n.ref.resultsSha256,'');
       for(const p of n.points){lines.push('#### '+escape(p.pointId+'：'+p.title),'',u('原运行：')+(p.selected?p.status?u(labels[p.status]):u('缺少评估'):u('未选中'))+u('；对应本次 ')+p.forPointIds.map(escape).join(', '),'',u('原预期：')+escape(p.expected),'',u('原依据：')+escape(p.definition.basis.source+'；'+p.definition.basis.text),'',u('原必要计划：')+escape(JSON.stringify(p.plan)),'',u('该运行条件与参数：')+escape(JSON.stringify({conditions:p.declaredConditions,parameters:p.parameterBindings})),'',u('原判断：')+escape(p.rationale??u('无')),'',u('缺口：')+escape(p.gaps.join('；')),'');
         for(const key of p.evidenceKeys){const e=h.evidence.find(e=>e.key===key),preview=payload?.previews[key];if(!e)continue;lines.push(u('- 历史证据 ')+escape(e.item.id)+'：'+escape(e.item.description)+(preview?.attachmentPath?u('；[原件](')+preview.attachmentPath+')':''));}lines.push('');}
@@ -192,7 +207,7 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
     for(const g of h.gaps)lines.push(u('- 历史资料缺口 ')+escape(g.run.runId+'：'+g.reason));
     lines.push('',escape(h.caveat),'');
   }
-  const prompts=reviewPrompts(report);if(prompts.length)lines.push(u('## 记录可读性与取证提示'),'',u('仅为结构提示，不改变业务四态。'),'',...prompts.map(p=>'- '+escape([p.caseId,p.goalId].filter(Boolean).join('/')+'：'+p.detail)),'');
+  const prompts=reviewPrompts(report);if(prompts.length)lines.push(u('## 记录可读性与取证提示'),'',u('仅为结构提示，不改变业务判定。'),'',...prompts.map(p=>'- '+escape([p.caseId,p.goalId].filter(Boolean).join('/')+'：'+p.detail)),'');
   const conversations=Object.values(payload?.conversations??{});
   if(conversations.length)lines.push(u('## 已留存的完整对话阅读'),'',u('以下逐条保留来源整理内容；完整性、结束状态和业务成功分别核验。HTML提供消息定位与来源查看。'),'');
   for(const view of conversations){

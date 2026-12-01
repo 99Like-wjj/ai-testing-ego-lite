@@ -37,42 +37,7 @@
       "minimum": 0
     },
     "counts": {
-      "type": "object",
-      "properties": {
-        "verified": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "violation": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "inconclusive": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "not_tested": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "unassessed": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "blocked": {
-          "type": "integer",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "verified",
-        "violation",
-        "blocked",
-        "inconclusive",
-        "not_tested",
-        "unassessed"
-      ],
-      "additionalProperties": false
+      "$ref": "common.schema.json#/$defs/counts"
     },
     "evidenceIntegrity": {
       "type": "object",
@@ -354,6 +319,9 @@
         }
       },
       "additionalProperties": false
+    },
+    "closureReview": {
+      "$ref": "common.schema.json#/$defs/closureReview"
     }
   },
   "required": [
@@ -371,7 +339,8 @@
     "cases",
     "caseCount",
     "goalCount",
-    "assessmentComplete"
+    "assessmentComplete",
+    "closureReview"
   ],
   "additionalProperties": false
 }

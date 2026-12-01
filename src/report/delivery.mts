@@ -1,4 +1,4 @@
-import { reportCaveat } from './ui-text.mjs';
+import { reportCaveat, uiText as u } from './ui-text.mjs';
 import { parseAiContext, mergeAiContexts, verifyAiContext } from '../core/ai-context.mjs';
 import { parsePresentation, readPresentation, withPresentation, type Presentation } from './presentation.mjs';
 import fs, { type FileHandle } from 'node:fs/promises';
@@ -246,7 +246,8 @@ async function verifyReportFilesBody(root: string, reportDir: string, result: Re
     if (hash(bytes) !== file.sha256 || bytes.length !== file.bytes) fail('Test attachment ZIP hash or byte count mismatch.');
     artifacts.push({ path: filename, bytes: bytes.length, sha256: hash(bytes) });
   }
-  return { filesVerified: true, artifacts, ...(payload.testFiles ? { testFilesComplete: payload.testFiles.complete, testFileCount: payload.testFiles.items.length } : {}), browserOpen: 'not_checked', renderer: 'v9', deliveryMode: payload.delivery.mode, deliveryComplete: payload.delivery.complete, reviewPrompts:reviewPrompts(result) };
+  return { filesVerified: true, artifacts, closureReview:result.closureReview,
+    ...(result.closureReview.pending.length?{closureReminder:u('请逐项交代清单中的目标。证据不足时可如实登记为“无法判断”，并说明仍待核实的事实。')}:{}), ...(payload.testFiles ? { testFilesComplete: payload.testFiles.complete, testFileCount: payload.testFiles.items.length } : {}), browserOpen: 'not_checked', renderer: 'v9', deliveryMode: payload.delivery.mode, deliveryComplete: payload.delivery.complete, reviewPrompts:reviewPrompts(result) };
 }
 export async function verifyReport(runDir: unknown, reportDir: unknown = runDir) {
   const saved=await readJSON(path.join(await directory(reportDir),'report.json'));

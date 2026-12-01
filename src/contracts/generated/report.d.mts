@@ -299,14 +299,7 @@ export interface EgoLiteGeneratedReportV9 {
    */
   requirementSources?: SourceReference[];
   evidenceRevision: number;
-  counts: {
-    verified: number;
-    violation: number;
-    inconclusive: number;
-    not_tested: number;
-    unassessed: number;
-    blocked: number;
-  };
+  counts: GoalCounts;
   evidenceIntegrity: {
     hashVerifiedItems: number;
     missingScreenshotIds?: string[];
@@ -362,6 +355,7 @@ export interface EgoLiteGeneratedReportV9 {
       [k: string]: string;
     };
   };
+  closureReview: ClosureReview;
 }
 export interface CaseGrouping {
   /**
@@ -394,6 +388,13 @@ export interface CaseDirectoryModule {
 export interface VerbatimTextLocation {
   line: number;
   column: number;
+}
+export interface GoalCounts {
+  verified: number;
+  violation: number;
+  inconclusive: number;
+  not_tested: number;
+  blocked: number;
 }
 export interface RetrospectiveReportContextV9NoBusinessExecution {
   grouping?: CaseGrouping;
@@ -1149,4 +1150,23 @@ export interface ConversationSourceReference {
   sourceId: string;
   jsonPointer?: string;
   quote?: string;
+}
+export interface ClosureReview {
+  selectedCount: number;
+  assessedCount: number;
+  deferredCount: number;
+  accountedCount: number;
+  pending: {
+    pointId: string;
+    caseId: string;
+    goalId: string;
+    title: string;
+  }[];
+  deferred: {
+    pointId: string;
+    caseId: string;
+    goalId: string;
+    title: string;
+    reason: string;
+  }[];
 }

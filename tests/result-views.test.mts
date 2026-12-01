@@ -20,7 +20,7 @@ test('bounded goal indices distinguish missing assessments and globally stable p
   const v=await read(f.runDir,{view:'goals',limit:1});assert.equal(v.pagination.total,4);assert.equal(v.pagination.nextOffset,1);assert.equal(v.items[0]!.status,'verified');
   const next=await read(f.runDir,{view:'goals',offset:1,limit:1});assert.equal(next.items[0]!.status,null);assert.equal(next.items[0]!.assessed,false);
   const b=await read(f.runDir,{view:'goals',caseId:'two'});assert.equal(b.items[0]!.goalId,'saved');assert.notEqual(b.items[0]!.pointId,v.items[0]!.pointId);
-  assert.equal(b.filteredCounts.unassessed,2);await conformsTo(v,'context-read.schema.json');
+  assert.equal(b.filteredClosureCounts.pendingCount,2);await conformsTo(v,'context-read.schema.json');
 });
 test('single-point views preserve full expectations, transitive dependencies and required path',async t=>{
   const c=caseOf();c.steps[1]!.dependsOn=['create'];c.requiredPath='Use the synthetic list before details.';c.steps.push({id:'third',action:'Inspect final synthetic state.',dependsOn:['capacity']});c.goals[0]!.requiredRefs=['condition:0','step:third'];for(const g of c.goals)g.requiredRefs.push('requiredPath');
@@ -68,7 +68,7 @@ test('unresolved writes retain run-wide counts and independent pagination',async
   const f=await fixture(t),ev=await addEvidence(f);
   const fact={state:'known' as const,summary:'Synthetic retained context',sources:[{kind:'evidence' as const,reference:'Synthetic context evidence',evidenceIds:[ev.evidenceId]}]};
   await record(f,{observations:[],assessments:[],contexts:[{id:'ctx',environment:fact,identity:fact,objects:fact,initialState:fact,authorization:fact}],actionEvents:Array.from({length:30},(_,i)=>({id:'intent-'+i,actionId:'action-'+i,kind:'intent' as const,purpose:'test' as const,contextId:'ctx',actor:'fixture',summary:'Synthetic unknown write '+i,sideEffectRisk:'possible' as const,evidenceIds:[],target:'object-'+i,inputs:['synthetic'],sideEffects:['Synthetic possible write']}))},{mode:'attempt'});
-  const v=await read(f.runDir,{limit:2});assert.equal(v.unresolvedPagination.total,30);assert.equal(v.unresolved.length,2);assert.equal(v.unresolvedPagination.nextOffset,2);assert.equal(v.counts.unassessed,4);
+  const v=await read(f.runDir,{limit:2});assert.equal(v.unresolvedPagination.total,30);assert.equal(v.unresolved.length,2);assert.equal(v.unresolvedPagination.nextOffset,2);assert.equal(v.closureCounts.pendingCount,4);
   const second=await read(f.runDir,{offset:2,limit:2});assert.notEqual(v.unresolved[0]!.actionId,second.unresolved[0]!.actionId);
 });
 test('record feedback shares report hints, pins replays and preserves the original result receipt',async t=>{

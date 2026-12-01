@@ -19,7 +19,7 @@ Case HTML/Markdown retain internal documentVersion 2, case v9 and exact case fin
 
 start requires a binding. baseline.json preserves the complete original case-file bytes, while run-binding.json freezes scope, plan references, deferrals, reviews, current conditions, parameter values and exact parent-run references. Parameter binding never weakens a criterion. points selects exact goals with declared dependency closure; status reruns whole matching scenarios; full retains all in-scope definitions and gaps.
 
-record and worker import share the same five-state goals and immutable facts. Unselected points have no current verdict; unassessed means missing records. Problem recurrence, new findings, comparability and code-repair attribution stay separate.
+record and worker import share the same five-state goals and immutable facts. The report counts only recorded outcomes. Its closureReview lists selected goals still awaiting a conclusion and separately identifies explicit deferrals. Problem recurrence, new findings, comparability and code-repair attribution stay separate.
 
 The existing execution download note coordinates one active/unknown capture within this run, with explicit evidence-backed reconciliation rather than an expiring lease. The Ego helper composes official download events and saveAs; timeout does not prove cancellation. File inspection returns bounded byte/text/JSON/CSV/XLSX facts and limitations, never business success.
 

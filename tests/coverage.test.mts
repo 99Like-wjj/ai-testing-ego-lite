@@ -24,6 +24,7 @@ test('an evidenced prerequisite can block a different case and stays traceable a
   await assert.rejects(write(invalid),/prerequisite violation/);
   await write(blocked);
   const checked=await check(f.runDir),link=[...blockageIndex(checked.cases).values()][0]!;
+  assert.equal(checked.closureReview.accountedCount,2);assert.equal(checked.closureReview.pending.length,2);
   assert.equal(checked.counts.blocked,1);assert.equal(checked.counts.violation,1);assert.deepEqual(link.evidenceIds,[ev.evidenceId]);
   assert.equal(link.affected[0]!.caseId,'two');
   const remaining=await readCurrentContext(f.runDir,{view:'remaining',caseId:'two'}) as {items:{status:string|null;remaining:{blockage?:unknown}}[]};

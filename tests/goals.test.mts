@@ -11,7 +11,7 @@ test('missing assessments remain recording gaps and plan steps do not inflate go
     const f = await fixture(t), report = await check(f.runDir);
     assert.equal(report.caseCount, 2);
     assert.equal(report.goalCount, 4);
-    assert.deepEqual(report.counts, { verified: 0, violation: 0, blocked: 0, inconclusive: 0, not_tested: 0, unassessed: 4 });
+    assert.deepEqual(report.counts, { verified: 0, violation: 0, blocked: 0, inconclusive: 0, not_tested: 0 });
     assert.equal(report.assessmentComplete, false);
     assert.deepEqual(report.cases[0]?.missingGoalIds, ['saved', 'capacity']);
     assert.ok(!('status' in report.cases[0]!));
@@ -21,20 +21,20 @@ test('incremental final records preserve other goals and expose mixed four-state
     await record(f, observed(ev.evidenceId));
     const first = await check(f.runDir);
     assert.equal(first.counts.verified, 1);
-    assert.equal(first.counts.unassessed, 3);
+    assert.equal(first.closureReview.pending.length, 3);
     await record(f, untested(), { operationId: 'capacity-deferred', expectedRevision: 1 });
     const next = await check(f.runDir);
     assert.deepEqual(next.cases[0]?.assessments.map(a => a.status), ['verified', 'not_tested']);
     assert.equal(next.counts.inconclusive, 0);
     assert.equal(next.counts.not_tested, 1);
-    assert.equal(next.counts.unassessed, 2);
+    assert.equal(next.closureReview.pending.length, 2);
     assert.deepEqual(next.cases[0]?.missingGoalIds, []);
 });
 test('attempts retain observations and judgments without replacing current final assessments', async (t) => {
     const f = await fixture(t), ev = await addEvidence(f);
     await record(f, observed(ev.evidenceId, 'violation'), { mode: 'attempt' });
     let report = await check(f.runDir);
-    assert.equal(report.counts.unassessed, 4);
+    assert.equal(report.closureReview.pending.length, 4);
     assert.equal(report.counts.violation, 0);
     assert.equal(report.cases[0]?.entries[0]?.record.assessments[0]?.status, 'violation');
     await record(f, { observations: [], assessments: [{ goalId: 'saved', status: 'verified', rationale: 'Review of retained synthetic observation.', observationIds: ['readback'], gaps: [] }] }, { operationId: 'review-final', expectedRevision: 1 });
@@ -134,6 +134,6 @@ test('an observation-only attempt does not invent a goal verdict', async (t) => 
     payload.assessments = [];
     await record(f, payload, { mode: 'attempt' });
     const report = await check(f.runDir);
-    assert.equal(report.counts.unassessed, 4);
+    assert.equal(report.closureReview.pending.length, 4);
     assert.equal(report.cases[0]?.observations.length, 1);
 });
