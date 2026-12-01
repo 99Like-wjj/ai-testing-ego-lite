@@ -362,6 +362,9 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
     let scenes = 0;
     $<HTMLInputElement>('#search').value = state.query;
     $<HTMLSelectElement>('#status-filter').value = state.status;
+    document.querySelectorAll<HTMLButtonElement>('#summary button[data-stat]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.stat === state.status));
+    });
     $<HTMLSelectElement>('#defect-filter').value = state.defectArea;
     $('#case-list').innerHTML = directory.sections.map(section => {
       const content = section.scenes.map(scene => {
@@ -652,7 +655,7 @@ Object.assign(globalThis,{reportViewModel,conversationViewModel:{stepConversatio
   $('#execution-model-info').innerHTML=modelHeader(report.aiContext,'test_execution');
   $('#scope-summary').textContent=formatUi('{scenes} 个场景 · {goals} 个业务目标',{scenes:sceneCount,goals:report.goalCount});
   $('#retrospective-label').hidden=!report.context;
-  $('#summary').innerHTML=order.filter(s=>s!=='unassessed'||report.counts.unassessed>0).map(s=>`<button class="stat status-${s}" data-stat="${s}"><strong>${report.counts[s]}</strong><span>${labels[s]}</span></button>`).join('');
+  $('#summary').innerHTML=order.filter(s=>s!=='unassessed'||report.counts.unassessed>0).map(s=>`<button class="stat status-${s}" data-stat="${s}" aria-pressed="false"><strong>${report.counts[s]}</strong><span>${labels[s]}</span></button>`).join('');
   if(!report.assessmentComplete||!payload.delivery.complete){$('#recording-warning').hidden=false;$('#recording-warning').textContent=[!report.assessmentComplete?uiTemplate`${report.counts.unassessed} 个目标未登记评估；这是记录缺口，不能算作通过或未测试。`:'',!payload.delivery.complete?u('证据交付不完整；请查看各证据的缺失、截断或附件说明。'):'',payload.testFiles&&!payload.testFiles.complete?u('复测附件存在缺口或未关联材料，请查看测试附件。'):''].filter(Boolean).join(' ');}
   $('#integrity').innerHTML=uiHtml`<p class="hint">${report.evidenceIntegrity.hashVerifiedItems} 项文件hash匹配；${report.evidenceCoverage.registeredScreenshots} 项截图登记，全部证据按内容去重 ${report.evidenceCoverage.distinctRetainedContents} 份。记录${report.assessmentComplete?u('完整'):u('不完整')}不等于业务验收通过。</p><p class="meta">结果 revision ${report.revision} · 证据 revision ${report.evidenceRevision} · ${payload.delivery.mode==='bundle'?u('附件包交付，移动时须保留附件目录'):u('独立HTML交付')}。</p>`;
   const extras:string[]=[];

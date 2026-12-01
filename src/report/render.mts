@@ -192,7 +192,7 @@ function markdownBody(report: Report, payload?: HtmlPayload): string {
     for(const g of h.gaps)lines.push(u('- 历史资料缺口 ')+escape(g.run.runId+'：'+g.reason));
     lines.push('',escape(h.caveat),'');
   }
-  const prompts=reviewPrompts(report);if(prompts.length)lines.push(u('## 记录可读性与取证提示'),'',u('仅为结构提示，不改变业务四态。'),'',...prompts.map(p=>'- '+escape(p.caseId+'/'+p.goalId+'：'+p.detail)),'');
+  const prompts=reviewPrompts(report);if(prompts.length)lines.push(u('## 记录可读性与取证提示'),'',u('仅为结构提示，不改变业务四态。'),'',...prompts.map(p=>'- '+escape([p.caseId,p.goalId].filter(Boolean).join('/')+'：'+p.detail)),'');
   const conversations=Object.values(payload?.conversations??{});
   if(conversations.length)lines.push(u('## 已留存的完整对话阅读'),'',u('以下逐条保留来源整理内容；完整性、结束状态和业务成功分别核验。HTML提供消息定位与来源查看。'),'');
   for(const view of conversations){

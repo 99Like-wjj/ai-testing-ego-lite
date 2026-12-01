@@ -18,8 +18,8 @@ export interface CLIRecordResponseV1 {
     caseUnassessedCount: number | null;
     hints: {
       caseId: string;
-      goalId: string;
-      pointId: string;
+      goalId: string | null;
+      pointId: string | null;
       code:
         | 'missing_reading'
         | 'repeated_reading'
@@ -28,7 +28,11 @@ export interface CLIRecordResponseV1 {
         | 'missing_input_summary'
         | 'missing_reply_summary'
         | 'unstructured_gap'
-        | 'action_without_evidence';
+        | 'action_without_evidence'
+        | 'missing_step_screenshot'
+        | 'check_step_screenshot'
+        | 'missing_result_screenshot'
+        | 'check_result_screenshot';
       observationId: string | null;
       actionId: string | null;
     }[];

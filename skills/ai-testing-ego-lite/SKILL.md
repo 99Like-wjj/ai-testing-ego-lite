@@ -3,7 +3,7 @@ name: ai-testing-ego-lite
 description: AI 自主 Web 自动化测试：由当前 AI 会话理解需求、设计可独立判断的业务目标，通过已安装的 Ego Lite / Ego Browser 执行并用真实证据验证；接收外部用例或生成用例，区分业务违反、必经前置缺陷阻塞、证据不足与未测试。适用于新需求、新功能、权限及业务流程测试；不是固定流程自动化器或 Agent 能力评测框架。
 metadata:
   version: "0.2.4-rc.1"
-  tool-revision: "coverage-4"
+  tool-revision: "coverage-5"
 ---
 
 # AI 自动化测试 · Ego Lite
@@ -32,7 +32,7 @@ metadata:
 
 记录前读[本地工具箱指南](references/local-toolbox.md)。完整安装包的 ToolRoot 是实际加载的 SKILL.md 所在绝对目录，包含 scripts、schemas、docs 和清单。源码先在明确仓库构建，使用该仓库的 .build/runtime；不要把源码 Skill 子目录当作工具根，不猜旧安装路径或自动更新用户安装。
 
-执行 tool-info，核对 0.2.4-rc.1、coverage-4、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
+执行 tool-info，核对 0.2.4-rc.1、coverage-5、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
 
 ## 项目通用知识
 
@@ -66,7 +66,7 @@ CLI record返回recordResponseVersion 1，receipt说明提交，feedback给出�
 
 串行通过 record 直接写 observations 和 assessments；并行封包经协调者复核后写入同一结果结构，不为串行目标报告虚构 worker 或 Space 分派。观察描述实际事实并引用证据及覆盖的必要语义；评估引用观察，说明状态、理由、缺口和可选诊断。缺少 assessment 是记录缺口，不自动变成无法判断或未测试。
 
-关键 UI 结果及缺陷必须留存真实页面截图，DOM、日志和动作回执用于补充。AI 自主决定取证时机，不要求每步截图。取证失败、受限或有隐私问题时记录影响并复核结论；不使用假图、摘要截图或后补现场冒充首次证据。时间来源未知时不补造 capturedAt。
+每完成一个实际测试步骤，优先留存本步真实页面截图并关联该动作。已验证时保留预期值或终态出现后的画面；首次异常先拍现场，再考虑关闭提示、刷新或重试。DOM、接口、日志和回执分别说明可核实的事实。若 record 反馈列出缺图步骤，AI 根据当前画面、隐私和授权选择补证、说明限制或继续。普通漏拍可以正常入账和导出报告；后补画面标明时点，不重放业务动作来凑图。
 
 按目标关联实际身份、对象、初态及相关证据。实际进行了多次可分别核实的操作时，在 observations.actions 逐步写明动作、结果和证据。一次动作与其即时反馈可以合写。AI 根据业务和已有事实选择粒度及取证时点。缺少的资料如实说明，五态及必要语义以原目标和实际证据为依据。
 

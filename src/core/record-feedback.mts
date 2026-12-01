@@ -24,7 +24,7 @@ export async function recordWithFeedback({runDir,request,feedback='summary'}:{ru
         const cases=projectCases({cases:checked.cases},entries),c=cases.find(c=>c.id===receipt.caseId)!;
         const goals=new Set(entry.record.assessments.map(a=>a.goalId));
         const affectedPointIds=c.goals.filter(g=>goals.has(g.id)).map(g=>g.pointId);
-        const all=hints({cases:[{...c,assessments:c.assessments.filter(a=>goals.has(a.goalId))}]});
+        const all=hints({cases:[c],evidenceCatalog:checked.evidenceCatalog,evidenceIntegrity:checked.evidenceIntegrity},entry);
         detail={...base,status:'available',affectedPointIds,caseUnassessedCount:c.missingGoalIds.length,hints:all.slice(0,20),total:all.length,truncated:all.length>20};
         while(Buffer.byteLength(json(detail))>8192&&detail.hints.length){detail.hints.pop();detail.truncated=true;}
         // Large affected-ID sets are not silently truncated into an apparently complete receipt.

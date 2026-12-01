@@ -1075,6 +1075,10 @@
     "这个动作没有独立关联证据，请核对其观察范围。": "This action has no directly linked evidence. Check what was observed.",
     "阻塞": "Blocked",
     "阻塞原因": "Reason for blockage",
-    "受影响的目标": "Affected goals"
+    "受影响的目标": "Affected goals",
+    "此实际步骤未关联本轮截图。现场仍可查看时可留图，已离开或受限时可说明原因。": "This action has no linked screenshot from this run. Capture the current view if it is still available, or explain why it could not be retained.",
+    "其他步骤也留存了相同画面，可核对本步截图的采集时点和动作。": "Other steps contain the same image content. Check when this screenshot was captured and which action it shows.",
+    "本目标未关联可定位到结果或异常现场的截图，可核对已有材料。": "This goal has no screenshot linked to its result or the observed failure. Check the available evidence.",
+    "已有相关截图，可说明哪张图对应本目标的结果或首次异常，以及它实际显示了什么。": "Related screenshots are available. Identify which one shows this goal’s result or the first failure and describe what is visible."
   }
 }

@@ -1075,6 +1075,10 @@
     "这个动作没有独立关联证据，请核对其观察范围。": "Cette action ne comporte aucune preuve directement associée. Vérifiez les observations.",
     "阻塞": "Bloqué",
     "阻塞原因": "Motif du blocage",
-    "受影响的目标": "Objectifs concernés"
+    "受影响的目标": "Objectifs concernés",
+    "此实际步骤未关联本轮截图。现场仍可查看时可留图，已离开或受限时可说明原因。": "Aucune capture de cette exécution n’est liée à cette action. Si la vue est encore accessible, vous pouvez la conserver. Sinon, précisez ce qui a empêché sa conservation.",
+    "其他步骤也留存了相同画面，可核对本步截图的采集时点和动作。": "D’autres étapes présentent la même image. Vérifiez quand cette capture a été prise et quelle action elle montre.",
+    "本目标未关联可定位到结果或异常现场的截图，可核对已有材料。": "Aucune capture liée à cet objectif ne situe son résultat ou l’anomalie observée. Les éléments déjà conservés peuvent être examinés.",
+    "已有相关截图，可说明哪张图对应本目标的结果或首次异常，以及它实际显示了什么。": "Des captures liées à cet objectif sont disponibles. Précisez laquelle montre le résultat ou la première anomalie et ce que l’on y voit."
   }
 }

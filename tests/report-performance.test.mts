@@ -223,3 +223,49 @@ test('registered interface evidence has a dedicated proof tab and renders the re
   assert.match(document.querySelector('.proof-stage .request-record')!.textContent, /HTTP 200.*synthetic-item/s);
   assert.match(document.querySelector('.proof-stage .request-summary')!.textContent, /覆盖缺口/);
 });
+
+test('blocked has a distinct color and all status controls share the selected filter', async t => {
+  const f = await fixture(t,1);
+  const payload=await htmlReportPayload(f.runDir,f.report);
+  const r=await reader(t,payload,'#view=overview&status=inconclusive',html=>html);
+  const d=r.document;
+  type Button = import('happy-dom').HTMLButtonElement;
+  const buttons=Array.from(d.querySelectorAll<Button>('#summary [data-stat]'));
+  const filter=d.querySelector<import('happy-dom').HTMLSelectElement>('#status-filter')!;
+  const blocked=buttons.find(button=>button.dataset.stat==='blocked')!;
+  const count=d.querySelector('.scene-overview-table td .status-blocked')!;
+  const unknown=buttons.find(button=>button.dataset.stat==='inconclusive')!;
+  const reset=d.querySelector<Button>('#reset')!;
+  function selected(value:string){
+    assert.equal(filter.value,value);
+    for(const button of buttons)assert.equal(button.getAttribute('aria-pressed'),String(button.dataset.stat===value));
+  }
+
+  selected('inconclusive');
+  for(const theme of 'ABCDEFGH'){
+    d.documentElement.dataset.theme=theme;
+    const light='ABCD'.includes(theme);
+    const palette=light?['#e4daed','#554067']:['#44374e','#e4d1ee'];
+    const top=r.window.getComputedStyle(blocked),cell=r.window.getComputedStyle(count);
+    assert.deepEqual([top.backgroundColor,top.color],palette,theme+' filter');
+    assert.deepEqual([cell.backgroundColor,cell.color],palette,theme+' count');
+    assert.equal(r.window.getComputedStyle(unknown).backgroundColor,light?'#e8ddbd':'#493d26');
+    assert.equal(top.borderTopColor,r.window.getComputedStyle(reset).borderTopColor);
+    assert.ok(!parseFloat(cell.borderTopWidth));
+  }
+  for(const button of buttons){
+    button.click();
+    selected(button.dataset.stat!);
+    assert.equal(r.window.getComputedStyle(button).boxShadow,'none');
+    assert.match(r.window.getComputedStyle(button.querySelector('span')!).textDecoration,/underline/);
+  }
+  blocked.click();selected('blocked');
+  assert.equal(r.window.getComputedStyle(blocked).borderTopColor,r.window.getComputedStyle(reset).borderTopColor);
+  assert.equal(d.querySelectorAll('.scene-overview-table').length,0);
+  filter.value='inconclusive';
+  filter.dispatchEvent(new r.window.Event('change',{bubbles:true}));
+  selected('inconclusive');
+  assert.ok(d.querySelector('.scene-overview-table'));
+  reset.click();
+  selected('all');
+});

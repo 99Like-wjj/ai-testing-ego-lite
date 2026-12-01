@@ -74,7 +74,7 @@ test('unresolved writes retain run-wide counts and independent pagination',async
 test('record feedback shares report hints, pins replays and preserves the original result receipt',async t=>{
   const f=await fixture(t),ev=await addEvidence(f),req=request(observed(ev.evidenceId));
   const r=await recordWithFeedback({runDir:f.runDir,request:req});assert.equal(r.committed,true);assert.equal(r.feedback.status,'available');assert.equal(r.feedback.caseUnassessedCount,1);assert.equal(r.feedback.hints[0]!.code,'missing_reading');
-  const report=await check(f.runDir);assert.deepEqual(r.feedback.hints,reviewHints({cases:[report.cases[0]!]}));assert.equal(reviewPrompts(report)[0]!.code,r.feedback.hints[0]!.code);assert.equal(report.counts.verified,1);
+  const report=await check(f.runDir);assert.deepEqual(r.feedback.hints,reviewHints({...report,cases:[report.cases[0]!]}));assert.equal(reviewPrompts(report)[0]!.code,r.feedback.hints[0]!.code);assert.equal(report.counts.verified,1);
   await record(f,untested(),{operationId:'second',expectedRevision:1});const replay=await recordWithFeedback({runDir:f.runDir,request:req});assert.equal(replay.receipt.replayed,true);assert.equal(replay.feedback.asOfResultsRevision,1);assert.equal(replay.feedback.caseUnassessedCount,1);assert.equal((await check(f.runDir)).revision,2);
   await conformsTo(r,'record-response.schema.json');
 });

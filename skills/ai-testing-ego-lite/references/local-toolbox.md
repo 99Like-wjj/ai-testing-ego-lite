@@ -1,6 +1,6 @@
 # 本地确定性工具箱（0.2.4-rc.1）
 
-ToolRoot 为实际加载的 Skill 根目录；源码先构建，再使用 .build/runtime。tool-info 核对 0.2.4-rc.1 / coverage-4、主契约 v9、regressionVersion 2、networkVersion 1 和 installationIntegrity。本地工具不调用模型，不选择业务路线或自动重试。
+ToolRoot 为实际加载的 Skill 根目录；源码先构建，再使用 .build/runtime。tool-info 核对 0.2.4-rc.1 / coverage-5、主契约 v9、regressionVersion 2、networkVersion 1 和 installationIntegrity。本地工具不调用模型，不选择业务路线或自动重试。
 
 ## 用例与范围
 
@@ -41,7 +41,7 @@ node <ToolRoot>/scripts/ego.mjs regression context --run-dir <RUN> --results-rev
 node <ToolRoot>/scripts/ego.mjs usage summarize --request <USAGE_REQUEST> --output-file <NEW_JSON>
 ```
 
-record的CLI回执为`{recordResponseVersion:1,committed:true,receipt,feedback}`；内部提交收据不变。feedback仅提示提交时点的缺项，重放绑定原revision，失败标unavailable，不把成功入账伪装失败。`--feedback none`关闭提示但保留同一封装。
+record的CLI回执为`{recordResponseVersion:1,committed:true,receipt,feedback}`；内部提交收据不变。feedback仅提示提交时点的缺项，重放绑定原revision，失败标unavailable，不把成功入账伪装失败。`--feedback none`关闭提示但保留同一封装。只有日志或点击回执的已执行步骤会收到 `missing_step_screenshot`，可由 observationId 和 actionId 定位；已验证或发现违反的目标没有对应现场图时，留意 `missing_result_screenshot`。根据已有图的归属选择补证或说明限制，普通漏拍不影响提交成功和报告导出。
 
 progress/context默认summary；goals只列索引，未入账状态为null；pointId精确定位，保留预期和必要依赖。大目标导出，不静默截断语义。`--case-id`只用于goals，`--expected-results-revision`核对读前条件；分页/`--max-bytes`明示省略，未决动作单独分页。输出新文件须在原run外；历史full须导出。当前progress沿用严格检查及本地证据事务恢复，历史读取不修复原run。
 
