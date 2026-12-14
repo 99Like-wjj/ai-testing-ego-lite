@@ -24,9 +24,13 @@
 
 ## 从旧版更新
 
-### 0.2.3 用例与报告阅读（正式版）
+### 0.2.4 测试覆盖与前置缺陷阻塞
 
-正式版本为 `0.2.3 / test-writing-4`。主存储 v9、知识 v3、回归 v2、交付清单 v2 不变。用例目录和需求原文是可选信息；不要用旧工具往返保存含新字段的资产。既有 HTML 不自动重写；需要新阅读器时显式输出到新目录，并留存历史报告和原件。完整安装包和校验值见 [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)。
+当前正式版本为 `0.2.4 / coverage-6`，需要 Node.js 22 或更高版本。请下载 [v0.2.4 完整安装包和校验值](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)。主存储沿用 v9，目标评估使用 `assessmentStatusVersion: 2`。请同步更新读取阻塞状态、截图提示和报告收尾清单的工具。保留原始账本和旧报告，重新生成报告时使用新目录。
+
+### 0.2.3 用例与报告阅读（历史版本）
+
+当时版本为 `0.2.3 / test-writing-4`。主存储 v9、知识 v3、回归 v2、交付清单 v2 不变。用例目录和需求原文是可选信息；不要用旧工具往返保存含新字段的资产。既有 HTML 不自动重写；需要新阅读器时显式输出到新目录，并留存历史报告和原件。完整安装包和校验值见 [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)。
 
 ### 0.2.2 报告性能版本（已发布）
 

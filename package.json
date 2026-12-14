@@ -1,6 +1,6 @@
 {
   "name": "ai-testing-ego-lite",
-  "version": "0.2.4-rc.1",
+  "version": "0.2.4",
   "egoLiteTest": {
     "toolRevision": "coverage-6",
     "formatVersions": {

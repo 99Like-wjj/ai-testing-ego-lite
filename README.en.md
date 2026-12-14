@@ -7,8 +7,6 @@
 
 **An AI Testing Skill built on Ego Lite.** For first launches, new features and regression, using existing cases or cases generated from requirements.
 
-The development build identifies as **0.2.4-rc.1 / coverage-6**. It adds evidenced prerequisite blockers, a remaining-goals view and case dependency hints. The published release below is v0.2.3.
-
 ## Companion tool: project knowledge maintenance
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) creates and updates project knowledge. Ego reads, queries and uses that independent asset during testing through shared **knowledge format v3**; the maintenance Skill is not a runtime query proxy. The maintenance repository is now public and can be accessed directly. Real project materials and generated knowledge must still remain in private directories outside source repositories.
@@ -31,17 +29,17 @@ As models improve, we aim to let AI use these capabilities more effectively. Act
 
 ## Current version
 
-The current stable version is **0.2.3 / test-writing-4**. Download the full installation package from **[v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)**. See the [installation guide](INSTALL.zh-CN.md). The Skill ID is still `ai-testing-ego-lite`; invoke it with `$ai-testing-ego-lite`. See also [validation for this release](docs/v0.2.3-release-validation.md).
+The current stable version is **0.2.4 / coverage-6**. Download the full installation package from **[v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)**. See the [installation guide](INSTALL.zh-CN.md). The Skill ID is still `ai-testing-ego-lite`; invoke it with `$ai-testing-ego-lite`. See also [validation for this release](docs/v0.2.4-release-validation.md).
 
 ## Version evolution
 
-![Development 0.2.4, followed by stable 0.2.3, 0.2.2 and 0.2.1; illustration only.](docs/images/readme-version-history.png)
+![Stable 0.2.4, followed by stable 0.2.3, 0.2.2 and 0.2.1; illustration only.](docs/images/readme-version-history.png)
 
 The README shows the latest version and three earlier versions. See the [full version history](docs/version-history.en.md).
 
 ## What changed in 0.2.4
 
-The development candidate helps the AI choose valuable tests while preserving necessary business dependencies and evidence.
+The AI can select goals based on business dependencies and available resources.
 
 At report time the tool lists any selected goals that still need a conclusion, with their IDs and titles. An explicit inconclusive assessment counts as addressed. An interim report shows outstanding work separately from its outcome filters and statistics.
 
@@ -50,11 +48,11 @@ At report time the tool lists any selected goals that still need a conclusion, w
 - Case review exposes source coverage and direct and transitive prerequisites. Shared whole plans prompt a review without prescribing a business route.
 - Use `progress --view remaining` for deferred and unresolved goals. Steps retain linked screenshots, network observations, dialogue and original files. Reports retain the user's language and [model and reasoning effort provenance](skills/ai-testing-ego-lite/references/report-language-model.md).
 
-Storage v9, knowledge v3, regression v2 and deliveryVersion 2 remain in use. New assessment fields require the updated reader and writer. The previous stable [release notes](docs/v0.2.3-release-notes.md), [reader illustration](docs/images/result-specimen.png), [design](docs/v0.2.3-report-reading-design.md) and [validation scope](docs/testing.en.md) remain available.
+Storage v9, knowledge v3, regression v2 and deliveryVersion 2 remain in use. New assessment fields require the updated reader and writer. The [changelog](CHANGELOG.md), [reader illustration](docs/images/result-specimen.png), [design](docs/v0.2.3-report-reading-design.md) and [validation scope](docs/testing.en.md) remain available.
 
 ## Cases, evidence and delivery
 
-![AI adapts the method while preserving business goals and four explicit outcomes.](docs/images/workflow.png)
+![AI adapts the method while preserving business goals and five explicit outcomes.](docs/images/workflow.png)
 
 Before freezing, the AI maps each expectation to sources, prerequisites, actions and observation methods. Different role/data dependencies can be assessed separately without dropping workflow dependencies. Acceptance ambiguity belongs to goal.clarificationQuestions; actual resource and authorization gaps require real clarification. User-deferred goals remain visible. Do not expand acceptance scope after execution to justify a result.
 
@@ -68,7 +66,7 @@ Network observation implements the v3 design through network start/status/query/
 
 ### Real case material and test report (redacted excerpts)
 
-These historical screenshots come from user-provided case material and an actual test report, preserving their original export layouts rather than redrawing simulated results. The case-review source is labeled “方案 B / 设计样稿” (Plan B / design prototype); it demonstrates that document’s review layout, not a screenshot or acceptance test of the 0.2.3 interface. Screenshots retain the source language.
+These historical screenshots come from user-provided case material and an actual test report, preserving their original export layouts rather than redrawing simulated results. The case-review source is labeled “方案 B / 设计样稿” (Plan B / design prototype); it demonstrates that document’s review layout, not a screenshot or acceptance test of the 0.2.4 interface. Screenshots retain the source language.
 
 The excerpts select **2 scenarios and 7 goals** from an original run of **35 scenarios and 117 goals**: 3 verified, 1 violation, 1 inconclusive and 2 not tested. Original verdicts are preserved; the tests have not been rerun for this showcase. These counts describe only the displayed subset, not overall effectiveness or a full-run pass rate.
 
@@ -109,9 +107,9 @@ Identities, URLs, paths and related identifiers are redacted. Original full-reso
 
 ## Quick start on Windows
 
-This source example targets the 0.2.4-rc.1 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
+This source example targets the 0.2.4 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
 
-Download the full installation package, SHA-256 checksums and release notes from [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3). GitHub-generated Source code archives are not full installation packages.
+Download the full installation package, SHA-256 checksums and release notes from [v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4). GitHub-generated Source code archives are not full installation packages.
 
 Prepare Ego and the official ego-browser Skill using the [official guide](https://lite.ego.app/document/en/docs/windows/quick-start). This project does not install or replace Ego. Case design alone requires no browser connection.
 
@@ -121,7 +119,7 @@ From the confirmed source root:
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-6
+node $Tool tool-info --expect-version 0.2.4 --expect-revision coverage-6
 $LocalRoot = Join-Path $env:LOCALAPPDATA 'EgoLiteTest'
 New-Item -ItemType Directory -Force -Path $LocalRoot | Out-Null
 $Project = Join-Path $LocalRoot ('project-' + [guid]::NewGuid().ToString('N'))

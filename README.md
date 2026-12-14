@@ -6,8 +6,6 @@
 
 **面向 Web 应用的 AI Testing Skill。** AI 自主分析需求、设计用例、通过 Ego Lite 执行并依据真实证据判断结果，支持新功能与已有功能回归。
 
-开发分支运行身份为 **0.2.4-rc.1 / coverage-6**，新增前置产品缺陷阻塞、续测查询及目标依赖提示。下文正式发行记录仍对应 v0.2.3。
-
 ## 配套工具：项目知识库维护 Skill
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) 负责创建、维护和更新项目知识库。本仓库负责在测试时按需读取、查询和使用知识，二者通过独立的**项目知识格式 v3**协作，而不是相互代理调用。维护仓库现已公开，可直接访问。真实项目资料与生成的知识库仍须保存在源码仓库外的私有目录。
@@ -30,30 +28,30 @@
 
 ## 当前版本
 
-当前正式版本为 **0.2.3 / test-writing-4**，完整安装包见 **[v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)**；安装和升级见[安装说明](INSTALL.zh-CN.md)。Skill 标识仍是 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`。另见本版的[发布验证](docs/v0.2.3-release-validation.md)。
+当前正式版本为 **0.2.4 / coverage-6**，完整安装包见 **[v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)**；安装和升级见[安装说明](INSTALL.zh-CN.md)。Skill 标识仍是 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`。另见本版的[发布验证](docs/v0.2.4-release-validation.md)。
 
 ## 版本演变
 
-![0.2.4 开发版，其后为 0.2.3、0.2.2、0.2.1；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
+![0.2.4 正式版，其后为 0.2.3、0.2.2、0.2.1；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
 
 图中保留最新版本与前三个历史版本；完整记录见[版本演变](docs/version-history.md)。
 
 ## 0.2.4 做了什么
 
-当前开发候选版按原目标的必要前提、阶段和真实证据选择测试范围，允许交付可信的未完成目标。
+AI 可以按业务依赖和可用资源选测。中途交付时，报告会标出哪些目标还缺结论。
 
 生成报告时，工具会告诉 AI 本轮已交代几项，并列出仍缺结论的具体目标。证据不足可以明确登记“无法判断”。中途导出时，读者在进度说明中看到待收尾项，状态筛选只展示已有的五种记录。
 
-- 顶部筛选与场景总览用紫色表示阻塞、琥珀色表示无法判断。步骤漏图时，`record` 返回观察与动作编号。AI 可以在现场补证或说明原因后继续，报告照常导出。
+- 顶部筛选与场景总览用紫色表示阻塞、琥珀色表示无法判断。步骤漏图时，`record` 返回观察与动作编号。AI 可以在现场补证或直接继续，报告照常导出。
 - 新增目标状态「阻塞」。入账时须说明业务必经关系、不可达动作及恢复条件，指向当前运行已登记的前置违反或有证据的已评审缺陷。报告可查看受影响的目标和首次证据。
 - 在用例审阅页查看来源覆盖及直接、间接的必要步骤。多个目标依赖整套计划时提示复核，AI 决定业务上是否需要拆分。
 - 使用 `progress --view remaining` 查看暂缓、条件与缺口。动作、截图、接口、对话及下载原件按实际关联显示。报告继续使用用户的语言，保留[模型与思考等级来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
 
-主存储 v9、知识 v3、回归 v2、deliveryVersion 2。新增评估字段须由新版读写。上一正式版的[发布说明](docs/v0.2.3-release-notes.md)、[阅读器示意](docs/images/result-specimen.zh-CN.png)、[设计](docs/v0.2.3-report-reading-design.md)和[验证范围](docs/testing.md)留在仓库。
+主存储 v9、知识 v3、回归 v2、deliveryVersion 2。新增评估字段须由新版读写。参见[本版说明](CHANGELOG.md)、[阅读器示意](docs/images/result-specimen.zh-CN.png)、[设计](docs/v0.2.3-report-reading-design.md)和[验证范围](docs/testing.md)。
 
 ## 用例与证据
 
-![AI 按业务目标自主选择方法，逐目标说明四态与证据。](docs/images/workflow.zh-CN.png)
+![AI 按业务目标自主选择方法，逐目标说明五态与证据。](docs/images/workflow.zh-CN.png)
 
 冻结前，AI 核对每个 goal 的来源、前提、动作和观察方式；不同身份或数据依赖可分别表达，必要连续流程仍保留。验收歧义放在目标 clarificationQuestions，实际资源或授权缺口通过真实问答解决；用户明确暂缓的目标继续保留。不能在执行结束时临时扩大已有目标的验收范围。
 
@@ -61,13 +59,13 @@
 
 默认交付独立 HTML、JSON、Markdown。报告显示目标预期、观察、证据、缺口、根因确认程度和历史；三种格式共享统计。缺图与文件完整性单独展示，哈希一致不证明业务判断正确。文件校验与实际浏览器打开分别验证。
 
-当前报告采用方案 B：场景保留全部目标入口，一次聚焦一个目标；顶部呈现问题描述/验证结果、完整原预期及可核验的需求原文，中间呈现实际步骤，右侧展示所选步骤证据。目录默认/重置收起，筛选保留正文选择；范围说明超过三条时外层折叠，其内用例、范围与来源明细按需查看。未决动作使用本次选定报告语言的业务说明，原始记录和历史保留。可选 readerNotes 只整理有来源的既有事实与问题位置，不能补造步骤、现场或改写四态；共享证据和逐步资料缺口明确说明。业务契约为 v9，旧报告不覆盖。当前语言与来源用法见[使用指南](skills/ai-testing-ego-lite/references/report-language-model.md)；[0.1.7 阅读设计](docs/v0.1.7-step-evidence.md)保留为沿革。开发构建不会自动替换用户安装。
+当前报告采用方案 B：场景保留全部目标入口，一次聚焦一个目标；顶部呈现问题描述/验证结果、完整原预期及可核验的需求原文，中间呈现实际步骤，右侧展示所选步骤证据。目录默认/重置收起，筛选保留正文选择；范围说明超过三条时外层折叠，其内用例、范围与来源明细按需查看。未决动作使用本次选定报告语言的业务说明，原始记录和历史保留。可选 readerNotes 只整理有来源的既有事实与问题位置，不能补造步骤、现场或改写五态；共享证据和逐步资料缺口明确说明。业务契约为 v9，旧报告不覆盖。当前语言与来源用法见[使用指南](skills/ai-testing-ego-lite/references/report-language-model.md)；[0.1.7 阅读设计](docs/v0.1.7-step-evidence.md)保留为沿革。开发构建不会自动替换用户安装。
 
 接口观测按最终设计 v3 实现：network start/status/query/stop 通过独立 native 上下文自动记录已授权顶层页面的 Fetch/XHR、SSE 及 WebSocket 正文。AI 按需查询、选择证据并自主判断；不强制每步查询，不重发业务请求。网络格式独立为 networkVersion 1，当前结果契约为 v9，原 v5 运行历史保持原样。内容策略、容量、停止/恢复及来源限制见[接口观测指南](skills/ai-testing-ego-lite/references/network-observation.md)。
 
 ### 真实用例与测试报告（脱敏节选）
 
-以下历史截图来自用户提供的实际用例资料和测试报告，保留原始导出格式；不是重绘的模拟结果。用例审阅原件带有“方案 B／设计样稿”标签，仅用于展示这份资料的审阅格式，不代表 0.2.3 的界面或本次验收。
+以下历史截图来自用户提供的实际用例资料和测试报告，保留原始导出格式；不是重绘的模拟结果。用例审阅原件带有“方案 B／设计样稿”标签，仅用于展示这份资料的审阅格式，不代表 0.2.4 的界面或本次验收。
 
 从原整轮 **35 个场景、117 个目标**中精选 **2 个场景、7 个目标**：3 个已验证、1 个发现违反、1 个无法判断、2 个未测试。节选保留原结论，未重新执行测试；统计只代表这些展示样本，不代表整体效果或通过率。
 
@@ -108,9 +106,9 @@
 
 ## Windows 快速开始
 
-本节源码示例针对 v0.2.4-rc.1 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
+本节源码示例针对 v0.2.4 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
 
-完整安装包、SHA-256 校验值与发布说明见 [v0.2.3 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
+完整安装包、SHA-256 校验值与发布说明见 [v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
 
 先按 [Ego 官方 Windows 快速开始](https://lite.ego.app/document/en/docs/windows/quick-start)准备 Ego 与官方 ego-browser Skill。本仓库不安装或替代官方浏览器。仅设计用例无需浏览器连接。
 
@@ -120,7 +118,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.4-rc.1 --expect-revision coverage-6
+node $Tool tool-info --expect-version 0.2.4 --expect-revision coverage-6
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：

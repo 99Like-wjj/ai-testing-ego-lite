@@ -1,6 +1,6 @@
-# 数据契约（v9 / 0.2.3）
+# 数据契约（v9 / 0.2.4）
 
-当前正式版本为 0.2.3 / test-writing-4。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。设计与开发自测保留在源码仓库，不进入运行包。
+当前正式版本为 0.2.4 / coverage-6。主存储仍为 v9；progress/context使用contextReadVersion 1；CLI record以recordResponseVersion 1封装原收据及结构反馈；显式usage汇总独立于业务结果。设计与开发自测保留在源码仓库，不进入运行包。
 
 
 当前开发版主契约 v9、regressionVersion 2、networkVersion 1。源码 Schema 是外部结构定义，运行时同时验证引用、内容指纹与事务语义；类型从 Schema 生成，不直接改生成文件。工程通过不是业务验收。
@@ -99,4 +99,4 @@ feature-map.json直接写模块所属应用/页面和入口；rules保留完整�
 
 知识是可选上下文。缺账号/配置不自动生成全项目准备任务；query先读摘要，read再展开详情，实际适用性由AI判断。JSON损坏与合法空集合分别说明。旧格式不兼容、不转换或自动覆盖；历史资料保留。
 
-开发版 0.2.4-rc.1 的 assessmentStatusVersion 为 2。blocked 表示已证实的前置产品缺陷使必经下游动作不可达，blockage 保留缺陷的本轮精确来源、必经关系、关键动作和恢复条件。未评估单列。剩余目标查询为 progress --view remaining。旧报告仍表达原结果。
+0.2.4 的 assessmentStatusVersion 为 2。blocked 表示已证实的前置产品缺陷使必经下游动作不可达，blockage 保留缺陷的本轮精确来源、必经关系、关键动作和恢复条件。尚未评估的选中目标列入 closureReview，不计入五态。剩余目标查询为 progress --view remaining。旧报告仍表达原结果。

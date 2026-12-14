@@ -122,7 +122,7 @@ export async function generateImages(outputDir: string) {
       }
     }
     p.push(...["<path d=\"M1027,324 V368 H173 V324\" fill=\"none\" stroke=\"#ae91ff\" stroke-width=\"2\"/>", text(345, 400, t("AI may gather more evidence or report uncertainty.", "证据不足时，由 AI 决定补充验证或说明无法判断。"), 21, "violet")]);
-    p.push(...[rect(50, 443, 1100, 172), text(78, 484, t("Account for every test goal", "每个测试目标，都要有交代"), 24, "cyan", 700), text(78, 524, t("Separate verified, violation, inconclusive and not tested.", "分别说明已验证、发现违反、无法判断和未测试。"), 20), text(78, 558, t("Clarify missing accounts, data or permission; independent goals may continue.", "缺少账号、数据或授权，主动澄清；独立目标可继续。"), 18, "muted"), text(78, 590, t("Verify supplied resources before resuming; keep acceptance questions separate.", "补充后核验再恢复；验收和资源问题分别处理。"), 18, "muted")]);
+    p.push(...[rect(50, 443, 1100, 172), text(78, 484, t("Account for every test goal", "每个测试目标，都要有交代"), 24, "cyan", 700), text(78, 524, t("Separate verified, violation, blocked, inconclusive and not tested.", "分别说明已验证、发现违反、阻塞、无法判断和未测试。"), 20), text(78, 558, t("Clarify missing accounts, data or permission; independent goals may continue.", "缺少账号、数据或授权，主动澄清；独立目标可继续。"), 18, "muted"), text(78, 590, t("Verify supplied resources before resuming; keep acceptance questions separate.", "补充后核验再恢复；验收和资源问题分别处理。"), 18, "muted")]);
     p.push(...["</g>"]);
     p.push(rect(50, 770, 1100, 165, 'panel', 'violet'));
     p.push(text(78, 807, t('Reuse facts, never freeze defects as expectations.', '复用事实，不把缺陷固化成正确预期。'), 25, 'violet', 700));
@@ -133,7 +133,7 @@ export async function generateImages(outputDir: string) {
     p.push("</g>");
     await save(outputDir, ("workflow" + suffix), p, png);
     p = start(t('Report reading — illustration', '报告阅读 — 能力示意'), 870);
-    p.push(text(50, 52, t('0.2.3 / SCHEMATIC, NOT A REAL REPORT SCREENSHOT', '0.2.3 / 布局示意，非真实报告截图'), 18, 'violet', 700));
+    p.push(text(50, 52, t('0.2.4 / SCHEMATIC, NOT A REAL REPORT SCREENSHOT', '0.2.4 / 布局示意，非真实报告截图'), 18, 'violet', 700));
     p.push(text(50, 103, t('Start with the issue. Read steps beside evidence.', '先看问题与预期，再对照实际步骤和证据。'), 32, 'text', 700));
     p.push(rect(50, 134, 1100, 129));
     p.push(text(76, 174, t('Issue: a result belongs to another category.', '问题：筛选结果中出现了其他分类的商品。'), 25, 'text', 700));
@@ -153,7 +153,7 @@ export async function generateImages(outputDir: string) {
     p.push(text(628, 514, t('Shared material and gaps stay explicit.', '共享资料、关联范围及缺口明确说明。'), 19, 'muted'));
     p.push(rect(50, 582, 1100, 104));
     p.push(text(76, 622, t('Directory: scene → case; add modules when coverage spans independent areas', '目录：场景 → 用例；跨独立模块时可增加模块层'), 22, 'cyan'));
-    p.push(text(76, 660, t('Reader notes organize sourced facts; they never rewrite business outcomes.', '阅读整理仅组织有来源的事实，不改写业务四态。'), 20, 'muted'));
+    p.push(text(76, 660, t('Reader notes organize sourced facts; they never rewrite business outcomes.', '阅读整理仅组织有来源的事实，不改写业务五态。'), 20, 'muted'));
     p.push(text(50, 724, t('User language for report text; original evidence stays unchanged.', '报告跟随用户语言，原始证据保持原文。'), 21, 'cyan'));
     p.push(text(50, 761, t('Each report shows its stage model and reasoning effort, with sources or unknowns.', '两类报告各展示对应阶段的模型与思考等级，保留来源和未知项。'), 20));
     p.push(text(50, 797, t('Open retained conversation messages by task; read request, response and stream events together.', '按任务定位已留存的对话消息；请求、响应和流事件可合并阅读。'), 20, 'muted'));
@@ -182,7 +182,7 @@ export async function generateImages(outputDir: string) {
     p = start(t('Version history — newest first', '版本演变 — 最新版本在前'), 1720, 840);
     p.push(text(48, 65, t('Developed versions, newest first', '已开发版本，最新在前'), 34, 'text', 700));
     const historyVersions = [
-      { version: 'v0.2.4', state: t('PENDING REVIEW', '待审核'), title: t('Coverage and prerequisite defects', '测试覆盖与前置缺陷阻塞') },
+      { version: 'v0.2.4', state: t('STABLE RELEASE', '正式发布'), title: t('Coverage and prerequisite defects', '测试覆盖与前置缺陷阻塞') },
       { version: 'v0.2.3', state: t('STABLE RELEASE', '正式发布'), title: t('Case directory and report reading', '用例目录与报告阅读') },
       { version: 'v0.2.2', state: t('STABLE RELEASE', '正式发布'), title: t('Responsive HTML reports', 'HTML 报告性能优化') },
       { version: 'v0.2.1', state: t('STABLE RELEASE', '正式发布'), title: t('Efficiency, test files + review navigation', '执行效率、测试附件与评审导航') },
@@ -217,7 +217,7 @@ export async function generateImages(outputDir: string) {
       { version: 'v0.2.1', state: t('STABLE RELEASE', '正式发布'), title: t('Efficiency, test files + review navigation', '执行效率、测试附件与评审导航') },
       { version: 'v0.2.2', state: t('STABLE RELEASE', '正式发布'), title: t('Responsive HTML reports', 'HTML 报告性能优化') },
       { version: 'v0.2.3', state: t('STABLE RELEASE', '正式发布'), title: t('Case directory and report reading', '用例目录与报告阅读') },
-      { version: 'v0.2.4', state: t('PENDING REVIEW', '待审核'), title: t('Coverage and prerequisite defects', '测试覆盖与前置缺陷阻塞') }
+      { version: 'v0.2.4', state: t('STABLE RELEASE', '正式发布'), title: t('Coverage and prerequisite defects', '测试覆盖与前置缺陷阻塞') }
     ]).reverse();
     p = start(t('Latest four versions — README overview', '最近四个版本 — README 概览'), 650, 840);
     p.push(text(48, 65, t('Latest version + three previous versions', '最新版本与前三个历史版本'), 32, 'text', 700));

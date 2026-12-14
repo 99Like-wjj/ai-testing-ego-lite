@@ -1,6 +1,6 @@
-# Contracts — v9 / 0.2.3
+# Contracts — v9 / 0.2.4
 
-The current stable version is 0.2.3 / test-writing-4. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. Source design and development validation stay in the source repository, outside the runtime package.
+The current stable version is 0.2.4 / coverage-6. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. Source design and development validation stay in the source repository, outside the runtime package.
 
 
 Retained from 0.1.8: optional Observation.phase, Assessment.display and ActionFact inputSummary/replySummary/inputPresentation/conversations. Facts and five-state judgments remain separate. Missing data is not inferred from plans. conversationVersion 1 records provider-neutral messages, source references, fidelity, coverage and completion basis; see schemas/conversation.schema.json and examples/conversation.example.json. Local source IDs map to retained same-case originals through metadata.conversationSources; parallel imports remap external IDs without changing artifact bytes. Limits: 8MiB per artifact and 262144 UTF-16 code units per message. Explicitly scoped parts are authored by AI rather than silently truncated.
@@ -59,4 +59,4 @@ Maps directly describe applications/pages and module entries. Rules retain full 
 
 Knowledge remains optional. Missing configuration does not create a full-project readiness task. Query returns summaries; read expands details for AI interpretation. Malformed files differ from valid empty collections. Old formats are not read, converted or overwritten; history remains intact.
 
-Development build 0.2.4-rc.1 exposes assessmentStatusVersion 2. A blocked assessment references an evidenced, mandatory product prerequisite defect in the current run and records the unreachable downstream action and recovery condition. Unassessed is a separate recording gap. Use progress --view remaining for outstanding goals.
+Version 0.2.4 exposes assessmentStatusVersion 2. A blocked assessment references an evidenced, mandatory product prerequisite defect in the current run and records the unreachable downstream action and recovery condition. Unassessed is a separate recording gap. Use progress --view remaining for outstanding goals.

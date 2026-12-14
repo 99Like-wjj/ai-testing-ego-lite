@@ -49,12 +49,13 @@ test('README timeline matches the stable release while retaining three previous 
     const read = (name: string) => fs.readFile(path.join(SOURCE_ROOT, `docs/images/${name}${suffix}.svg`), 'utf8');
     assert.match(await read('hero'), /ai-testing-ego-lite/);
     assert.doesNotMatch(await read('hero'), /STABLE RELEASE|正式版本|0\.2\.2/);
+    assert.match(await read('workflow'), /blocked|阻塞/);
     assert.match(await read('workflow'), /whole scenarios|整条场景/);
     assert.match(await read('workflow'), /not automatically replayed|不自动重放/);
     assert.match(await read('result-specimen'), /NOT A REAL REPORT SCREENSHOT|非真实报告截图/);
     assert.match(await read('result-specimen'), /ACTUAL STEPS|实际步骤/);
     assert.match(await read('result-specimen'), /Requirement excerpt|需求原文/);
-    assert.match(await read('result-specimen'), /never rewrite business outcomes|不改写业务四态/);
+    assert.match(await read('result-specimen'), /never rewrite business outcomes|不改写业务五态/);
   }
 });
 
@@ -180,7 +181,7 @@ test('promotional diagrams avoid coupling labels to the knowledge schema version
 test('stable release READMEs use the renamed repository and Skill entrypoints', async () => {
   for (const file of ['README.md', 'README.en.md']) {
     const page = await fs.readFile(path.join(SOURCE_ROOT, file), 'utf8');
-    assert.ok(page.includes('https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.3'));
+    assert.ok(page.includes('https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4'));
     assert.ok(page.includes('$ai-testing-ego-lite'));
     assert.ok(page.includes('/ai-testing-ego-lite'));
     assert.doesNotMatch(page, /ai-autonomous-testing-ego-lite|0\.2\.1-rc\.1/);
