@@ -42,6 +42,10 @@ cases review 保存实际收到的意见/确认及真实定位，工具计算所
 
 来源覆盖区分 mapped、pending、out_of_scope、retired。新需求未形成目标时保留覆盖缺口，不编造编号或五态填平统计。方法与边界参阅[设计经验](case-design-guide.md)、[资源准备](resource-readiness.md)、[回归复用](regression-reuse.md)。
 
+### 生成后的通用规则候选
+
+生成或修订用例完成、交付后，如果本轮出现有明确来源、跨功能复用的已确认规则，按[通用规则候选与交接](general-rule-capture.md)在交付摘要中列出候选并询问是否交给 `project-knowledge-maintainer` 维护。默认只提示已确认候选；用户未选不交接。候选不写入 cases、审阅文件、报告或历史，Ego 不写知识库、不调用维护 Skill；单功能细节、当前观察、未确认假设和测试数据不进入候选。主存储仍为 v9，知识格式仍为 v3。
+
 ## 完整合成原件
 
 以下仅说明 v9 结构，不是真实需求、审阅或执行证据。首次保存使用 examples/cases-save-request.example.json；下面是已保存原件的合成形态。

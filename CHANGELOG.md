@@ -1,5 +1,11 @@
 # 更新记录 / Changelog
 
+## 0.2.5-rc.1 / design-capture-1 — 2027-01-01 · 开发版
+
+- 新增[通用规则候选与交接](skills/ai-testing-ego-lite/references/general-rule-capture.md)：用例生成或修订交付后，如本轮出现有明确来源、跨功能复用的已确认规则，在交付摘要中列出候选并询问是否交给 `project-knowledge-maintainer`；Ego 仍不写知识库、不代理调用维护 Skill，候选不写入 cases、报告或历史。
+- 设计经验新增 [D-INVARIANTS](skills/ai-testing-ego-lite/references/case-design-guide.md)：按需检查并发与时序、幂等与重复副作用、金额/数量守恒与上限、有效期/到期、审计/通知/流水、导入导出/转换；无依据的规则只列待澄清或 hypothesis。
+- 主存储 v9、知识 v3、回归 v2、deliveryVersion 2 不变；经验库仍人工维护、运行只读。说明见[0.2.5 设计](docs/v0.2.5-design-experience-and-capture.md)。
+
 ## 0.2.4 / coverage-6 — 2026-12-14 · 正式版本
 
 - [发布验证](docs/v0.2.4-release-validation.md)。目标评估使用 `assessmentStatusVersion: 2`。用例审阅页与报告统一预期结果布局，接口导出保留采集段引用，含历史和需求来源的报告支持独立复验。

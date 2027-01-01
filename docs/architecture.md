@@ -9,6 +9,8 @@
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) 是独立的创建与维护工具，仓库已公开，实际项目知识仍应保存在私有目录。它将授权资料整理为源码仓库外的项目知识资产；Ego 使用自身的只读工具直接消费格式 v3，不把维护端作为查询代理。通用测试经验仍在本项目指南中，项目知识不进入测试资产账本或安装包。
 
+生成或修订用例后，AI 可按[通用规则候选与交接](../skills/ai-testing-ego-lite/references/general-rule-capture.md)提出通用规则候选，经用户确认后交给维护 Skill；Ego 的 knowledge 工具保持只读，不写知识文件、不代理调用维护端。
+
 ```mermaid
 flowchart LR
   M[project-knowledge-maintainer] -->|创建 / 更新| K[独立项目知识 v3]

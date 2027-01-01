@@ -6,6 +6,8 @@
 
 **面向 Web 应用的 AI Testing Skill。** AI 自主分析需求、设计用例、通过 Ego Lite 执行并依据真实证据判断结果，支持新功能与已有功能回归。
 
+开发分支运行身份为 **0.2.5-rc.1 / design-capture-1**，新增生成后的通用规则候选交接与横切风险透镜。下文正式发行记录仍对应 v0.2.4。
+
 ## 配套工具：项目知识库维护 Skill
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) 负责创建、维护和更新项目知识库。本仓库负责在测试时按需读取、查询和使用知识，二者通过独立的**项目知识格式 v3**协作，而不是相互代理调用。维护仓库现已公开，可直接访问。真实项目资料与生成的知识库仍须保存在源码仓库外的私有目录。
@@ -13,6 +15,8 @@
 使用顺序：先在授权范围内由维护 Skill 整理项目资料，保存到源码仓库外的私有知识目录；再向 Ego 提供该目录及独立确认的项目身份，按需调用 `knowledge inspect/query/read`。更新知识后重新读取，不自动改写已冻结用例或历史结果。无需在每次测试中调用维护 Skill；没有知识库时继续已有资料支持的工作。
 
 通用测试经验留在 Ego 的设计/执行指南中，项目特有地图、公共规则和用户声明的配置/账号说明留在知识库中。配置是轻量记录，不强制建立权限矩阵；功能细则仍按任务读取原始需求。真实知识、原始业务资料和凭据不随任何 Skill 发布。详见[知识使用指南](skills/ai-testing-ego-lite/references/project-knowledge.md)。
+
+生成或修订用例后，如本轮出现有明确来源、跨功能复用的已确认规则，Ego 会在交付摘要中列出通用规则候选并询问是否交给维护 Skill 沉淀；它本身不写知识库，也不代理调用维护 Skill。候选只是交接材料，不是已确认知识。详见[通用规则候选与交接](skills/ai-testing-ego-lite/references/general-rule-capture.md)。
 
 ## 设计理念：AI 主导，工具提供能力
 
@@ -32,22 +36,18 @@
 
 ## 版本演变
 
-![0.2.4 正式版，其后为 0.2.3、0.2.2、0.2.1；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
+![0.2.5 开发版，其后为 0.2.4、0.2.3、0.2.2；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
 
 图中保留最新版本与前三个历史版本；完整记录见[版本演变](docs/version-history.md)。
 
-## 0.2.4 做了什么
+## 0.2.5 做了什么
 
-AI 可以按业务依赖和可用资源选测。中途交付时，报告会标出哪些目标还缺结论。
+当前开发候选版在用例设计与交付之间补上“可沉淀的通用规则”：Ego 负责读取需求和设计用例，生成完成后把本轮确认的跨功能规则列为候选，交给用户决定是否交由项目知识库维护 Skill 处理。
 
-生成报告时，工具会告诉 AI 本轮已交代几项，并列出仍缺结论的具体目标。证据不足可以明确登记“无法判断”。中途导出时，读者在进度说明中看到待收尾项，状态筛选只展示已有的五种记录。
-
-- 顶部筛选与场景总览用紫色表示阻塞、琥珀色表示无法判断。步骤漏图时，`record` 返回观察与动作编号。AI 可以在现场补证或直接继续，报告照常导出。
-- 新增目标状态「阻塞」。入账时须说明业务必经关系、不可达动作及恢复条件，指向当前运行已登记的前置违反或有证据的已评审缺陷。报告可查看受影响的目标和首次证据。
-- 在用例审阅页查看来源覆盖及直接、间接的必要步骤。多个目标依赖整套计划时提示复核，AI 决定业务上是否需要拆分。
-- 使用 `progress --view remaining` 查看暂缓、条件与缺口。动作、截图、接口、对话及下载原件按实际关联显示。报告继续使用用户的语言，保留[模型与思考等级来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
-
-主存储 v9、知识 v3、回归 v2、deliveryVersion 2。新增评估字段须由新版读写。参见[本版说明](CHANGELOG.md)、[阅读器示意](docs/images/result-specimen.zh-CN.png)、[设计](docs/v0.2.3-report-reading-design.md)和[验证范围](docs/testing.md)。
+- 新增[通用规则候选与交接](skills/ai-testing-ego-lite/references/general-rule-capture.md)流程。只在用例生成或修订交付后提示一次；默认只列出 `confirmed` 且有明确来源的候选，用户未选不交接。Ego 仍不写知识库、不代理调用维护 Skill，候选不进入 cases、报告或历史。
+- 设计经验新增[通用业务不变量与并发](skills/ai-testing-ego-lite/references/case-design-guide.md)横切透镜，按需检查并发与时序、幂等与重复副作用、金额/数量守恒、有效期/到期、审计/通知/流水和导入导出/转换；没有依据的规则只列待澄清或 hypothesis。
+- 单功能细节、UI 文案、当前实现、一次观察、未确认假设、测试数据和凭据不进入通用规则。Ego 的项目知识工具保持只读；创建、维护和写入仍归 `project-knowledge-maintainer`。
+- 主存储 v9、知识 v3、回归 v2、deliveryVersion 2 不变。见[本版设计](docs/v0.2.5-design-experience-and-capture.md)、[更新记录](CHANGELOG.md)和[验证范围](docs/testing.md)。
 
 ## 用例与证据
 
@@ -59,54 +59,56 @@ AI 可以按业务依赖和可用资源选测。中途交付时，报告会标�
 
 默认交付独立 HTML、JSON、Markdown。报告显示目标预期、观察、证据、缺口、根因确认程度和历史；三种格式共享统计。缺图与文件完整性单独展示，哈希一致不证明业务判断正确。文件校验与实际浏览器打开分别验证。
 
+报告继续跟随用户语言，分别保留用例生成与执行阶段的模型与思考等级来源，未知项不补造；用法见[报告语言与模型来源](skills/ai-testing-ego-lite/references/report-language-model.md)。
+
 当前报告采用方案 B：场景保留全部目标入口，一次聚焦一个目标；顶部呈现问题描述/验证结果、完整原预期及可核验的需求原文，中间呈现实际步骤，右侧展示所选步骤证据。目录默认/重置收起，筛选保留正文选择；范围说明超过三条时外层折叠，其内用例、范围与来源明细按需查看。未决动作使用本次选定报告语言的业务说明，原始记录和历史保留。可选 readerNotes 只整理有来源的既有事实与问题位置，不能补造步骤、现场或改写五态；共享证据和逐步资料缺口明确说明。业务契约为 v9，旧报告不覆盖。当前语言与来源用法见[使用指南](skills/ai-testing-ego-lite/references/report-language-model.md)；[0.1.7 阅读设计](docs/v0.1.7-step-evidence.md)保留为沿革。开发构建不会自动替换用户安装。
 
 接口观测按最终设计 v3 实现：network start/status/query/stop 通过独立 native 上下文自动记录已授权顶层页面的 Fetch/XHR、SSE 及 WebSocket 正文。AI 按需查询、选择证据并自主判断；不强制每步查询，不重发业务请求。网络格式独立为 networkVersion 1，当前结果契约为 v9，原 v5 运行历史保持原样。内容策略、容量、停止/恢复及来源限制见[接口观测指南](skills/ai-testing-ego-lite/references/network-observation.md)。
 
 ### 真实用例与测试报告（脱敏节选）
 
-以下历史截图来自用户提供的实际用例资料和测试报告，保留原始导出格式；不是重绘的模拟结果。用例审阅原件带有“方案 B／设计样稿”标签，仅用于展示这份资料的审阅格式，不代表 0.2.4 的界面或本次验收。
+以下截图来自一次真实测试运行（脱敏节选），使用当前 0.2.5 工具从原始用例和运行数据重新生成用例审阅页与测试报告后截取；不是重绘的示意图，未重新执行测试，原结果状态与结论保留。
 
-从原整轮 **35 个场景、117 个目标**中精选 **2 个场景、7 个目标**：3 个已验证、1 个发现违反、1 个无法判断、2 个未测试。节选保留原结论，未重新执行测试；统计只代表这些展示样本，不代表整体效果或通过率。
+本次数据包含 **16 个场景、23 个目标**：9 个已验证、13 个发现违反，另有 1 个目标本轮暂缓（未进入冻结运行、未登记评估）。统计只代表这次真实运行，不代表整体效果或通过率。
 
-身份、网址、路径及关联标识已脱敏；原始高清截图、附件和对话内容未公开。报告中的图片区域显示经隐私处理的**强模糊占位图**，仅展示证据区布局，无法核验细节，也不表示像素级保真。这里展示的是**脱敏后的报告页面**，不能用它复核原始证据完整性，也不能将“未公开证据”理解为原执行缺少证据。仓库只保存经检查的页面截图，不包含原始或脱敏 HTML、JSON 及私有预览地址。
+身份、姓名、手机号、网址、路径、项目/产品名称及关联标识已脱敏；原始高清截图、附件和对话内容未公开。报告中的图片区域显示经隐私处理的**强模糊占位图**，仅展示证据区布局，无法核验细节，也不表示像素级保真。这里展示的是**脱敏后的页面截图**，不能用它复核原始证据完整性，也不能将“未公开证据”理解为原执行缺少证据。仓库只保存经检查的页面截图，不包含原始或脱敏 HTML、JSON 及私有预览地址。
 
-**用例审阅格式：目标、步骤、预期与评审区域。**
+**用例审阅工作台：目标、步骤、预期与评审区域。**
 
-![真实用例资料脱敏节选，保留方案 B 设计样稿的三栏审阅格式。](docs/images/real-example/case-review-real-example.jpg)
+![真实用例资料脱敏节选，当前版本的三栏评审工作台。](docs/images/real-example/case-review-real-example.jpg)
 
-**报告总览：样本范围与四种结果状态。**
+**报告总览：样本范围与结果状态。**
 
-![真实测试报告脱敏节选总览：2 个场景、7 个目标，3 个已验证、1 个违反、1 个无法判断、2 个未测试。](docs/images/real-example/real-report-overview.jpg)
+![真实测试报告脱敏节选总览：16 个场景、23 个目标，9 个已验证、13 个发现违反，另有 1 个目标本轮暂缓、未登记评估。](docs/images/real-example/real-report-overview.jpg)
 
 **发现违反：查看原预期、实际观察和执行步骤。**
 
 ![真实违反结果的脱敏页面，保留原预期对照、结论和实际步骤；强模糊图片仅展示证据区布局，不用于核验。](docs/images/real-example/real-report-violation.jpg)
 
 <details>
-<summary>展开查看用例总览、已验证和未测试示例</summary>
+<summary>展开查看用例总览、已验证和本轮暂缓示例</summary>
 
 **用例总览与导航。**
 
-![真实用例资料脱敏总览，仅展示精选场景和目标。](docs/images/real-example/case-review-real-overview.jpg)
+![真实用例资料脱敏总览，展示场景、用例数量与评审状态。](docs/images/real-example/case-review-real-overview.jpg)
 
 **已验证目标。**
 
 ![原记录为已验证的目标，其脱敏报告页面保持原有判断。](docs/images/real-example/real-report-verified.jpg)
 
-**未测试目标及原因。**
+**本轮暂缓目标（未登记评估）。**
 
-![真实未测试目标的脱敏报告页面，未执行项不计为通过。](docs/images/real-example/real-report-not-tested.jpg)
+![本轮暂缓目标的脱敏报告页面；该目标未进入冻结运行，不代表该目标已执行或验证。](docs/images/real-example/real-report-deferred.jpg)
 
 **证据图片查看区：强模糊占位。**
 
-![未测目标在准备阶段关联的截图，经隐私处理后仅作为强模糊占位展示查看器布局，不代表该目标已执行或验证，也不能核验原始细节。](docs/images/real-example/real-report-blurred-preview.jpg)
+![证据查看器中的截图，经隐私处理后仅作为强模糊占位展示查看器布局，不代表该目标已执行或验证，也不能核验原始细节。](docs/images/real-example/real-report-blurred-preview.jpg)
 
 </details>
 
 ## Windows 快速开始
 
-本节源码示例针对 v0.2.4 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
+本节源码示例针对 v0.2.5-rc.1 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
 
 完整安装包、SHA-256 校验值与发布说明见 [v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
 
@@ -118,7 +120,7 @@ AI 可以按业务依赖和可用资源选测。中途交付时，报告会标�
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.4 --expect-revision coverage-6
+node $Tool tool-info --expect-version 0.2.5-rc.1 --expect-revision design-capture-1
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：
@@ -187,7 +189,7 @@ AI workers 独立留证、封存包，协调者显式复核并导入。完整调
 - [安装与更新](INSTALL.zh-CN.md)、[打包与发布指南](docs/releasing.md)（开发指引不随 Skill 安装）
 
 - [完整版本演变](docs/version-history.md)、[历史需求与调研](docs/requirements.md)、[v0.1.5 更名历史与升级说明](docs/rename-upgrade.md)
-- [用例设计经验入口](skills/ai-testing-ego-lite/references/case-design-guide.md)、[执行经验入口](skills/ai-testing-ego-lite/references/experience-guide.md)、[接口观测指南](skills/ai-testing-ego-lite/references/network-observation.md)
+- [用例设计经验入口](skills/ai-testing-ego-lite/references/case-design-guide.md)、[通用规则候选与交接](skills/ai-testing-ego-lite/references/general-rule-capture.md)、[执行经验入口](skills/ai-testing-ego-lite/references/experience-guide.md)、[接口观测指南](skills/ai-testing-ego-lite/references/network-observation.md)
 
 - [Skill](skills/ai-testing-ego-lite/SKILL.md)、[用例生成](skills/ai-testing-ego-lite/references/case-authoring.md)、[判断与归因](skills/ai-testing-ego-lite/references/judgment-and-diagnosis.md)
 - [架构](docs/architecture.md)、[格式](docs/asset-formats.md)、[验证状态](docs/testing.md)、[更新记录](CHANGELOG.md)

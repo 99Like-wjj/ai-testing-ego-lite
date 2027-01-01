@@ -9,6 +9,8 @@ The current stable version is 0.2.4 / coverage-6. Storage remains v9. Bounded pr
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) is an independent creation/maintenance tool; its repository is public, but actual project knowledge remains private. It curates authorized materials into project knowledge outside source repositories. Ego reads format v3 directly with its own tools, not through a maintenance query proxy. Generic testing experience stays in Ego guidance; project knowledge is neither part of the test ledger nor shipped in an installation package.
 
+After generating or revising cases, the AI may list general-rule candidates under [general-rule candidate capture and handoff](../skills/ai-testing-ego-lite/references/general-rule-capture.md) and, after user confirmation, hand them to the maintenance Skill; Ego's knowledge tools remain read-only and do not write knowledge files or proxy the maintainer.
+
 ```mermaid
 flowchart LR
   M[project-knowledge-maintainer] -->|create / update| K[Independent knowledge v3]

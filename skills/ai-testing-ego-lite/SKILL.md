@@ -2,13 +2,13 @@
 name: ai-testing-ego-lite
 description: AI 自主 Web 自动化测试：由当前 AI 会话理解需求、设计可独立判断的业务目标，通过已安装的 Ego Lite / Ego Browser 执行并用真实证据验证；接收外部用例或生成用例，区分业务违反、必经前置缺陷阻塞、证据不足与未测试。适用于新需求、新功能、权限及业务流程测试；不是固定流程自动化器或 Agent 能力评测框架。
 metadata:
-  version: "0.2.4"
-  tool-revision: "coverage-6"
+  version: "0.2.5-rc.1"
+  tool-revision: "design-capture-1"
 ---
 
 # AI 自动化测试 · Ego Lite
 
-当前 AI 负责规划、页面探索、方法选择与业务判断，Ego 提供浏览器原语。本地工具冻结目标、保存观察与证据、校验引用并渲染报告。接口观测适配器提供范围内的后台采集与本地查询。业务判断由 AI 作出。当前版本为 0.2.4。
+当前 AI 负责规划、页面探索、方法选择与业务判断，Ego 提供浏览器原语。本地工具冻结目标、保存观察与证据、校验引用并渲染报告。接口观测适配器提供范围内的后台采集与本地查询。业务判断由 AI 作出。当前版本为 0.2.5-rc.1。
 
 ## 语言与两阶段模型来源
 
@@ -24,7 +24,9 @@ metadata:
 
 准备用例时必读[用例接收与生成](references/case-authoring.md)。本版测试资产使用 schemaVersion 9。外部用例保留原意与来源。AI 以可独立判断的业务目标建立 goals，并根据业务边界登记场景。功能集中在一个模块时使用场景与用例两级，确实涉及多个独立模块时可增加模块层。每个目标有依据、预期和必要语义引用。先找会改变结果的规则、角色与状态，再按目标单独选择必要动作。生成的用例是候选范围，每轮可按授权、风险和资源选测。
 
-生成或审查时按相关性查阅[设计经验入口](references/case-design-guide.md)和[测试策略](references/test-strategy.md)。逐项目标核对预期能否找到前提、动作和观察方式；未覆盖需求单列缺口，不在收尾时临时扩大已有目标的验收范围。可以只生成用例而不执行，此时不需要 Ego 连接，也不制造结果。设计完成后交付同源 HTML/Markdown 并暂停依赖该设计的执行，等待实际人工审阅；一次确认可覆盖整个版本。
+生成或审查时按相关性查阅[设计经验入口](references/case-design-guide.md)和[测试策略](references/test-strategy.md)。逐项目标核对预期能否找到前提、动作和观察方式；未覆盖需求单列缺口，不在收尾时临时扩大已有目标的验收范围。可以只生成用例而不执行，此时不需要 Ego 连接，也不制造结果。设计完成后交付同源 HTML/Markdown 并暂停依赖该设计的执行，等待实际人工审阅；一次确认可覆盖整个版本。并发、幂等、金额/数量守恒、有效期、审计/通知等横切风险按[通用业务不变量与并发](references/case-design-guide.md)中的 D-INVARIANTS 核对，未知规则只列待澄清或 hypothesis。
+
+生成或修订用例完成并交付后，如本轮出现有明确来源、跨功能复用的已确认规则，按[通用规则候选与交接](references/general-rule-capture.md)在交付摘要中列出候选并询问是否交给 `project-knowledge-maintainer` 维护。默认只提示已确认候选；用户未选不交接。Ego 不写知识库、不代理调用维护 Skill；候选不写入 cases、报告或历史。
 
 用例HTML先提供场景/用例总览，再进入逐条评审工作台。离线页面自身导出可独立阅读、可恢复意见的HTML，可选导出JSON或复制完整数据；不启动审阅服务器。支持时通过浏览器文件选择器保存并读回核对，否则提供显式下载；下载提示不能代替实际文件与Windows打开验证。cases export-review仅为收到反馈文件后的可选CLI，不是页面导出的前提。切换页面或浏览器前先保管完整反馈。意见文件不是正式确认，不自动开始测试。
 
@@ -32,7 +34,7 @@ metadata:
 
 记录前读[本地工具箱指南](references/local-toolbox.md)。完整安装包的 ToolRoot 是实际加载的 SKILL.md 所在绝对目录，包含 scripts、schemas、docs 和清单。源码先在明确仓库构建，使用该仓库的 .build/runtime；不要把源码 Skill 子目录当作工具根，不猜旧安装路径或自动更新用户安装。
 
-执行 tool-info，核对 0.2.4、coverage-6、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
+执行 tool-info，核对 0.2.5-rc.1、design-capture-1、knowledgeFormatVersion 3、formatVersions 和 installationIntegrity。工具缺失或版本混用时保存真实事实并说明交付限制，不能伪造回执。用例校验与冻结只创建本地资产，不执行浏览器动作。
 
 ## 项目通用知识
 

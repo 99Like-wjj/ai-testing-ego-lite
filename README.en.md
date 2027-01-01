@@ -7,6 +7,8 @@
 
 **An AI Testing Skill built on Ego Lite.** For first launches, new features and regression, using existing cases or cases generated from requirements.
 
+The development branch identity is **0.2.5-rc.1 / design-capture-1**, adding post-design general-rule candidate handoff and cross-cutting risk lenses. The stable release records below still refer to v0.2.4.
+
 ## Companion tool: project knowledge maintenance
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) creates and updates project knowledge. Ego reads, queries and uses that independent asset during testing through shared **knowledge format v3**; the maintenance Skill is not a runtime query proxy. The maintenance repository is now public and can be accessed directly. Real project materials and generated knowledge must still remain in private directories outside source repositories.
@@ -14,6 +16,8 @@
 First, use the maintenance Skill with authorized materials and keep its output in a private directory outside source repositories. Then give Ego that directory and an independently confirmed project identity, using `knowledge inspect/query/read` on demand. Read again after updates; frozen cases and historical results are not rewritten. Maintenance is not required on every test run, and tasks can continue from existing sources without a knowledge base.
 
 Generic testing experience stays in Ego’s separate design/execution guides. Project maps, common rules and user-declared configuration/account notes stay in the knowledge base. Configuration uses lightweight records, not a mandatory permission matrix; feature-specific details remain in source requirements. Real knowledge, business materials and credentials are never shipped with either Skill. See the [knowledge usage guide (Chinese)](skills/ai-testing-ego-lite/references/project-knowledge.md).
+
+After generating or revising cases, if the session produced confirmed rules with a clear source that apply across features, Ego lists them as general-rule candidates in the delivery summary and asks whether to hand them to the maintenance Skill for capture. Ego still does not write knowledge or call the maintenance Skill; the list is handoff material, not confirmed knowledge. See [general-rule candidate capture and handoff](skills/ai-testing-ego-lite/references/general-rule-capture.md).
 
 ## Design philosophy: AI leads, tools provide capabilities
 
@@ -33,22 +37,18 @@ The current stable version is **0.2.4 / coverage-6**. Download the full installa
 
 ## Version evolution
 
-![Stable 0.2.4, followed by stable 0.2.3, 0.2.2 and 0.2.1; illustration only.](docs/images/readme-version-history.png)
+![Development 0.2.5, followed by stable 0.2.4, 0.2.3 and 0.2.2; illustration only.](docs/images/readme-version-history.png)
 
 The README shows the latest version and three earlier versions. See the [full version history](docs/version-history.en.md).
 
-## What changed in 0.2.4
+## What changed in 0.2.5
 
-The AI can select goals based on business dependencies and available resources.
+The current development candidate adds a general-rule candidate step between case design and delivery. After generating or revising cases, Ego lists confirmed cross-feature rules from this round and asks whether to hand them to the knowledge-maintenance Skill; Ego still never writes knowledge itself.
 
-At report time the tool lists any selected goals that still need a conclusion, with their IDs and titles. An explicit inconclusive assessment counts as addressed. An interim report shows outstanding work separately from its outcome filters and statistics.
-
-- A muted purple marks blocked goals in the status filters and scene totals. Inconclusive goals retain their amber color. If an executed step lacks a screenshot, `record` identifies the observation and action. The AI can capture the current screen or explain the gap and continue with ordinary report export.
-- Blocked goals link an unreachable action and its required dependency to an evidenced prerequisite violation or reviewed finding in the same run. Reports identify affected goals and retest conditions.
-- Case review exposes source coverage and direct and transitive prerequisites. Shared whole plans prompt a review without prescribing a business route.
-- Use `progress --view remaining` for deferred and unresolved goals. Steps retain linked screenshots, network observations, dialogue and original files. Reports retain the user's language and [model and reasoning effort provenance](skills/ai-testing-ego-lite/references/report-language-model.md).
-
-Storage v9, knowledge v3, regression v2 and deliveryVersion 2 remain in use. New assessment fields require the updated reader and writer. The [changelog](CHANGELOG.md), [reader illustration](docs/images/result-specimen.png), [design](docs/v0.2.3-report-reading-design.md) and [validation scope](docs/testing.en.md) remain available.
+- New [general-rule candidate capture and handoff](skills/ai-testing-ego-lite/references/general-rule-capture.md) guidance. It prompts once after generation or revision, lists only confirmed candidates with a clear source, and hands off nothing unless the user selects it. Ego does not write knowledge or proxy the maintenance Skill; candidates are not stored in cases, reports or history.
+- The design experience adds a [cross-cutting D-INVARIANTS lens](skills/ai-testing-ego-lite/references/case-design-guide.md) for concurrency and ordering, idempotency and repeated effects, amounts/quantities and conservation, expiry, audit/notification/ledger and import/export conversion. Unsupported rules remain questions or hypotheses.
+- Feature-specific details, UI copy, current implementation, one-off observations, unconfirmed assumptions, test data and credentials do not become general rules. Ego knowledge tools remain read-only; creation, maintenance and writing stay with `project-knowledge-maintainer`.
+- Storage v9, knowledge v3, regression v2 and deliveryVersion 2 remain unchanged. See the [design note](docs/v0.2.5-design-experience-and-capture.md), [changelog](CHANGELOG.md) and [validation scope](docs/testing.en.md).
 
 ## Cases, evidence and delivery
 
@@ -60,54 +60,56 @@ Successful tool calls do not prove business success. Key UI findings require rea
 
 Default deliverables are standalone HTML, JSON and Markdown from one result projection. Reports expose expectations, observations, evidence, gaps, diagnosis and history. Screenshot gaps, record completeness and file integrity remain distinct. Hash consistency does not establish business correctness; file verification and actual browser opening are separate.
 
+Reports follow the user's language and preserve model and reasoning effort provenance for both stages without inventing unknown values; see the [language and provenance guide](skills/ai-testing-ego-lite/references/report-language-model.md).
+
 Scheme B retains every goal entrance in a scene and focuses on one goal at a time. The issue/result and full original expectation lead, actual steps occupy the middle and selected evidence appears alongside them. The directory starts/resets collapsed and filters preserve the selection. Scope notes show three items before an outer disclosure; case, scope and source details remain available on demand. Pending actions use business descriptions in the selected report language. Sourced readerNotes organize existing actions and evidence without inventing execution or overriding verdicts; shared material and missing step evidence are explicit. Original records/history and old reports remain intact under v9. See the [current language/provenance guide](skills/ai-testing-ego-lite/references/report-language-model.md); the [0.1.7 reader design](docs/v0.1.7-step-evidence.md) remains historical context. Builds do not update the installed Skill.
 
 Network observation implements the v3 design through network start/status/query/stop: a dedicated native context records scoped Fetch/XHR, SSE and WebSocket evidence; the AI chooses queries, evidence and business judgments. It never replays business requests. Network data uses independent networkVersion 1, while current business contracts use v9 and v5 historical runs remain untouched. See [observation guidance (Chinese)](skills/ai-testing-ego-lite/references/network-observation.md).
 
 ### Real case material and test report (redacted excerpts)
 
-These historical screenshots come from user-provided case material and an actual test report, preserving their original export layouts rather than redrawing simulated results. The case-review source is labeled “方案 B / 设计样稿” (Plan B / design prototype); it demonstrates that document’s review layout, not a screenshot or acceptance test of the 0.2.4 interface. Screenshots retain the source language.
+These screenshots come from an actual test run (redacted excerpts). They were regenerated with the current 0.2.5 tool from the original case and run data, then captured; they are not simulated drawings. The tests were not rerun, and the original result states and conclusions are preserved.
 
-The excerpts select **2 scenarios and 7 goals** from an original run of **35 scenarios and 117 goals**: 3 verified, 1 violation, 1 inconclusive and 2 not tested. Original verdicts are preserved; the tests have not been rerun for this showcase. These counts describe only the displayed subset, not overall effectiveness or a full-run pass rate.
+This data contains **16 scenarios and 23 goals**: 9 verified and 13 violations, plus one goal deferred for this run (not in the frozen run and without a registered assessment). These counts describe only this real run, not overall effectiveness or a full-run pass rate.
 
-Identities, URLs, paths and related identifiers are redacted. Original full-resolution screenshots, attachments and conversations are not published. Image areas in the report contain **heavily blurred, privacy-processed placeholders** that show the evidence-panel layout only. They cannot be used to verify details and do not imply pixel-level fidelity. These are captures of the **redacted report pages**, not evidence from which original evidence completeness can be reverified. “Evidence not published” must not be interpreted as missing evidence in the original execution. The repository contains reviewed page images only, not original or redacted HTML/JSON or the private preview address.
+Identities, names, phone numbers, URLs, paths, project/product names and related identifiers are redacted. Original full-resolution screenshots, attachments and conversations are not published. Image areas in the report contain **heavily blurred, privacy-processed placeholders** that show the evidence-panel layout only. They cannot be used to verify details and do not imply pixel-level fidelity. These are captures of the **redacted report pages**, not evidence from which original evidence completeness can be reverified. “Evidence not published” must not be interpreted as missing evidence in the original execution. The repository contains reviewed page images only, not original or redacted HTML/JSON or the private preview address.
 
-**Case-review layout: goals, steps, expectations and review areas.**
+**Case-review workbench: goals, steps, expectations and review areas.**
 
-![Redacted real case material in its original Plan B design-prototype three-column review layout.](docs/images/real-example/case-review-real-example.jpg)
+![Redacted real case material showing the current three-column review workbench.](docs/images/real-example/case-review-real-example.jpg)
 
-**Report overview: sample scope and four outcome states.**
+**Report overview: sample scope and result states.**
 
-![Redacted real report overview: 2 scenarios, 7 goals, 3 verified, 1 violation, 1 inconclusive and 2 not tested.](docs/images/real-example/real-report-overview.jpg)
+![Redacted real report overview: 16 scenarios, 23 goals, 9 verified and 13 violations, plus one deferred goal without a registered assessment.](docs/images/real-example/real-report-overview.jpg)
 
 **Violation: original expectation, observation and executed steps.**
 
 ![Redacted real violation report preserving the original expectation comparison, verdict and actual steps; heavily blurred images show the evidence-panel layout, not verifiable evidence.](docs/images/real-example/real-report-violation.jpg)
 
 <details>
-<summary>Show the case overview, verified and not-tested examples</summary>
+<summary>Show the case overview, verified and deferred examples</summary>
 
 **Case overview and navigation.**
 
-![Redacted real case overview showing selected scenarios and goals only.](docs/images/real-example/case-review-real-overview.jpg)
+![Redacted real case overview showing scenario counts, case counts and review states.](docs/images/real-example/case-review-real-overview.jpg)
 
 **Verified goal.**
 
 ![Redacted report page for a goal recorded as verified, retaining its original verdict.](docs/images/real-example/real-report-verified.jpg)
 
-**Not-tested goal and reason.**
+**Deferred goal without a registered assessment.**
 
-![Redacted report page for a not-tested goal; unexecuted goals are not counted as passed.](docs/images/real-example/real-report-not-tested.jpg)
+![Redacted report page for a deferred goal; it did not enter the frozen run and does not mean the goal was executed or verified.](docs/images/real-example/real-report-deferred.jpg)
 
 **Evidence image viewer: heavily blurred placeholder.**
 
-![A privacy-processed, heavily blurred placeholder from a screenshot associated with preparation for a not-tested goal. It shows the viewer layout only, does not mean the goal was executed or verified, and cannot be used to verify original details.](docs/images/real-example/real-report-blurred-preview.jpg)
+![A privacy-processed, heavily blurred placeholder in the evidence viewer. It shows the viewer layout only, does not mean the goal was executed or verified, and cannot be used to verify original details.](docs/images/real-example/real-report-blurred-preview.jpg)
 
 </details>
 
 ## Quick start on Windows
 
-This source example targets the 0.2.4 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
+This source example targets the 0.2.5-rc.1 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
 
 Download the full installation package, SHA-256 checksums and release notes from [v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4). GitHub-generated Source code archives are not full installation packages.
 
@@ -119,7 +121,7 @@ From the confirmed source root:
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.4 --expect-revision coverage-6
+node $Tool tool-info --expect-version 0.2.5-rc.1 --expect-revision design-capture-1
 $LocalRoot = Join-Path $env:LOCALAPPDATA 'EgoLiteTest'
 New-Item -ItemType Directory -Force -Path $LocalRoot | Out-Null
 $Project = Join-Path $LocalRoot ('project-' + [guid]::NewGuid().ToString('N'))
@@ -177,7 +179,7 @@ For the historical 0.1.9 release, see [release validation and limits](docs/v0.1.
 - [Installation and updates](INSTALL.zh-CN.md), [packaging and release guide](docs/releasing.md) (Chinese; development guides are not installed with the Skill)
 
 - [Full version history](docs/version-history.en.md), [historical requirements](docs/requirements.md), [v0.1.5 naming and upgrade history (Chinese)](docs/rename-upgrade.md)
-- [Design experience](skills/ai-testing-ego-lite/references/case-design-guide.md), [execution experience](skills/ai-testing-ego-lite/references/experience-guide.md), [network observation](skills/ai-testing-ego-lite/references/network-observation.md) (Chinese)
+- [Design experience](skills/ai-testing-ego-lite/references/case-design-guide.md), [general-rule candidate capture and handoff](skills/ai-testing-ego-lite/references/general-rule-capture.md), [execution experience](skills/ai-testing-ego-lite/references/experience-guide.md), [network observation](skills/ai-testing-ego-lite/references/network-observation.md) (Chinese)
 
 - [Skill](skills/ai-testing-ego-lite/SKILL.md), [case design](skills/ai-testing-ego-lite/references/case-authoring.md), [judgment](skills/ai-testing-ego-lite/references/judgment-and-diagnosis.md)
 - [Architecture](docs/architecture.en.md), [formats](docs/asset-formats.en.md), [validation](docs/testing.en.md), [changelog](CHANGELOG.md)

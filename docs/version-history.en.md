@@ -4,11 +4,26 @@
 
 The AI interprets goals and judges business outcomes, Ego operates the browser, and local tools retain evidence and deliver reports.
 
-![Newest first: stable 0.2.4 and stable 0.2.3, followed by 0.2.2 through 0.1.2; capability illustration only.](images/version-history.png)
+![Newest first: development 0.2.5, stable 0.2.4, followed by 0.2.3 through 0.1.2; capability illustration only.](images/version-history.png)
+
+## v0.2.5 · Design experience and general-rule candidates (Development)
+
+`0.2.5-rc.1 / design-capture-1` adds post-generation general-rule candidates and handoff, plus a cross-cutting invariants-and-concurrency lens in the design guidance. Storage stays v9, knowledge v3, regression v2 and deliveryVersion 2; Ego does not write knowledge, and candidates do not enter cases, reports or history. See the [design note](v0.2.5-design-experience-and-capture.md) and [general-rule candidate capture and handoff](../skills/ai-testing-ego-lite/references/general-rule-capture.md).
 
 ## v0.2.4 · Coverage and prerequisite defects (Stable release)
 
 `0.2.4 / coverage-6` adds blocked assessments, evidence links, outstanding goals and dependency review.
+
+The AI can select goals based on business dependencies and available resources.
+
+At report time the tool lists any selected goals that still need a conclusion, with their IDs and titles. An explicit inconclusive assessment counts as addressed. An interim report shows outstanding work separately from its outcome filters and statistics.
+
+- A muted purple marks blocked goals in the status filters and scene totals. Inconclusive goals retain their amber color. If an executed step lacks a screenshot, `record` identifies the observation and action. The AI can capture the current screen or explain the gap and continue with ordinary report export.
+- Blocked goals link an unreachable action and its required dependency to an evidenced prerequisite violation or reviewed finding in the same run. Reports identify affected goals and retest conditions.
+- Case review exposes source coverage and direct and transitive prerequisites. Shared whole plans prompt a review without prescribing a business route.
+- Use `progress --view remaining` for deferred and unresolved goals. Steps retain linked screenshots, network observations, dialogue and original files. Reports retain the user's language and [model and reasoning effort provenance](../skills/ai-testing-ego-lite/references/report-language-model.md).
+
+Storage v9, knowledge v3, regression v2 and deliveryVersion 2 remain in use. New assessment fields require the updated reader and writer. The [changelog](../CHANGELOG.md), [reader illustration](images/result-specimen.png), [design](v0.2.3-report-reading-design.md) and [validation scope](testing.en.md) remain available.
 
 ## v0.2.3 · Case and report reading (Stable release)
 
