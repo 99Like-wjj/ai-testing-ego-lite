@@ -1,6 +1,6 @@
 # 验证记录与覆盖边界
 
-当前正式版本为 0.2.4 / coverage-6；工程验证见[发布验证](v0.2.4-release-validation.md)，本轮未执行真实 Ego 或业务验收。上一正式版见[0.2.3 发布验证](v0.2.3-release-validation.md)。以下历史记录保留原范围。
+当前正式版本为 0.2.5 / design-capture-1；工程验证与 README 示例核对见[发布验证](v0.2.5-release-validation.md)，未重新执行真实测试或业务端到端验收。上一正式版见[0.2.4 发布验证](v0.2.4-release-validation.md)。以下历史记录保留原范围。
 
 
 ## v0.1.9 正式版本与历史开发验证

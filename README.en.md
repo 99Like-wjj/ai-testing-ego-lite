@@ -7,8 +7,6 @@
 
 **An AI Testing Skill built on Ego Lite.** For first launches, new features and regression, using existing cases or cases generated from requirements.
 
-The development branch identity is **0.2.5-rc.1 / design-capture-1**, adding post-design general-rule candidate handoff and cross-cutting risk lenses. The stable release records below still refer to v0.2.4.
-
 ## Companion tool: project knowledge maintenance
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) creates and updates project knowledge. Ego reads, queries and uses that independent asset during testing through shared **knowledge format v3**; the maintenance Skill is not a runtime query proxy. The maintenance repository is now public and can be accessed directly. Real project materials and generated knowledge must still remain in private directories outside source repositories.
@@ -33,20 +31,21 @@ As models improve, we aim to let AI use these capabilities more effectively. Act
 
 ## Current version
 
-The current stable version is **0.2.4 / coverage-6**. Download the full installation package from **[v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)**. See the [installation guide](INSTALL.zh-CN.md). The Skill ID is still `ai-testing-ego-lite`; invoke it with `$ai-testing-ego-lite`. See also [validation for this release](docs/v0.2.4-release-validation.md).
+The current stable version is **0.2.5 / design-capture-1**. Download the full installation package from **[v0.2.5 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.5)**. See the [installation guide](INSTALL.zh-CN.md). The Skill ID is still `ai-testing-ego-lite`; invoke it with `$ai-testing-ego-lite`. See also [validation for this release](docs/v0.2.5-release-validation.md).
 
 ## Version evolution
 
-![Development 0.2.5, followed by stable 0.2.4, 0.2.3 and 0.2.2; illustration only.](docs/images/readme-version-history.png)
+![Stable 0.2.5, followed by 0.2.4, 0.2.3 and 0.2.2; illustration only.](docs/images/readme-version-history.png)
 
 The README shows the latest version and three earlier versions. See the [full version history](docs/version-history.en.md).
 
 ## What changed in 0.2.5
 
-The current development candidate adds a general-rule candidate step between case design and delivery. After generating or revising cases, Ego lists confirmed cross-feature rules from this round and asks whether to hand them to the knowledge-maintenance Skill; Ego still never writes knowledge itself.
+This release adds a general-rule candidate step between case design and delivery. After generating or revising cases, Ego lists confirmed cross-feature rules from this round and asks whether to hand them to the knowledge-maintenance Skill; Ego still never writes knowledge itself.
 
 - New [general-rule candidate capture and handoff](skills/ai-testing-ego-lite/references/general-rule-capture.md) guidance. It prompts once after generation or revision, lists only confirmed candidates with a clear source, and hands off nothing unless the user selects it. Ego does not write knowledge or proxy the maintenance Skill; candidates are not stored in cases, reports or history.
 - The design experience adds a [cross-cutting D-INVARIANTS lens](skills/ai-testing-ego-lite/references/case-design-guide.md) for concurrency and ordering, idempotency and repeated effects, amounts/quantities and conservation, expiry, audit/notification/ledger and import/export conversion. Unsupported rules remain questions or hypotheses.
+- When the report workbench has no recorded action steps, it shows the frozen plan step count (for example, “Plan 3 steps”) while retaining the note that no per-step actions were recorded; plan steps are not presented as executed actions.
 - Feature-specific details, UI copy, current implementation, one-off observations, unconfirmed assumptions, test data and credentials do not become general rules. Ego knowledge tools remain read-only; creation, maintenance and writing stay with `project-knowledge-maintainer`.
 - Storage v9, knowledge v3, regression v2 and deliveryVersion 2 remain unchanged. See the [design note](docs/v0.2.5-design-experience-and-capture.md), [changelog](CHANGELOG.md) and [validation scope](docs/testing.en.md).
 
@@ -109,9 +108,9 @@ Identities, names, phone numbers, URLs, paths, project/product names and related
 
 ## Quick start on Windows
 
-This source example targets the 0.2.5-rc.1 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
+This source example targets the 0.2.5 source in .build/runtime without replacing the user installation. Follow the [installation and upgrade guide (Chinese)](INSTALL.zh-CN.md), verifying the version, revision and actual loaded directory.
 
-Download the full installation package, SHA-256 checksums and release notes from [v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4). GitHub-generated Source code archives are not full installation packages.
+Download the full installation package, SHA-256 checksums and release notes from [v0.2.5 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.5). GitHub-generated Source code archives are not full installation packages.
 
 Prepare Ego and the official ego-browser Skill using the [official guide](https://lite.ego.app/document/en/docs/windows/quick-start). This project does not install or replace Ego. Case design alone requires no browser connection.
 
@@ -121,7 +120,7 @@ From the confirmed source root:
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.5-rc.1 --expect-revision design-capture-1
+node $Tool tool-info --expect-version 0.2.5 --expect-revision design-capture-1
 $LocalRoot = Join-Path $env:LOCALAPPDATA 'EgoLiteTest'
 New-Item -ItemType Directory -Force -Path $LocalRoot | Out-Null
 $Project = Join-Path $LocalRoot ('project-' + [guid]::NewGuid().ToString('N'))

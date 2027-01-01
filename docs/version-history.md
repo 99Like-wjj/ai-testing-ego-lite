@@ -4,11 +4,11 @@
 
 基于 Ego Lite 的 AI Testing Skill：AI 理解目标、选择方法并判断业务，Ego 操作浏览器，本地工具保存证据和交付报告。
 
-![最新在前：0.2.5 开发版、0.2.4 正式版，其后为 0.2.3 至 0.1.2 历史版本；仅为能力示意。](images/version-history.zh-CN.png)
+![最新在前：0.2.5 正式版、0.2.4 正式版，其后为 0.2.3 至 0.1.2 历史版本；仅为能力示意。](images/version-history.zh-CN.png)
 
-## v0.2.5 · 设计经验与通用规则候选（开发版）
+## v0.2.5 · 设计经验与通用规则候选（正式版本）
 
-`0.2.5-rc.1 / design-capture-1` 新增生成后的通用规则候选与交接，以及设计经验中的通用业务不变量与并发横切透镜。主存储仍为 v9、知识 v3、回归 v2、deliveryVersion 2；Ego 不写知识库，候选不写入 cases、报告或历史。见[设计说明](v0.2.5-design-experience-and-capture.md)和[通用规则候选与交接](../skills/ai-testing-ego-lite/references/general-rule-capture.md)。
+`0.2.5 / design-capture-1` 新增生成后的通用规则候选与交接、设计经验中的通用业务不变量与并发横切透镜，并让报告工作台在没有实际动作步骤时显示冻结计划步数。主存储仍为 v9、知识 v3、回归 v2、deliveryVersion 2；Ego 不写知识库，候选不写入 cases、报告或历史。见[设计说明](v0.2.5-design-experience-and-capture.md)、[通用规则候选与交接](../skills/ai-testing-ego-lite/references/general-rule-capture.md)和[发布验证](v0.2.5-release-validation.md)。
 
 ## v0.2.4 · 测试覆盖与前置功能缺陷（正式版本）
 

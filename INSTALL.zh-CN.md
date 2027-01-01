@@ -24,9 +24,13 @@
 
 ## 从旧版更新
 
-### 0.2.4 测试覆盖与前置缺陷阻塞
+### 0.2.5 设计经验与通用规则交接
 
-当前正式版本为 `0.2.4 / coverage-6`，需要 Node.js 22 或更高版本。请下载 [v0.2.4 完整安装包和校验值](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)。主存储沿用 v9，目标评估使用 `assessmentStatusVersion: 2`。请同步更新读取阻塞状态、截图提示和报告收尾清单的工具。保留原始账本和旧报告，重新生成报告时使用新目录。
+当前正式版本为 `0.2.5 / design-capture-1`，需要 Node.js 22 或更高版本。请下载 [v0.2.5 完整安装包和校验值](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.5)。主存储沿用 v9、知识 v3、回归 v2、deliveryVersion 2；报告无实际步骤时显示冻结计划步数。请同步更新 Skill 指南和报告阅读器。保留原始账本和旧报告，重新生成报告时使用新目录。
+
+### 0.2.4 测试覆盖与前置缺陷阻塞（历史版本）
+
+当时版本为 `0.2.4 / coverage-6`。主存储 v9、知识 v3、回归 v2、交付清单 v2 不变，目标评估使用 `assessmentStatusVersion: 2`。请同步更新读取阻塞状态、截图提示和报告收尾清单的工具。完整安装包和校验值见 [v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)。
 
 ### 0.2.3 用例与报告阅读（历史版本）
 

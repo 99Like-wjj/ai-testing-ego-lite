@@ -1,6 +1,6 @@
-# Architecture — v9 / 0.2.4
+# Architecture — v9 / 0.2.5
 
-The current stable version is 0.2.4 / coverage-6. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. See [case and report reading design](v0.2.3-report-reading-design.md) and [release validation](v0.2.4-release-validation.md).
+The current stable version is 0.2.5 / design-capture-1. Storage remains v9. Bounded progress/context outputs use contextReadVersion 1; CLI record wraps the unchanged receipt in recordResponseVersion 1. Explicit usage exports are independent of business results. See [case and report reading design](v0.2.3-report-reading-design.md) and [release validation](v0.2.5-release-validation.md).
 
 
 ![Architecture responsibilities: AI, Ego and deterministic tools.](images/architecture.png)
@@ -38,7 +38,7 @@ core/conversations and conversation-store validate conversationVersion 1, retain
 
 case-reader provides the scene/case overview and three-column workbench. review-ui generates readable review HTML with embedded feedback, or optional JSON, directly in the offline page. File-picker saving and explicit downloading need no server. review-feedback-document is shared by the browser and optional CLI; review-export handles CLI file transactions only. Drafts and exported feedback remain separate from formal reviews; see [offline review export](case-review.md).
 
-See [contracts](asset-formats.en.md), [regression reuse](regression-reuse.md) and [development validation scope](testing.en.md) and [stable release validation](v0.2.4-release-validation.md). Historical user data is not migrated or overwritten.
+See [contracts](asset-formats.en.md), [regression reuse](regression-reuse.md) and [development validation scope](testing.en.md) and [stable release validation](v0.2.5-release-validation.md). Historical user data is not migrated or overwritten.
 
 ## Report language and model provenance
 

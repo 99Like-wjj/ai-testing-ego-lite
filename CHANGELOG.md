@@ -1,6 +1,8 @@
 # 更新记录 / Changelog
 
-## 0.2.5-rc.1 / design-capture-1 — 2027-01-01 · 开发版
+## 0.2.5 / design-capture-1 — 2027-01-01 · 正式版本
+
+- [发布验证](docs/v0.2.5-release-validation.md)。新增生成后的通用规则候选与交接、D-INVARIANTS 横切透镜，以及报告工作台冻结计划步数显示。
 
 - 新增[通用规则候选与交接](skills/ai-testing-ego-lite/references/general-rule-capture.md)：用例生成或修订交付后，如本轮出现有明确来源、跨功能复用的已确认规则，在交付摘要中列出候选并询问是否交给 `project-knowledge-maintainer`；Ego 仍不写知识库、不代理调用维护 Skill，候选不写入 cases、报告或历史。
 - 设计经验新增 [D-INVARIANTS](skills/ai-testing-ego-lite/references/case-design-guide.md)：按需检查并发与时序、幂等与重复副作用、金额/数量守恒与上限、有效期/到期、审计/通知/流水、导入导出/转换；无依据的规则只列待澄清或 hypothesis。

@@ -1,6 +1,6 @@
 # Validation record and coverage limits
 
-The current stable version is 0.2.4 / coverage-6. See [release validation](v0.2.4-release-validation.md), which excludes live Ego and business acceptance tests, and [previous stable release validation](v0.2.3-release-validation.md). Historical entries below retain their original scope.
+The current stable version is 0.2.5 / design-capture-1. See [release validation](v0.2.5-release-validation.md) for engineering checks and README sample review; it excludes rerunning the original tests or business end-to-end acceptance. See [previous stable release validation](v0.2.4-release-validation.md). Historical entries below retain their original scope.
 
 
 ## v0.1.9 release and historical development validation

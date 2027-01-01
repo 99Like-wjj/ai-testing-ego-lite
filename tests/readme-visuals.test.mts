@@ -179,9 +179,10 @@ test('promotional diagrams avoid coupling labels to the knowledge schema version
 
 
 test('stable release READMEs use the renamed repository and Skill entrypoints', async () => {
+  const pkg = JSON.parse(await fs.readFile(path.join(SOURCE_ROOT, 'package.json'), 'utf8')) as { version: string };
   for (const file of ['README.md', 'README.en.md']) {
     const page = await fs.readFile(path.join(SOURCE_ROOT, file), 'utf8');
-    assert.ok(page.includes('https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4'));
+    assert.ok(page.includes(`https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v${pkg.version}`));
     assert.ok(page.includes('$ai-testing-ego-lite'));
     assert.ok(page.includes('/ai-testing-ego-lite'));
     assert.doesNotMatch(page, /ai-autonomous-testing-ego-lite|0\.2\.1-rc\.1/);

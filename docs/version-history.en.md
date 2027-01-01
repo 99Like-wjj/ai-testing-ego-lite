@@ -4,11 +4,11 @@
 
 The AI interprets goals and judges business outcomes, Ego operates the browser, and local tools retain evidence and deliver reports.
 
-![Newest first: development 0.2.5, stable 0.2.4, followed by 0.2.3 through 0.1.2; capability illustration only.](images/version-history.png)
+![Newest first: stable 0.2.5, followed by 0.2.4, 0.2.3 and 0.2.2; capability illustration only.](images/version-history.png)
 
-## v0.2.5 · Design experience and general-rule candidates (Development)
+## v0.2.5 · Design experience and general-rule candidates (Stable release)
 
-`0.2.5-rc.1 / design-capture-1` adds post-generation general-rule candidates and handoff, plus a cross-cutting invariants-and-concurrency lens in the design guidance. Storage stays v9, knowledge v3, regression v2 and deliveryVersion 2; Ego does not write knowledge, and candidates do not enter cases, reports or history. See the [design note](v0.2.5-design-experience-and-capture.md) and [general-rule candidate capture and handoff](../skills/ai-testing-ego-lite/references/general-rule-capture.md).
+`0.2.5 / design-capture-1` adds post-generation general-rule candidates and handoff, a cross-cutting invariants-and-concurrency lens in the design guidance, and frozen plan step counts when the report workbench has no recorded action steps. Storage stays v9, knowledge v3, regression v2 and deliveryVersion 2; Ego does not write knowledge, and candidates do not enter cases, reports or history. See the [design note](v0.2.5-design-experience-and-capture.md), [general-rule candidate capture and handoff](../skills/ai-testing-ego-lite/references/general-rule-capture.md) and [release validation](v0.2.5-release-validation.md).
 
 ## v0.2.4 · Coverage and prerequisite defects (Stable release)
 

@@ -6,8 +6,6 @@
 
 **面向 Web 应用的 AI Testing Skill。** AI 自主分析需求、设计用例、通过 Ego Lite 执行并依据真实证据判断结果，支持新功能与已有功能回归。
 
-开发分支运行身份为 **0.2.5-rc.1 / design-capture-1**，新增生成后的通用规则候选交接与横切风险透镜。下文正式发行记录仍对应 v0.2.4。
-
 ## 配套工具：项目知识库维护 Skill
 
 [project-knowledge-maintainer](https://github.com/99Like-wjj/project-knowledge-maintainer) 负责创建、维护和更新项目知识库。本仓库负责在测试时按需读取、查询和使用知识，二者通过独立的**项目知识格式 v3**协作，而不是相互代理调用。维护仓库现已公开，可直接访问。真实项目资料与生成的知识库仍须保存在源码仓库外的私有目录。
@@ -32,20 +30,21 @@
 
 ## 当前版本
 
-当前正式版本为 **0.2.4 / coverage-6**，完整安装包见 **[v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)**；安装和升级见[安装说明](INSTALL.zh-CN.md)。Skill 标识仍是 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`。另见本版的[发布验证](docs/v0.2.4-release-validation.md)。
+当前正式版本为 **0.2.5 / design-capture-1**，完整安装包见 **[v0.2.5 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.5)**；安装和升级见[安装说明](INSTALL.zh-CN.md)。Skill 标识仍是 `ai-testing-ego-lite`，显式调用 `$ai-testing-ego-lite`。另见本版的[发布验证](docs/v0.2.5-release-validation.md)。
 
 ## 版本演变
 
-![0.2.5 开发版，其后为 0.2.4、0.2.3、0.2.2；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
+![0.2.5 正式版，其后为 0.2.4、0.2.3、0.2.2；能力示意，非实际证据。](docs/images/readme-version-history.zh-CN.png)
 
 图中保留最新版本与前三个历史版本；完整记录见[版本演变](docs/version-history.md)。
 
 ## 0.2.5 做了什么
 
-当前开发候选版在用例设计与交付之间补上“可沉淀的通用规则”：Ego 负责读取需求和设计用例，生成完成后把本轮确认的跨功能规则列为候选，交给用户决定是否交由项目知识库维护 Skill 处理。
+本版在用例设计与交付之间补上“可沉淀的通用规则”：Ego 负责读取需求和设计用例，生成完成后把本轮确认的跨功能规则列为候选，交给用户决定是否交由项目知识库维护 Skill 处理。
 
 - 新增[通用规则候选与交接](skills/ai-testing-ego-lite/references/general-rule-capture.md)流程。只在用例生成或修订交付后提示一次；默认只列出 `confirmed` 且有明确来源的候选，用户未选不交接。Ego 仍不写知识库、不代理调用维护 Skill，候选不进入 cases、报告或历史。
 - 设计经验新增[通用业务不变量与并发](skills/ai-testing-ego-lite/references/case-design-guide.md)横切透镜，按需检查并发与时序、幂等与重复副作用、金额/数量守恒、有效期/到期、审计/通知/流水和导入导出/转换；没有依据的规则只列待澄清或 hypothesis。
+- 报告工作台在没有实际动作步骤时显示冻结计划步数（如“计划 3 步”），保留“没有留存逐步动作”的说明，不把计划补成实际执行。
 - 单功能细节、UI 文案、当前实现、一次观察、未确认假设、测试数据和凭据不进入通用规则。Ego 的项目知识工具保持只读；创建、维护和写入仍归 `project-knowledge-maintainer`。
 - 主存储 v9、知识 v3、回归 v2、deliveryVersion 2 不变。见[本版设计](docs/v0.2.5-design-experience-and-capture.md)、[更新记录](CHANGELOG.md)和[验证范围](docs/testing.md)。
 
@@ -108,9 +107,9 @@
 
 ## Windows 快速开始
 
-本节源码示例针对 v0.2.5-rc.1 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
+本节源码示例针对 v0.2.5 源码，使用本仓库构建的 .build/runtime；不会自动替换用户安装。安装与升级请先阅读[安装说明](INSTALL.zh-CN.md)，并核对版本、revision 和实际加载目录。
 
-完整安装包、SHA-256 校验值与发布说明见 [v0.2.4 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.4)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
+完整安装包、SHA-256 校验值与发布说明见 [v0.2.5 Release](https://github.com/99Like-wjj/ai-testing-ego-lite/releases/tag/v0.2.5)。GitHub 自动生成的 Source code 压缩包不是完整安装包。
 
 先按 [Ego 官方 Windows 快速开始](https://lite.ego.app/document/en/docs/windows/quick-start)准备 Ego 与官方 ego-browser Skill。本仓库不安装或替代官方浏览器。仅设计用例无需浏览器连接。
 
@@ -120,7 +119,7 @@
 npm ci
 npm run build
 $Tool = Join-Path (Get-Location).Path '.build/runtime/scripts/ego.mjs'
-node $Tool tool-info --expect-version 0.2.5-rc.1 --expect-revision design-capture-1
+node $Tool tool-info --expect-version 0.2.5 --expect-revision design-capture-1
 ```
 
 独立安装包则使用实际加载 SKILL.md 根目录下 scripts/ego.mjs。核对安装完整性，不混用旧工具根。真实资产保存在源码仓库外：
