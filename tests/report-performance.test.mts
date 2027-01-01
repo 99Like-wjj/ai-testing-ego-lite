@@ -312,4 +312,8 @@ test('five business states stay distinct from pending targets, documented deferr
   assert.match(deferred.document.querySelector('.goal-description')!.textContent,/本轮暂缓.*Waiting for the approved account/);
   assert.equal(deferred.document.querySelector('.goal-heading .badge'),null);
   assert.equal(deferred.document.querySelector('.goal-workbench [data-image]'),null);
+  const deferredSteps=deferred.document.querySelector('.actual-step-list')!;
+  assert.equal(deferredSteps.querySelectorAll('.actual-step').length,0);
+  assert.match(deferredSteps.querySelector('h3')!.textContent!,/^实际操作步骤计划 1 步$/);
+  assert.ok(deferredSteps.textContent!.includes('没有留存逐步动作；不会把冻结计划补成已执行步骤。'));
 });
